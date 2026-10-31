@@ -74,7 +74,7 @@ BASE_URL=https://meal-mate.<subdomain>.workers.dev npm run smoke
    - Hosted Supabase also has "Confirm email" enabled by default (unlike local/CI Supabase) — temporarily disabled in Authentication → Providers → Email for this verification run, and left disabled per the developer's choice (closed family group; can be re-enabled later before wider access).
    - **Conclusion: the `astro:env/server` + `@astrojs/cloudflare` risk (GitHub #16790) did NOT materialize** — `createClient()` resolves `SUPABASE_URL`/`SUPABASE_KEY` correctly on Workers at the pinned versions. No code change to `src/lib/supabase.ts` was needed.
 4. Smoke test's throwaway test account (`smoke-...@mailinator.com`) was left in place in Supabase `auth.users` (developer's choice — harmless).
-5. `.github/workflows/ci.yml` branch fix (`master` → `main`) has not yet been confirmed to trigger in GitHub Actions — do this on the next push/PR to `main`.
+5. `.github/workflows/ci.yml` branch fix confirmed working: pushed to `main`, both `ci` and `smoke` jobs triggered (run [41233230191](https://github.com/tymekito/MealMate/actions/runs/41233230191)). The `ci` job failed on `npm run lint` — not from this plan's changes, but because CI had never run on `main` before and caught a pre-existing, unrelated `pink-phase/` directory (a stray Astro scaffold with its own `package.json`/`astro.config.mjs`, committed accidentally in the initial `init` commit) that ESLint was also linting. Removed `pink-phase/` entirely; re-run ([41235625693](https://github.com/tymekito/MealMate/actions/runs/41235625693)) passed both jobs cleanly.
 
 ## Next step
 
