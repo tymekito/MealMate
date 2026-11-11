@@ -1,0 +1,50 @@
+import type { Database } from "@/db/database.types";
+
+// --- Ingredient catalog & conversion engine ---
+
+export type MeasureUnit = Database["public"]["Enums"]["measure_unit"];
+
+export interface NutritionValues {
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+export interface CatalogIngredient {
+  id: string;
+  name: string;
+  nutritionPer100g: NutritionValues | null;
+  /** Grams per unit, specific to this ingredient. */
+  conversions: Partial<Record<MeasureUnit, number>>;
+}
+
+export interface IngredientCatalog {
+  ingredients: Map<string, CatalogIngredient>;
+  /** Grams per unit, applicable to any ingredient (never used for `piece`). */
+  genericConversions: Partial<Record<MeasureUnit, number>>;
+}
+
+export interface QuantityLine {
+  ingredientId: string;
+  quantity: number;
+  unit: MeasureUnit;
+}
+
+export type GramsSource = "mass" | "ingredient" | "generic";
+
+export type GramsFailure = "invalid_quantity" | "unknown_ingredient" | "missing_conversion";
+
+export type GramsResult = { ok: true; grams: number; source: GramsSource } | { ok: false; reason: GramsFailure };
+
+export interface MissingLine {
+  line: QuantityLine;
+  ingredientName: string | null;
+  reason: GramsFailure | "missing_nutrition";
+}
+
+export interface NutritionResult {
+  totals: NutritionValues;
+  complete: boolean;
+  missing: MissingLine[];
+}

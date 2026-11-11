@@ -366,30 +366,30 @@ Migracja jest addytywna i nie dotyka istniejących danych. `wrangler rollback` n
 
 #### Automated
 
-- [x] 1.1 Lokalna baza resetuje się czysto z migracją i seedem: `npx supabase db reset`
-- [x] 1.2 Typy bazy wygenerowane do `src/db/database.types.ts`: `npm run db:types`
-- [x] 1.3 Lint przechodzi: `npm run lint`
-- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.5 Build przechodzi: `npm run build`
+- [x] 1.1 Lokalna baza resetuje się czysto z migracją i seedem: `npx supabase db reset` — b306747
+- [x] 1.2 Typy bazy wygenerowane do `src/db/database.types.ts`: `npm run db:types` — b306747
+- [x] 1.3 Lint przechodzi: `npm run lint` — b306747
+- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check` — b306747
+- [x] 1.5 Build przechodzi: `npm run build` — b306747
 
 #### Manual
 
-- [x] 1.6 Studio pokazuje obie tabele z włączonym RLS, 4 domyślne przeliczniki i przykładowe składniki
-- [x] 1.7 Ograniczenia odrzucają złe dane: ogólny przelicznik sztuki, duplikat ogólnej łyżki, częściowe wartości odżywcze
-- [x] 1.8 RLS: rola anon widzi 0 wierszy, rola authenticated widzi katalog
+- [x] 1.6 Studio pokazuje obie tabele z włączonym RLS, 4 domyślne przeliczniki i przykładowe składniki — b306747
+- [x] 1.7 Ograniczenia odrzucają złe dane: ogólny przelicznik sztuki, duplikat ogólnej łyżki, częściowe wartości odżywcze — b306747
+- [x] 1.8 RLS: rola anon widzi 0 wierszy, rola authenticated widzi katalog — b306747
 
 ### Phase 2: Silnik przeliczeń z testami
 
 #### Automated
 
-- [ ] 2.1 Testy jednostkowe silnika przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
+- [x] 2.1 Testy jednostkowe silnika przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
 
 #### Manual
 
-- [ ] 2.5 Testy obejmują przykład „2 łyżki mąki” (20 g z przelicznikiem mąki, 30 g z ogólnego zapasu) oraz każdy powód braku danych
+- [x] 2.5 Testy obejmują przykład „2 łyżki mąki” (20 g z przelicznikiem mąki, 30 g z ogólnego zapasu) oraz każdy powód braku danych
 - [ ] 2.6 Krok `npm test` jest widoczny i zielony w jobie `ci` po wypchnięciu na GitHub
 
 ### Phase 3: Loader katalogu i wdrożenie

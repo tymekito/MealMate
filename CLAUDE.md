@@ -14,10 +14,12 @@ MealMate — a meal app with AI, built on the 10x Astro Starter (Astro 7 SSR + R
 - `npm run lint` / `npm run lint:fix` — ESLint (type-checked rules)
 - `npm run format` — Prettier (includes prettier-plugin-astro + prettier-plugin-tailwindcss)
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server; `BASE_URL` env, default `http://localhost:4321`. Run after dependency upgrades.
+- `npm test` — Vitest unit tests (`src/**/*.test.ts`, colocated with the code under test)
+- `npm run db:types` — regenerate `src/db/database.types.ts` from the local Supabase schema (requires `npx supabase start`)
 
 Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.
 
-There is no unit/integration test runner configured yet — `npm run smoke` is the only automated check against a running server.
+Tests: Vitest covers pure logic (unit tests in `src/**/*.test.ts`, node environment, no database); `npm run smoke` covers the auth flow against a running server.
 
 ## Architecture
 
@@ -54,7 +56,7 @@ Full server-side rendering (`output: "server"` in `astro.config.mjs`). All pages
 
 ### CI
 
-GitHub Actions (`.github/workflows/`) runs lint + `astro check` + build, and a smoke job that starts local Supabase, builds, serves the production preview on the Cloudflare runtime, and runs `npm run smoke` against it. `SUPABASE_URL`/`SUPABASE_KEY` must be configured as repository secrets for the build step.
+GitHub Actions (`.github/workflows/`) runs lint + tests + `astro check` + build, and a smoke job that starts local Supabase, builds, serves the production preview on the Cloudflare runtime, and runs `npm run smoke` against it. `SUPABASE_URL`/`SUPABASE_KEY` must be configured as repository secrets for the build step.
 
 ### 10xDevs context chain
 
