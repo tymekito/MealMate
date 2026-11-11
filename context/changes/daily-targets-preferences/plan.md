@@ -262,15 +262,15 @@ Migracja addytywna (nowa tabela). Wycofanie: `drop table public.daily_targets` �
 
 #### Automated
 
-- [x] 2.1 Wszystkie testy przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke`
+- [x] 2.1 Wszystkie testy przechodzą: `npm test` — 06af0f8
+- [x] 2.2 Lint przechodzi: `npm run lint` — 06af0f8
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — 06af0f8
+- [x] 2.4 Build przechodzi: `npm run build` — 06af0f8
+- [x] 2.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke` — 06af0f8
 
 #### Manual
 
-- [x] 2.6 Lokalnie w widoku mobilnym: `/settings` bez logowania przekierowuje do logowania; po zalogowaniu dashboard pokazuje „Nie ustawiono dziennego celu”, zapis 2000 kcal / 3 posiłki pokazuje „Zapisano”, a dashboard pokazuje „Cel: 2000 kcal · 3 posiłki”
-- [x] 2.7 Wpisanie 500 kcal albo 9 posiłków wraca z komunikatem błędu po polsku i nie zmienia zapisanego celu
-- [x] 2.8 Druga zmiana tego samego dnia nadpisuje cel (w `daily_targets` nadal jeden wiersz z dzisiejszą datą); wiersz z wcześniejszą datą wstawiony ręcznie przez SQL pozostaje bez zmian
-- [x] 2.9 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona, ustawienie celu na wdrożonym adresie działa z telefonu
+- [x] 2.6 Lokalnie w widoku mobilnym: `/settings` bez logowania przekierowuje do logowania; po zalogowaniu dashboard pokazuje „Nie ustawiono dziennego celu”, zapis 2000 kcal / 3 posiłki pokazuje „Zapisano”, a dashboard pokazuje „Cel: 2000 kcal · 3 posiłki” — 06af0f8
+- [x] 2.7 Wpisanie 500 kcal albo 9 posiłków wraca z komunikatem błędu po polsku i nie zmienia zapisanego celu — 06af0f8
+- [x] 2.8 Druga zmiana tego samego dnia nadpisuje cel (w `daily_targets` nadal jeden wiersz z dzisiejszą datą); wiersz z wcześniejszą datą wstawiony ręcznie przez SQL pozostaje bez zmian — 06af0f8
+- [x] 2.9 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona, ustawienie celu na wdrożonym adresie działa z telefonu — 06af0f8

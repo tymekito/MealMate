@@ -1,7 +1,7 @@
 ---
 change_id: daily-targets-preferences
 title: Dzienny cel kcal i liczba posiłków
-status: implementing
+status: implemented
 created: 2026-11-11
 updated: 2026-11-11
 archived_at: null
