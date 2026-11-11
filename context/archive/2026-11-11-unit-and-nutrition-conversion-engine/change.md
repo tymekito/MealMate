@@ -1,10 +1,10 @@
 ---
 change_id: unit-and-nutrition-conversion-engine
 title: Silnik przeliczeń jednostek i wartości odżywczych
-status: implemented
+status: archived
 created: 2026-11-11
 updated: 2026-11-11
-archived_at: null
+archived_at: 2026-11-11T19:15:59Z
 ---
 
 ## Notes
