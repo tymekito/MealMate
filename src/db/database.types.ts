@@ -51,6 +51,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"daily_targets": {
+                  Row: {
+                    "created_at": string,"effective_from": string,"id": string,"kcal_target": number,"meals_per_day": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"effective_from": string,"id"?: string,"kcal_target": number,"meals_per_day": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"effective_from"?: string,"id"?: string,"kcal_target"?: number,"meals_per_day"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"ingredients": {
                   Row: {
                     "carbs_per_100g": number | null,"created_at": string,"fat_per_100g": number | null,"id": string,"kcal_per_100g": number | null,"name": string,"protein_per_100g": number | null

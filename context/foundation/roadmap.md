@@ -43,7 +43,7 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | ---- | ----------------------------------- | ---------------------------------------------------------------- | -------------- | -------------------------------------- | -------- |
 | F-01 | unit-and-nutrition-conversion-engine | (foundation) silnik przeliczeń jednostek i wartości odżywczych   | —              | FR-008, FR-015                         | done     |
 | F-02 | chat-assistant-scaffold              | (foundation) szkielet asystenta czatu + szkic do zatwierdzenia  | —              | FR-021                                 | done |
-| S-01 | daily-targets-preferences            | ustawić dzienny cel kcal i liczbę posiłków dziennie               | —              | FR-006                                 | ready    |
+| S-01 | daily-targets-preferences            | ustawić dzienny cel kcal i liczbę posiłków dziennie               | —              | FR-006                                 | in-progress |
 | S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | proposed |
 | S-03 | day-meal-plan-with-targets           | dodać posiłki do planu dnia i widzieć sumę vs cel, w tym historię | S-01, S-02     | FR-012, FR-013, FR-014, FR-023         | proposed |
 | S-04 | shopping-list-from-plan              | zaznaczyć dni i dostać listę zakupów, odhaczać pozycje            | S-03, F-01     | FR-015, FR-024, US-01                  | proposed |
@@ -116,7 +116,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Najmniejszy możliwy wycinek — bez zależności — ale jego wartość ujawnia się dopiero w S-03 (suma dnia na tle celu); sekwencjonowany wcześnie, bo nic go nie blokuje, a odblokowuje czytelność S-03.
-- **Status:** ready
+- **Status:** in-progress
 
 ### S-02: Biblioteka przepisów z wyliczonymi makro
 

@@ -63,3 +63,12 @@ export interface AssistantDraftDTO {
   error: string | null;
   createdAt: string;
 }
+
+// --- Daily targets ---
+
+/** A member's daily target, in effect from `effectiveFrom` (`YYYY-MM-DD`) until the next target. */
+export interface DailyTarget {
+  kcalTarget: number;
+  mealsPerDay: number;
+  effectiveFrom: string;
+}
