@@ -23,7 +23,35 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "ingredients": {
+            "ai_usage": {
+                  Row: {
+                    "cache_creation_input_tokens": number,"cache_read_input_tokens": number,"cost_usd": number,"created_at": string,"id": string,"input_tokens": number,"model": string,"output_tokens": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cache_creation_input_tokens"?: number,"cache_read_input_tokens"?: number,"cost_usd": number,"created_at"?: string,"id"?: string,"input_tokens"?: number,"model": string,"output_tokens"?: number,"user_id"?: string
+                  }
+                  Update: {
+                    "cache_creation_input_tokens"?: number,"cache_read_input_tokens"?: number,"cost_usd"?: number,"created_at"?: string,"id"?: string,"input_tokens"?: number,"model"?: string,"output_tokens"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"assistant_drafts": {
+                  Row: {
+                    "action": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"payload": NonNullable<Json>,"result_message": string | null,"status": Database["public"]['Enums']["assistant_draft_status"],"summary": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"payload": NonNullable<Json>,"result_message"?: string | null,"status"?: Database["public"]['Enums']["assistant_draft_status"],"summary": string,"user_id"?: string
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"result_message"?: string | null,"status"?: Database["public"]['Enums']["assistant_draft_status"],"summary"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ingredients": {
                   Row: {
                     "carbs_per_100g": number | null,"created_at": string,"fat_per_100g": number | null,"id": string,"kcal_per_100g": number | null,"name": string,"protein_per_100g": number | null
                   }
@@ -63,10 +91,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "ai_cost_this_month":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           }
           }
           Enums: {
-            "measure_unit": "g"|"kg"|"ml"|"l"|"piece"|"tbsp"|"tsp"|"cup"
+            "assistant_draft_status": "pending"|"applying"|"applied"|"rejected"|"failed","measure_unit": "g"|"kg"|"ml"|"l"|"piece"|"tbsp"|"tsp"|"cup"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -186,7 +216,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "measure_unit": ["g", "kg", "ml", "l", "piece", "tbsp", "tsp", "cup"]
+            "assistant_draft_status": ["pending", "applying", "applied", "rejected", "failed"],"measure_unit": ["g", "kg", "ml", "l", "piece", "tbsp", "tsp", "cup"]
           }
         }
 } as const
