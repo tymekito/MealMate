@@ -1,0 +1,91 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import {
+  KCAL_TARGET_MAX,
+  KCAL_TARGET_MIN,
+  MEALS_PER_DAY_MAX,
+  MEALS_PER_DAY_MIN,
+  todayInAppTimeZone,
+} from "@/lib/services/daily-targets";
+import { getTargetForDate } from "@/lib/services/daily-targets-repository";
+import { createClient } from "@/lib/supabase";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const target = supabase ? await getTargetForDate(supabase, todayInAppTimeZone()) : null;
+
+const saved = Astro.url.searchParams.get("saved") === "1";
+const error = Astro.url.searchParams.get("error");
+
+const inputClass =
+  "h-12 w-full rounded-lg border border-white/20 bg-white/10 px-3 text-lg text-white placeholder-white/40 transition-colors focus:ring-2 focus:ring-purple-400 focus:outline-none";
+---
+
+<Layout title="Ustawienia">
+  <div class="bg-cosmic flex min-h-dvh items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-white backdrop-blur-xl">
+      <h1 class="mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-center text-2xl font-bold text-transparent">
+        Dzienny cel
+      </h1>
+
+      {saved && (
+        <p class="mb-4 rounded-lg border border-green-500/30 bg-green-900/30 px-3 py-2 text-sm text-green-200">
+          Zapisano. Cel obowiązuje od dziś.
+        </p>
+      )}
+      {error && (
+        <p class="mb-4 rounded-lg border border-red-500/30 bg-red-900/30 px-3 py-2 text-sm text-red-300">{error}</p>
+      )}
+
+      <form method="POST" action="/api/preferences" class="space-y-4" novalidate>
+        <div>
+          <label for="kcalTarget" class="mb-1 block text-sm text-blue-100/80">
+            Kalorie na dzień (kcal)
+          </label>
+          <input
+            id="kcalTarget"
+            name="kcalTarget"
+            type="number"
+            inputmode="numeric"
+            min={KCAL_TARGET_MIN}
+            max={KCAL_TARGET_MAX}
+            step="1"
+            required
+            value={target?.kcalTarget ?? ""}
+            placeholder="np. 2000"
+            class:list={inputClass}
+          />
+        </div>
+        <div>
+          <label for="mealsPerDay" class="mb-1 block text-sm text-blue-100/80">
+            Liczba posiłków
+          </label>
+          <input
+            id="mealsPerDay"
+            name="mealsPerDay"
+            type="number"
+            inputmode="numeric"
+            min={MEALS_PER_DAY_MIN}
+            max={MEALS_PER_DAY_MAX}
+            step="1"
+            required
+            value={target?.mealsPerDay ?? ""}
+            placeholder="np. 3"
+            class:list={inputClass}
+          />
+        </div>
+        <button
+          type="submit"
+          class="h-12 w-full rounded-lg bg-purple-600 px-5 font-medium text-white transition-colors hover:bg-purple-500"
+        >
+          Zapisz
+        </button>
+      </form>
+
+      <p class="mt-6 text-center">
+        <a href="/dashboard" class="inline-flex h-11 items-center text-sm text-purple-300 hover:underline">
+          ← Wróć do dashboardu
+        </a>
+      </p>
+    </div>
+  </div>
+</Layout>

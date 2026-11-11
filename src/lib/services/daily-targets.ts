@@ -71,6 +71,22 @@ export const dailyTargetInputSchema = z.object({
 export type DailyTargetInput = z.infer<typeof dailyTargetInputSchema>;
 
 /**
+ * The Polish noun for `count` meals: 1 posiłek, 2–4 posiłki (also 22–24, …, but not 12–14),
+ * otherwise posiłków.
+ */
+export function mealsNoun(count: number): string {
+  if (count === 1) {
+    return "posiłek";
+  }
+  const lastDigit = count % 10;
+  const lastTwoDigits = count % 100;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14)) {
+    return "posiłki";
+  }
+  return "posiłków";
+}
+
+/**
  * The target in effect on `date` (`YYYY-MM-DD`): the one with the latest `effectiveFrom <= date`.
  * `null` when no target applies yet. Input order does not matter.
  */

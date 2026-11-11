@@ -246,31 +246,31 @@ Migracja addytywna (nowa tabela). Wycofanie: `drop table public.daily_targets` �
 
 #### Automated
 
-- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset`
-- [x] 1.2 Typy bazy zawierają `daily_targets`: `npm run db:types`
-- [x] 1.3 Testy przechodzą: `npm test`
-- [x] 1.4 Lint przechodzi: `npm run lint`
-- [x] 1.5 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.6 Build przechodzi: `npm run build`
+- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset` — 52498a5
+- [x] 1.2 Typy bazy zawierają `daily_targets`: `npm run db:types` — 52498a5
+- [x] 1.3 Testy przechodzą: `npm test` — 52498a5
+- [x] 1.4 Lint przechodzi: `npm run lint` — 52498a5
+- [x] 1.5 Sprawdzenie typów przechodzi: `npx astro check` — 52498a5
+- [x] 1.6 Build przechodzi: `npm run build` — 52498a5
 
 #### Manual
 
-- [x] 1.7 RLS: w SQL editor rola `authenticated` z ustawionym `request.jwt.claims` widzi i zmienia tylko własne cele, nie może wstawić celu dla innego użytkownika ani usunąć wiersza; rola `anon` nie widzi nic
-- [x] 1.8 Wstawienie celu spoza zakresu (np. 500 kcal lub 0 posiłków) jest odrzucane przez bazę, a drugi wstawiony cel z tą samą datą dla tego samego członka narusza unikalność
+- [x] 1.7 RLS: w SQL editor rola `authenticated` z ustawionym `request.jwt.claims` widzi i zmienia tylko własne cele, nie może wstawić celu dla innego użytkownika ani usunąć wiersza; rola `anon` nie widzi nic — 52498a5
+- [x] 1.8 Wstawienie celu spoza zakresu (np. 500 kcal lub 0 posiłków) jest odrzucane przez bazę, a drugi wstawiony cel z tą samą datą dla tego samego członka narusza unikalność — 52498a5
 
 ### Phase 2: Strona ustawień i dashboard
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
-- [ ] 2.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke`
+- [x] 2.1 Wszystkie testy przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
+- [x] 2.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 2.6 Lokalnie w widoku mobilnym: `/settings` bez logowania przekierowuje do logowania; po zalogowaniu dashboard pokazuje „Nie ustawiono dziennego celu”, zapis 2000 kcal / 3 posiłki pokazuje „Zapisano”, a dashboard pokazuje „Cel: 2000 kcal · 3 posiłki”
-- [ ] 2.7 Wpisanie 500 kcal albo 9 posiłków wraca z komunikatem błędu po polsku i nie zmienia zapisanego celu
-- [ ] 2.8 Druga zmiana tego samego dnia nadpisuje cel (w `daily_targets` nadal jeden wiersz z dzisiejszą datą); wiersz z wcześniejszą datą wstawiony ręcznie przez SQL pozostaje bez zmian
-- [ ] 2.9 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona, ustawienie celu na wdrożonym adresie działa z telefonu
+- [x] 2.6 Lokalnie w widoku mobilnym: `/settings` bez logowania przekierowuje do logowania; po zalogowaniu dashboard pokazuje „Nie ustawiono dziennego celu”, zapis 2000 kcal / 3 posiłki pokazuje „Zapisano”, a dashboard pokazuje „Cel: 2000 kcal · 3 posiłki”
+- [x] 2.7 Wpisanie 500 kcal albo 9 posiłków wraca z komunikatem błędu po polsku i nie zmienia zapisanego celu
+- [x] 2.8 Druga zmiana tego samego dnia nadpisuje cel (w `daily_targets` nadal jeden wiersz z dzisiejszą datą); wiersz z wcześniejszą datą wstawiony ręcznie przez SQL pozostaje bez zmian
+- [x] 2.9 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona, ustawienie celu na wdrożonym adresie działa z telefonu

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyTargetInputSchema, pickTargetForDate, todayInAppTimeZone } from "@/lib/services/daily-targets";
+import { dailyTargetInputSchema, mealsNoun, pickTargetForDate, todayInAppTimeZone } from "@/lib/services/daily-targets";
 import type { DailyTarget } from "@/types";
 
 const from10th: DailyTarget = { kcalTarget: 2000, mealsPerDay: 4, effectiveFrom: "2026-11-10" };
@@ -97,5 +97,28 @@ describe("dailyTargetInputSchema", () => {
   it("rejects text", () => {
     expect(errorFor({ kcalTarget: "dużo" }, "kcalTarget")).toBe("Dzienny cel kalorii musi być liczbą.");
     expect(errorFor({ mealsPerDay: "trzy" }, "mealsPerDay")).toBe("Liczba posiłków musi być liczbą.");
+  });
+});
+
+describe("mealsNoun", () => {
+  it("uses the singular for one meal", () => {
+    expect(mealsNoun(1)).toBe("posiłek");
+  });
+
+  it("uses the paucal form for 2–4 meals", () => {
+    expect(mealsNoun(2)).toBe("posiłki");
+    expect(mealsNoun(3)).toBe("posiłki");
+    expect(mealsNoun(4)).toBe("posiłki");
+  });
+
+  it("uses the genitive plural for 5–8 meals", () => {
+    expect(mealsNoun(5)).toBe("posiłków");
+    expect(mealsNoun(8)).toBe("posiłków");
+  });
+
+  it("uses the genitive plural for 12–14 and the paucal form for 22–24", () => {
+    expect(mealsNoun(12)).toBe("posiłków");
+    expect(mealsNoun(14)).toBe("posiłków");
+    expect(mealsNoun(22)).toBe("posiłki");
   });
 });

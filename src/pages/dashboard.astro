@@ -1,7 +1,13 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { mealsNoun, todayInAppTimeZone } from "@/lib/services/daily-targets";
+import { getTargetForDate } from "@/lib/services/daily-targets-repository";
+import { createClient } from "@/lib/supabase";
 
 const { user } = Astro.locals;
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const target = supabase ? await getTargetForDate(supabase, todayInAppTimeZone()) : null;
 ---
 
 <Layout title="Dashboard">
@@ -14,6 +20,29 @@ const { user } = Astro.locals;
         Welcome, <span class="font-semibold text-white">{user?.email}</span>
       </p>
       <p class="mt-2 text-sm text-blue-100/50">This page is only for authenticated users.</p>
+      <div class="mt-6 rounded-xl border border-white/10 bg-white/5 p-4">
+        {target ? (
+          <p class="text-blue-100/80">
+            Cel:{" "}
+            <span class="font-semibold text-white">
+              {target.kcalTarget} kcal · {target.mealsPerDay} {mealsNoun(target.mealsPerDay)}
+            </span>{" "}
+            <a href="/settings" class="text-purple-300 hover:underline">
+              Zmień
+            </a>
+          </p>
+        ) : (
+          <>
+            <p class="text-blue-100/80">Nie ustawiono dziennego celu</p>
+            <a
+              href="/settings"
+              class="mt-3 inline-flex h-11 items-center rounded-lg border border-white/20 bg-white/10 px-5 font-medium text-white transition-colors hover:bg-white/20"
+            >
+              Ustaw cel
+            </a>
+          </>
+        )}
+      </div>
       <a
         href="/chat"
         class="mt-6 inline-flex h-11 items-center rounded-lg bg-purple-600 px-5 font-medium text-white transition-colors hover:bg-purple-500"
