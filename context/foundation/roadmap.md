@@ -42,7 +42,7 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | ID   | Change ID                          | Outcome (user can …)                                           | Prerequisites | PRD refs                              | Status   |
 | ---- | ----------------------------------- | ---------------------------------------------------------------- | -------------- | -------------------------------------- | -------- |
 | F-01 | unit-and-nutrition-conversion-engine | (foundation) silnik przeliczeń jednostek i wartości odżywczych   | —              | FR-008, FR-015                         | done     |
-| F-02 | chat-assistant-scaffold              | (foundation) szkielet asystenta czatu + szkic do zatwierdzenia  | —              | FR-021                                 | in-progress |
+| F-02 | chat-assistant-scaffold              | (foundation) szkielet asystenta czatu + szkic do zatwierdzenia  | —              | FR-021                                 | done |
 | S-01 | daily-targets-preferences            | ustawić dzienny cel kcal i liczbę posiłków dziennie               | —              | FR-006                                 | ready    |
 | S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | proposed |
 | S-03 | day-meal-plan-with-targets           | dodać posiłki do planu dnia i widzieć sumę vs cel, w tym historię | S-01, S-02     | FR-012, FR-013, FR-014, FR-023         | proposed |
@@ -102,7 +102,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Każde polecenie czatu musi przechodzić przez ten sam mechanizm zatwierdzania (guardrail „czat nie dodaje po cichu”); zbudowanie go raz, zamiast cztery razy osobno, zapobiega rozjazdowi zachowania między poleceniami. Koszt wywołań modelu wymaga obserwacji pod kątem limitu 10 USD/mies. (PRD NFR) już od pierwszego polecenia.
-- **Status:** in-progress
+- **Status:** done
 
 ## Slices
 
@@ -248,3 +248,4 @@ Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slic
 ## Done
 
 - **F-01: (foundation) Ustalony jest wspólny silnik przeliczeń oparty na danych w bazie: przeliczniki sztuk i miar domowych (jajko, łyżka, łyżeczka) na gramy oraz wartości odżywcze na gram składnika są odczytywane z bazy — gotowe do użycia przez wyliczenia kcal/B/T/W i listę zakupów.** — Archived 2026-11-11 → `context/archive/2026-11-11-unit-and-nutrition-conversion-engine/`. Lesson: —.
+- **F-02: (foundation) Istnieje wspólny szkielet: endpoint czatu wywołujący model AI oraz mechanizm „szkic do zatwierdzenia” (draft/approve) używany przez każde polecenie czatu, zanim cokolwiek trafi do bazy lub planu.** — Archived 2026-11-11 → `context/archive/2026-11-11-chat-assistant-scaffold/`. Lesson: —.
