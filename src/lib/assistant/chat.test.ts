@@ -1,0 +1,264 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import type { AssistantAction } from "@/lib/assistant/actions";
+import { MAX_MODEL_CALLS_PER_TURN, runAssistantTurn, type CreateDraftInput } from "@/lib/assistant/chat";
+import { ASSISTANT_MODEL } from "@/lib/assistant/pricing";
+import type { AssistantDraftDTO } from "@/types";
+
+interface AddItemInput {
+  name: string;
+  quantity: number;
+}
+
+const usage: Anthropic.Usage = {
+  cache_creation: null,
+  cache_creation_input_tokens: null,
+  cache_read_input_tokens: null,
+  inference_geo: null,
+  input_tokens: 100,
+  output_tokens: 20,
+  output_tokens_details: null,
+  server_tool_use: null,
+  service_tier: "standard",
+  speed: null,
+};
+
+function response(stopReason: Anthropic.StopReason, content: Anthropic.ContentBlock[]): Anthropic.Message {
+  return {
+    id: "msg_test",
+    type: "message",
+    role: "assistant",
+    model: ASSISTANT_MODEL,
+    container: null,
+    diagnostics: null,
+    stop_details: null,
+    stop_reason: stopReason,
+    stop_sequence: null,
+    content,
+    usage,
+  };
+}
+
+function text(value: string): Anthropic.TextBlock {
+  return { type: "text", text: value, citations: null };
+}
+
+function thinking(value: string): Anthropic.ThinkingBlock {
+  return { type: "thinking", thinking: value, signature: "sig_test" };
+}
+
+function toolUse(id: string, name: string, input: unknown): Anthropic.ToolUseBlock {
+  return { type: "tool_use", id, name, input, caller: { type: "direct" } };
+}
+
+function setup(responses: Anthropic.Message[]) {
+  const execute = vi.fn(() => Promise.resolve({ message: "Dodano." }));
+  const addItem: AssistantAction<AddItemInput> = {
+    name: "add_shopping_item",
+    description: "Dodaje produkt do listy zakupów.",
+    inputSchema: z.strictObject({ name: z.string().min(1), quantity: z.number().positive() }),
+    summarize: (input) => `Dodaj ${input.name} × ${input.quantity}`,
+    execute,
+  };
+
+  let next = 0;
+  const createMessage = vi.fn((_params: Anthropic.MessageCreateParamsNonStreaming) => {
+    const scripted = responses[Math.min(next, responses.length - 1)];
+    next += 1;
+    return Promise.resolve(scripted);
+  });
+  let draftCount = 0;
+  const createDraft = vi.fn((input: CreateDraftInput): Promise<AssistantDraftDTO> => {
+    draftCount += 1;
+    return Promise.resolve({
+      id: `draft-${draftCount}`,
+      action: input.action,
+      summary: input.summary,
+      status: "pending",
+      resultMessage: null,
+      error: null,
+      createdAt: "2026-11-11T12:00:00Z",
+    });
+  });
+  const recordUsage = vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve());
+
+  const deps = { createMessage, createDraft, recordUsage, actions: [addItem] as AssistantAction[] };
+  return { deps, createMessage, createDraft, recordUsage, execute };
+}
+
+const history: Anthropic.MessageParam[] = [{ role: "user", content: "Dodaj 2 mleka do listy zakupów" }];
+
+function toolResults(message: Anthropic.MessageParam | undefined): Anthropic.ToolResultBlockParam[] {
+  expect(message?.role).toBe("user");
+  const content = message?.content;
+  if (!Array.isArray(content)) {
+    throw new Error("Expected a block array");
+  }
+  return content.flatMap((block) => (block.type === "tool_result" ? [block] : []));
+}
+
+describe("runAssistantTurn", () => {
+  it("returns a text-only reply after one model call and one usage record", async () => {
+    const { deps, createMessage, createDraft, recordUsage } = setup([response("end_turn", [text("Cześć!")])]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(result.text).toBe("Cześć!");
+    expect(result.drafts).toEqual([]);
+    expect(result.refused).toBe(false);
+    expect(createMessage).toHaveBeenCalledTimes(1);
+    expect(createDraft).not.toHaveBeenCalled();
+    expect(recordUsage).toHaveBeenCalledTimes(1);
+    expect(recordUsage).toHaveBeenCalledWith(ASSISTANT_MODEL, usage);
+  });
+
+  it("calls the model with the plan's parameters and strict tools", async () => {
+    const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
+
+    await runAssistantTurn(deps, history);
+
+    const params = createMessage.mock.calls[0]?.[0];
+    expect(params).toMatchObject({
+      model: ASSISTANT_MODEL,
+      max_tokens: 4096,
+      output_config: { effort: "low" },
+      messages: history,
+    });
+    expect(typeof params.system).toBe("string");
+    expect(params.tools).toEqual([expect.objectContaining({ name: "add_shopping_item", strict: true })]);
+  });
+
+  it("sends no tools when the registry is empty", async () => {
+    const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
+
+    await runAssistantTurn({ ...deps, actions: [] }, history);
+
+    expect(createMessage.mock.calls[0]?.[0]).not.toHaveProperty("tools");
+  });
+
+  it("turns a valid tool_use into a draft without executing the action", async () => {
+    const { deps, createMessage, createDraft, recordUsage, execute } = setup([
+      response("tool_use", [toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 })]),
+      response("end_turn", [text("Przygotowałem szkic do zatwierdzenia.")]),
+    ]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(createDraft).toHaveBeenCalledWith({
+      action: "add_shopping_item",
+      payload: { name: "mleko", quantity: 2 },
+      summary: "Dodaj mleko × 2",
+    });
+    expect(result.drafts.map((draft) => draft.id)).toEqual(["draft-1"]);
+    expect(execute).not.toHaveBeenCalled();
+    expect(createMessage).toHaveBeenCalledTimes(2);
+    expect(recordUsage).toHaveBeenCalledTimes(2);
+    expect(result.text).toBe("Przygotowałem szkic do zatwierdzenia.");
+
+    const [toolResult] = toolResults(result.appendedMessages[1]);
+    expect(toolResult).toEqual({
+      type: "tool_result",
+      tool_use_id: "tu_1",
+      content: "Szkic draft-1 czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.",
+    });
+    // The second call sees the proposal and its result.
+    expect(createMessage.mock.calls[1]?.[0].messages).toEqual([...history, ...result.appendedMessages.slice(0, 2)]);
+  });
+
+  it("puts the results of two tool_use blocks into a single user message", async () => {
+    const { deps, createDraft } = setup([
+      response("tool_use", [
+        toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 }),
+        toolUse("tu_2", "add_shopping_item", { name: "chleb", quantity: 1 }),
+      ]),
+      response("end_turn", [text("Dwa szkice gotowe.")]),
+    ]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(createDraft).toHaveBeenCalledTimes(2);
+    expect(result.drafts).toHaveLength(2);
+    expect(result.appendedMessages).toHaveLength(3);
+    const results = toolResults(result.appendedMessages[1]);
+    expect(results.map((block) => block.tool_use_id)).toEqual(["tu_1", "tu_2"]);
+    expect(results.every((block) => block.is_error !== true)).toBe(true);
+  });
+
+  it("answers an unknown action or invalid input with is_error and creates no draft", async () => {
+    const { deps, createDraft } = setup([
+      response("tool_use", [
+        toolUse("tu_1", "delete_everything", {}),
+        toolUse("tu_2", "add_shopping_item", { name: "mleko", quantity: -1 }),
+        toolUse("tu_3", "add_shopping_item", { name: "mleko", quantity: 2, extra: true }),
+      ]),
+      response("end_turn", [text("Nie mogę tego zrobić.")]),
+    ]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(createDraft).not.toHaveBeenCalled();
+    expect(result.drafts).toEqual([]);
+    const results = toolResults(result.appendedMessages[1]);
+    expect(results.map((block) => [block.tool_use_id, block.is_error])).toEqual([
+      ["tu_1", true],
+      ["tu_2", true],
+      ["tu_3", true],
+    ]);
+  });
+
+  it("stops on a refusal with refused = true and no drafts", async () => {
+    const { deps, createMessage, createDraft, recordUsage } = setup([
+      response("refusal", [toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 })]),
+    ]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(result.refused).toBe(true);
+    expect(result.drafts).toEqual([]);
+    expect(result.appendedMessages).toEqual([]);
+    expect(createDraft).not.toHaveBeenCalled();
+    expect(createMessage).toHaveBeenCalledTimes(1);
+    expect(recordUsage).toHaveBeenCalledTimes(1);
+  });
+
+  it(`ends the loop after ${MAX_MODEL_CALLS_PER_TURN} model calls when the model keeps calling tools`, async () => {
+    const { deps, createMessage, recordUsage } = setup([
+      response("tool_use", [toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 })]),
+    ]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(MAX_MODEL_CALLS_PER_TURN).toBe(3);
+    expect(createMessage).toHaveBeenCalledTimes(3);
+    expect(recordUsage).toHaveBeenCalledTimes(3);
+    // Every tool_use still gets its result, so the history stays valid.
+    expect(result.appendedMessages.map((message) => message.role)).toEqual([
+      "assistant",
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user",
+    ]);
+  });
+
+  it("appends model responses unchanged, thinking blocks included, followed by tool results", async () => {
+    const first = response("tool_use", [
+      thinking("Użytkownik chce dodać mleko."),
+      text("Przygotuję szkic."),
+      toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 }),
+    ]);
+    const second = response("end_turn", [thinking("Gotowe."), text("Szkic czeka na zatwierdzenie.")]);
+    const { deps } = setup([first, second]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    expect(result.appendedMessages).toHaveLength(3);
+    expect(result.appendedMessages[0]).toEqual({ role: "assistant", content: first.content });
+    expect(result.appendedMessages[0]?.content).toBe(first.content);
+    expect(toolResults(result.appendedMessages[1])).toHaveLength(1);
+    expect(result.appendedMessages[2]).toEqual({ role: "assistant", content: second.content });
+    expect(result.text).toBe("Przygotuję szkic.\n\nSzkic czeka na zatwierdzenie.");
+  });
+});

@@ -345,27 +345,27 @@ Migracja jest addytywna (nowe typy, tabele, funkcja). Wycofanie: usunięcie obu 
 
 #### Automated
 
-- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset`
-- [x] 1.2 Typy bazy zawierają nowe tabele i funkcję: `npm run db:types`
-- [x] 1.3 Testy przechodzą: `npm test`
-- [x] 1.4 Lint przechodzi: `npm run lint`
-- [x] 1.5 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.6 Build przechodzi: `npm run build`
+- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset` — c3bef44
+- [x] 1.2 Typy bazy zawierają nowe tabele i funkcję: `npm run db:types` — c3bef44
+- [x] 1.3 Testy przechodzą: `npm test` — c3bef44
+- [x] 1.4 Lint przechodzi: `npm run lint` — c3bef44
+- [x] 1.5 Sprawdzenie typów przechodzi: `npx astro check` — c3bef44
+- [x] 1.6 Build przechodzi: `npm run build` — c3bef44
 
 #### Manual
 
-- [x] 1.7 RLS: w SQL editor rola `authenticated` z ustawionym `request.jwt.claims` widzi tylko własne szkice i zużycie; rola `anon` nie widzi nic
-- [x] 1.8 `select public.ai_cost_this_month()` zwraca sumę wszystkich użytkowników dla bieżącego miesiąca, a rola `anon` nie może jej wywołać
-- [x] 1.9 Wpis zużycia z ujemnym kosztem lub ujemną liczbą tokenów jest odrzucany
+- [x] 1.7 RLS: w SQL editor rola `authenticated` z ustawionym `request.jwt.claims` widzi tylko własne szkice i zużycie; rola `anon` nie widzi nic — c3bef44
+- [x] 1.8 `select public.ai_cost_this_month()` zwraca sumę wszystkich użytkowników dla bieżącego miesiąca, a rola `anon` nie może jej wywołać — c3bef44
+- [x] 1.9 Wpis zużycia z ujemnym kosztem lub ujemną liczbą tokenów jest odrzucany — c3bef44
 
 ### Phase 2: Backend asystenta
 
 #### Automated
 
-- [ ] 2.1 Testy backendu asystenta przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
+- [x] 2.1 Testy backendu asystenta przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
 
 #### Manual
 

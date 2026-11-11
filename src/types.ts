@@ -48,3 +48,18 @@ export interface NutritionResult {
   complete: boolean;
   missing: MissingLine[];
 }
+
+// --- Chat assistant ---
+
+export type AssistantDraftStatus = Database["public"]["Enums"]["assistant_draft_status"];
+
+/** A proposed action awaiting (or past) the member's decision, as shown on a draft card. */
+export interface AssistantDraftDTO {
+  id: string;
+  action: string;
+  summary: string;
+  status: AssistantDraftStatus;
+  resultMessage: string | null;
+  error: string | null;
+  createdAt: string;
+}
