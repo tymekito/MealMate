@@ -377,11 +377,11 @@ Migracja jest addytywna (nowe typy, tabele, funkcja). Wycofanie: usunięcie obu 
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą: `npm test`
-- [x] 3.2 Lint przechodzi: `npm run lint`
-- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 3.4 Build przechodzi: `npm run build`
-- [x] 3.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.1 Wszystkie testy przechodzą: `npm test` — ca1f096
+- [x] 3.2 Lint przechodzi: `npm run lint` — ca1f096
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check` — ca1f096
+- [x] 3.4 Build przechodzi: `npm run build` — ca1f096
+- [x] 3.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke` — ca1f096
 
 #### Manual
 

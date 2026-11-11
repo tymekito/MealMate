@@ -1,7 +1,7 @@
 ---
 change_id: chat-assistant-scaffold
 title: Szkielet asystenta czatu ze szkicami do zatwierdzenia
-status: implementing
+status: implemented
 created: 2026-11-11
 updated: 2026-11-11
 archived_at: null
