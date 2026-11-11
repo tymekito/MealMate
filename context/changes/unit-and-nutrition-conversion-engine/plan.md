@@ -396,13 +396,13 @@ Migracja jest addytywna i nie dotyka istniejących danych. `wrangler rollback` n
 
 #### Automated
 
-- [x] 3.1 Wszystkie testy przechodzą, w tym `buildCatalog`: `npm test`
-- [x] 3.2 Lint przechodzi: `npm run lint`
-- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.1 Wszystkie testy przechodzą, w tym `buildCatalog`: `npm test` — 3c4d4c1
+- [x] 3.2 Lint przechodzi: `npm run lint` — 3c4d4c1
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check` — 3c4d4c1
+- [x] 3.4 Build przechodzi: `npm run build` — 3c4d4c1
 
 #### Manual
 
-- [x] 3.5 Migracja wdrożona na hostowany Supabase bez błędów
-- [x] 3.6 Hostowane Studio: obie tabele, RLS włączone, 4 domyślne przeliczniki, brak przykładowych składników z seeda
-- [x] 3.7 RLS na produkcji: w SQL editor `set role anon` zwraca 0 wierszy, `set role authenticated` zwraca wiersze
+- [x] 3.5 Migracja wdrożona na hostowany Supabase bez błędów — 3c4d4c1
+- [x] 3.6 Hostowane Studio: obie tabele, RLS włączone, 4 domyślne przeliczniki, brak przykładowych składników z seeda — 3c4d4c1
+- [x] 3.7 RLS na produkcji: w SQL editor `set role anon` zwraca 0 wierszy, `set role authenticated` zwraca wiersze — 3c4d4c1
