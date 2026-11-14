@@ -416,35 +416,35 @@ Brak danych do migracji. Wycofanie: revert commitów fazy; włączenie `class="d
 
 #### Automated
 
-- [x] 2.1 `npm run lint` przechodzi
-- [x] 2.2 `npx astro check` przechodzi
-- [x] 2.3 `npm run build` przechodzi
-- [x] 2.4 Brak wartości hex w `@utility bg-cosmic`
+- [x] 2.1 `npm run lint` przechodzi — 27335f2
+- [x] 2.2 `npx astro check` przechodzi — 27335f2
+- [x] 2.3 `npm run build` przechodzi — 27335f2
+- [x] 2.4 Brak wartości hex w `@utility bg-cosmic` — 27335f2
 
 #### Manual
 
-- [x] 2.5 Zrzuty „przed” 7 stron z `bg-cosmic` zrobione z produkcji przed zmianą
-- [x] 2.6 Po zmianie 7 stron wygląda tak samo jak na zrzutach „przed”
-- [x] 2.7 Przyciski outline na `/chat` wyglądają jak wcześniej
-- [x] 2.8 Tab na `/auth/signin` pokazuje fioletowy pierścień fokusu
+- [x] 2.5 Zrzuty „przed” 7 stron z `bg-cosmic` zrobione z produkcji przed zmianą — 27335f2
+- [x] 2.6 Po zmianie 7 stron wygląda tak samo jak na zrzutach „przed” — 27335f2
+- [x] 2.7 Przyciski outline na `/chat` wyglądają jak wcześniej — 27335f2
+- [x] 2.8 Tab na `/auth/signin` pokazuje fioletowy pierścień fokusu — 27335f2
 
 ### Phase 3: Widok dashboardu
 
 #### Automated
 
-- [ ] 3.1 `npm run lint` przechodzi
-- [ ] 3.2 `npx astro check` przechodzi
-- [ ] 3.3 `npm test` przechodzi
-- [ ] 3.4 `npm run build` przechodzi
-- [ ] 3.5 Skan wartości zakodowanych na sztywno na `DashboardView.astro` i `dashboard.astro` daje 0 trafień
-- [ ] 3.6 `npm run smoke` przechodzi na lokalnym serwerze z lokalnym Supabase
+- [x] 3.1 `npm run lint` przechodzi
+- [x] 3.2 `npx astro check` przechodzi
+- [x] 3.3 `npm test` przechodzi
+- [x] 3.4 `npm run build` przechodzi
+- [x] 3.5 Skan wartości zakodowanych na sztywno na `DashboardView.astro` i `dashboard.astro` daje 0 trafień
+- [x] 3.6 `npm run smoke` przechodzi na lokalnym serwerze z lokalnym Supabase
 
 #### Manual
 
-- [ ] 3.7 Logowanie przenosi na `/dashboard`
-- [ ] 3.8 Zrzuty dashboardu desktop i 390 px: cel ustawiony i brak celu
-- [ ] 3.9 Trzy akcje mają spójną wysokość, „Asystent” jest główną akcją
-- [ ] 3.10 Cały tekst widoku po polsku, `<html lang="pl">`
+- [x] 3.7 Logowanie przenosi na `/dashboard`
+- [x] 3.8 Zrzuty dashboardu desktop i 390 px: cel ustawiony i brak celu
+- [x] 3.9 Trzy akcje mają spójną wysokość, „Asystent” jest główną akcją
+- [x] 3.10 Cały tekst widoku po polsku, `<html lang="pl">`
 
 ### Phase 4: Stany i bramka wizualna
 

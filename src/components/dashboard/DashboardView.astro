@@ -1,0 +1,70 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { mealsNoun } from "@/lib/services/daily-targets";
+import { cn } from "@/lib/utils";
+import type { DashboardTarget } from "@/types";
+
+/*
+ * Presentational dashboard: no data access, driven by props, so the page and the kitchen sink
+ * render the same markup. Every action uses `h-11` (44 px) for a consistent touch target.
+ */
+interface Props {
+  email: string | null;
+  target: DashboardTarget;
+}
+
+const { email, target } = Astro.props;
+---
+
+<div class="flex w-full max-w-sm flex-col gap-6">
+  <header class="flex flex-col gap-2 text-center">
+    <h1 class="text-foreground text-3xl font-semibold">Twój dzień</h1>
+    {email && (
+      <p class="text-muted-foreground text-sm">
+        Zalogowano jako <span class="text-foreground font-medium">{email}</span>
+      </p>
+    )}
+  </header>
+
+  <Card className="backdrop-blur-xl">
+    <CardHeader>
+      <CardTitle>Dzienny cel</CardTitle>
+    </CardHeader>
+    <CardContent>
+      {target.kind === "set" && (
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-muted-foreground">
+            Cel:{" "}
+            <span class="text-card-foreground font-semibold">
+              {target.kcalTarget} kcal · {target.mealsPerDay} {mealsNoun(target.mealsPerDay)}
+            </span>
+          </p>
+          <a href="/settings" class:list={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11")}>
+            Zmień
+          </a>
+        </div>
+      )}
+      {target.kind === "empty" && (
+        <div class="flex flex-col items-start gap-3">
+          <p class="text-muted-foreground">Nie ustawiono dziennego celu</p>
+          <a href="/settings" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+            Ustaw cel
+          </a>
+        </div>
+      )}
+      {target.kind === "error" && <p class="text-muted-foreground">Nie udało się wczytać dziennego celu.</p>}
+    </CardContent>
+  </Card>
+
+  <div class="flex flex-col gap-3">
+    <a href="/chat" class:list={cn(buttonVariants({ size: "lg" }), "h-11 w-full")}>
+      Asystent
+    </a>
+    <form method="POST" action="/api/auth/signout">
+      <button type="submit" class:list={cn(buttonVariants({ variant: "ghost" }), "h-11 w-full")}>
+        Wyloguj się
+      </button>
+    </form>
+  </div>
+</div>

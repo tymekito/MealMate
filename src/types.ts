@@ -72,3 +72,7 @@ export interface DailyTarget {
   mealsPerDay: number;
   effectiveFrom: string;
 }
+
+/** The dashboard's view of today's target: set, not set yet, or failed to load. */
+export type DashboardTarget =
+  { kind: "set"; kcalTarget: number; mealsPerDay: number } | { kind: "empty" } | { kind: "error" };
