@@ -1,0 +1,36 @@
+---
+if (!import.meta.env.DEV) {
+  return new Response(null, { status: 404 });
+}
+
+import Layout from "@/layouts/Layout.astro";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+---
+
+<Layout title="Kitchen sink" lang="pl">
+  <main class="bg-background text-foreground min-h-dvh px-6 py-10">
+    <div class="mx-auto flex max-w-2xl flex-col gap-8">
+      <header class="flex flex-col gap-2">
+        <h1 class="text-2xl font-semibold">Kitchen sink</h1>
+        <p class="text-muted-foreground text-sm">Bramka wizualna komponentów i tokenów (tylko tryb deweloperski).</p>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Karta</CardTitle>
+          <CardDescription>Komponent Card renderowany po stronie serwera, bez hydracji.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p class="text-sm">Treść karty korzysta wyłącznie z tokenów motywu.</p>
+        </CardContent>
+      </Card>
+
+      <div>
+        <a href="/dashboard" class:list={buttonVariants()}>
+          Przejdź do pulpitu
+        </a>
+      </div>
+    </div>
+  </main>
+</Layout>
