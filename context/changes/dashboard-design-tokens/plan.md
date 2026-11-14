@@ -450,30 +450,30 @@ Brak danych do migracji. Wycofanie: revert commitów fazy; włączenie `class="d
 
 #### Automated
 
-- [x] 4.1 `npm run lint` przechodzi
-- [x] 4.2 `npx astro check` przechodzi
-- [x] 4.3 `npm run build` przechodzi
-- [x] 4.4 Skan na `DashboardView.astro`, `dashboard.astro` i `kitchen-sink.astro` daje 0 trafień
-- [x] 4.5 `/dev/kitchen-sink` zwraca 404 w `npm run preview`
+- [x] 4.1 `npm run lint` przechodzi — 5d5679b
+- [x] 4.2 `npx astro check` przechodzi — 5d5679b
+- [x] 4.3 `npm run build` przechodzi — 5d5679b
+- [x] 4.4 Skan na `DashboardView.astro`, `dashboard.astro` i `kitchen-sink.astro` daje 0 trafień — 5d5679b
+- [x] 4.5 `/dev/kitchen-sink` zwraca 404 w `npm run preview` — 5d5679b
 
 #### Manual
 
-- [x] 4.6 Kitchen-sink pokazuje stany set, set z 1 posiłkiem, empty i error; macierz kompletna
-- [x] 4.7 Hover i focus-visible sprawdzone na każdej kontrolce
-- [x] 4.8 Kontrast w `theme-values.md` spełnia progi
-- [x] 4.9 Zrzuty kitchen-sink desktop i 390 px dołączone jako dowód
-- [x] 4.10 Wymuszony błąd pokazuje stan błędu na `/dashboard` lub sprawdzony na kitchen-sink
+- [x] 4.6 Kitchen-sink pokazuje stany set, set z 1 posiłkiem, empty i error; macierz kompletna — 5d5679b
+- [x] 4.7 Hover i focus-visible sprawdzone na każdej kontrolce — 5d5679b
+- [x] 4.8 Kontrast w `theme-values.md` spełnia progi — 5d5679b
+- [x] 4.9 Zrzuty kitchen-sink desktop i 390 px dołączone jako dowód — 5d5679b
+- [x] 4.10 Wymuszony błąd pokazuje stan błędu na `/dashboard` lub sprawdzony na kitchen-sink — 5d5679b
 
 ### Phase 5: Zabezpieczenia
 
 #### Automated
 
-- [ ] 5.1 `npm run lint:ui` przechodzi
-- [ ] 5.2 `npm run lint:ui` kończy się kodem 1 dla wstawionego `bg-purple-600`
-- [ ] 5.3 `npm run lint` przechodzi
-- [ ] 5.4 `ci.yml` zawiera krok `npm run lint:ui`
+- [x] 5.1 `npm run lint:ui` przechodzi
+- [x] 5.2 `npm run lint:ui` kończy się kodem 1 dla wstawionego `bg-purple-600`
+- [x] 5.3 `npm run lint` przechodzi
+- [x] 5.4 `ci.yml` zawiera krok `npm run lint:ui`
 
 #### Manual
 
-- [ ] 5.5 Reguła w `CLAUDE.md` poza blokiem CLI wskazuje tokeny, komponenty, `lint:ui` i kitchen-sink
-- [ ] 5.6 Pre-commit blokuje commit z literałem w `DashboardView.astro`
+- [x] 5.5 Reguła w `CLAUDE.md` poza blokiem CLI wskazuje tokeny, komponenty, `lint:ui` i kitchen-sink
+- [x] 5.6 Pre-commit blokuje commit z literałem w `DashboardView.astro`

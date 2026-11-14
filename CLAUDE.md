@@ -12,6 +12,7 @@ MealMate — a meal app with AI, built on the 10x Astro Starter (Astro 7 SSR + R
 - `npm run build` — production build (SSR via `@astrojs/cloudflare`)
 - `npm run preview` — preview production build
 - `npm run lint` / `npm run lint:fix` — ESLint (type-checked rules)
+- `npm run lint:ui` — dependency-free check (`scripts/check-ui-literals.mjs`) that fails on literal colours, Tailwind palette classes and arbitrary `px`/`rem` values in the token-guarded views; also runs in pre-commit on staged `.astro` files and in CI.
 - `npm run format` — Prettier (includes prettier-plugin-astro + prettier-plugin-tailwindcss)
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server; `BASE_URL` env, default `http://localhost:4321`. Run after dependency upgrades.
 - `npm test` — Vitest unit tests (`src/**/*.test.ts`, colocated with the code under test)
@@ -41,6 +42,7 @@ Full server-side rendering (`output: "server"` in `astro.config.mjs`). All pages
 - **Astro components** for static content/layout; **React components** only when interactivity is needed.
 - **Tailwind class merging**: use the `cn()` helper from `@/lib/utils` (clsx + tailwind-merge) instead of concatenating class strings.
 - **shadcn/ui**: components live in `src/components/ui/`, "new-york" style, neutral base color. Install new ones with `npx shadcn@latest add [name]`.
+- **Design tokens & views**: tokens live in `src/styles/global.css` — values in `:root`/`.dark`, published to Tailwind via `@theme inline`; the app is dark-only (`<html class="dark">`), so change values in `.dark` (sources in `context/changes/dashboard-design-tokens/theme-values.md`). Before creating a component check `src/components/ui/` and add missing ones with `npx shadcn@latest add <name>`; in `.astro` use `buttonVariants()` and `Card`. Views use role tokens (`bg-primary`, `text-muted-foreground`, …) — no literal colours, palette classes (`bg-purple-600`) or arbitrary values (`p-[12px]`); `npm run lint:ui` enforces this for `src/components/dashboard/**`, `src/pages/dashboard.astro` and `src/pages/dev/kitchen-sink.astro`. Preview every state at `/dev/kitchen-sink` (`npm run dev` only).
 - **API routes**: use uppercase `GET`/`POST` exports; validate input with zod.
 - **Supabase migrations**: `supabase/migrations/`, naming format `YYYYMMDDHHmmss_short_description.sql`. Always enable RLS on new tables with granular per-operation, per-role policies.
 - **React**: no Next.js directives (`"use client"` etc.). Extract hooks to `src/components/hooks/`.
