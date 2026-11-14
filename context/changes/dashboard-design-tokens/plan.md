@@ -402,31 +402,31 @@ Brak danych do migracji. Wycofanie: revert commitów fazy; włączenie `class="d
 
 #### Automated
 
-- [x] 1.1 `npm run lint` przechodzi
-- [x] 1.2 `npx astro check` przechodzi
-- [x] 1.3 `npm run build` przechodzi
-- [x] 1.4 `npm test` przechodzi
+- [x] 1.1 `npm run lint` przechodzi — c1ede90
+- [x] 1.2 `npx astro check` przechodzi — c1ede90
+- [x] 1.3 `npm run build` przechodzi — c1ede90
+- [x] 1.4 `npm test` przechodzi — c1ede90
 
 #### Manual
 
-- [x] 1.5 `npm run dev` → `/dev/kitchen-sink` renderuje kartę i link-przycisk ze stylami wariantu
-- [x] 1.6 `npm run preview` (build) → `/dev/kitchen-sink` zwraca 404
+- [x] 1.5 `npm run dev` → `/dev/kitchen-sink` renderuje kartę i link-przycisk ze stylami wariantu — c1ede90
+- [x] 1.6 `npm run preview` (build) → `/dev/kitchen-sink` zwraca 404 — c1ede90
 
 ### Phase 2: Wartości tokenów
 
 #### Automated
 
-- [ ] 2.1 `npm run lint` przechodzi
-- [ ] 2.2 `npx astro check` przechodzi
-- [ ] 2.3 `npm run build` przechodzi
-- [ ] 2.4 Brak wartości hex w `@utility bg-cosmic`
+- [x] 2.1 `npm run lint` przechodzi
+- [x] 2.2 `npx astro check` przechodzi
+- [x] 2.3 `npm run build` przechodzi
+- [x] 2.4 Brak wartości hex w `@utility bg-cosmic`
 
 #### Manual
 
-- [ ] 2.5 Zrzuty „przed” 7 stron z `bg-cosmic` zrobione z produkcji przed zmianą
-- [ ] 2.6 Po zmianie 7 stron wygląda tak samo jak na zrzutach „przed”
-- [ ] 2.7 Przyciski outline na `/chat` wyglądają jak wcześniej
-- [ ] 2.8 Tab na `/auth/signin` pokazuje fioletowy pierścień fokusu
+- [x] 2.5 Zrzuty „przed” 7 stron z `bg-cosmic` zrobione z produkcji przed zmianą
+- [x] 2.6 Po zmianie 7 stron wygląda tak samo jak na zrzutach „przed”
+- [x] 2.7 Przyciski outline na `/chat` wyglądają jak wcześniej
+- [x] 2.8 Tab na `/auth/signin` pokazuje fioletowy pierścień fokusu
 
 ### Phase 3: Widok dashboardu
 
