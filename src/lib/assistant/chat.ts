@@ -1,7 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { findActionIn, toTools, type AssistantAction } from "@/lib/assistant/actions";
-import { ASSISTANT_MODEL } from "@/lib/assistant/pricing";
 import type { AssistantDraftDTO } from "@/types";
 
 /** Upper bound on model calls handling one member message. */
@@ -27,6 +26,8 @@ export interface AssistantTurnDeps {
   createDraft(input: CreateDraftInput): Promise<AssistantDraftDTO>;
   recordUsage(model: string, usage: Anthropic.Usage): Promise<void>;
   actions: AssistantAction[];
+  /** Model id as the chosen gateway names it. */
+  model: string;
 }
 
 export interface AssistantTurnResult {
@@ -90,7 +91,7 @@ export async function runAssistantTurn(
 
   for (let call = 1; call <= MAX_MODEL_CALLS_PER_TURN; call++) {
     const response = await deps.createMessage({
-      model: ASSISTANT_MODEL,
+      model: deps.model,
       max_tokens: MAX_TOKENS,
       output_config: { effort: "low" },
       system: SYSTEM_PROMPT,

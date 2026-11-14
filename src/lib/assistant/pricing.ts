@@ -1,11 +1,9 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
-export const ASSISTANT_MODEL = "claude-haiku-5-5";
-
 /** Global AI spend limit per calendar month (UTC), across all users. */
 export const MONTHLY_BUDGET_USD = 9;
 
-/** USD per 1M tokens for ASSISTANT_MODEL. */
+/** USD per 1M tokens for Claude Haiku 5.5, whichever gateway serves it. */
 const PRICE_PER_MTOK = {
   input: 0.1,
   output: 0.5,

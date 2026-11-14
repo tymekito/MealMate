@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { APIRoute } from "astro";
-import { ANTHROPIC_API_KEY } from "astro:env/server";
+import { ANTHROPIC_API_KEY, OPENROUTER_API_KEY } from "astro:env/server";
 import { z } from "zod";
 import { runAssistantTurn } from "@/lib/assistant/chat";
+import { resolveAssistantGateway } from "@/lib/assistant/gateway";
 import { isBudgetExhausted } from "@/lib/assistant/pricing";
 import { assistantActions } from "@/lib/assistant/registry";
 import { createAssistantRepository } from "@/lib/assistant/repository";
@@ -43,7 +44,8 @@ export const POST: APIRoute = async (context) => {
   }
 
   const supabase = createClient(context.request.headers, context.cookies);
-  if (!ANTHROPIC_API_KEY || !supabase) {
+  const gateway = resolveAssistantGateway({ openRouterKey: OPENROUTER_API_KEY, anthropicKey: ANTHROPIC_API_KEY });
+  if (!gateway || !supabase) {
     return Response.json({ error: "not_configured" }, { status: 503 });
   }
 
@@ -58,7 +60,7 @@ export const POST: APIRoute = async (context) => {
     return Response.json({ error: "budget_exhausted" }, { status: 429 });
   }
 
-  const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
+  const anthropic = new Anthropic(gateway.clientOptions);
   try {
     const result = await runAssistantTurn(
       {
@@ -66,6 +68,7 @@ export const POST: APIRoute = async (context) => {
         createDraft: (input) => repository.createDraft(input),
         recordUsage: (model, usage) => repository.recordUsage(model, usage),
         actions: assistantActions,
+        model: gateway.model,
       },
       // Shape outline validated above; block contents are validated by the API.
       body.data.messages as Anthropic.MessageParam[],

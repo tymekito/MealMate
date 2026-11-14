@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { AssistantAction } from "@/lib/assistant/actions";
 import { MAX_MODEL_CALLS_PER_TURN, runAssistantTurn, type CreateDraftInput } from "@/lib/assistant/chat";
-import { ASSISTANT_MODEL } from "@/lib/assistant/pricing";
 import type { AssistantDraftDTO } from "@/types";
+
+const MODEL = "test-gateway/claude-haiku";
 
 interface AddItemInput {
   name: string;
@@ -29,7 +30,7 @@ function response(stopReason: Anthropic.StopReason, content: Anthropic.ContentBl
     id: "msg_test",
     type: "message",
     role: "assistant",
-    model: ASSISTANT_MODEL,
+    model: MODEL,
     container: null,
     diagnostics: null,
     stop_details: null,
@@ -83,7 +84,7 @@ function setup(responses: Anthropic.Message[]) {
   });
   const recordUsage = vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve());
 
-  const deps = { createMessage, createDraft, recordUsage, actions: [addItem] as AssistantAction[] };
+  const deps = { createMessage, createDraft, recordUsage, actions: [addItem] as AssistantAction[], model: MODEL };
   return { deps, createMessage, createDraft, recordUsage, execute };
 }
 
@@ -110,7 +111,7 @@ describe("runAssistantTurn", () => {
     expect(createMessage).toHaveBeenCalledTimes(1);
     expect(createDraft).not.toHaveBeenCalled();
     expect(recordUsage).toHaveBeenCalledTimes(1);
-    expect(recordUsage).toHaveBeenCalledWith(ASSISTANT_MODEL, usage);
+    expect(recordUsage).toHaveBeenCalledWith(MODEL, usage);
   });
 
   it("calls the model with the plan's parameters and strict tools", async () => {
@@ -120,7 +121,7 @@ describe("runAssistantTurn", () => {
 
     const params = createMessage.mock.calls[0]?.[0];
     expect(params).toMatchObject({
-      model: ASSISTANT_MODEL,
+      model: MODEL,
       max_tokens: 4096,
       output_config: { effort: "low" },
       messages: history,
@@ -135,6 +136,19 @@ describe("runAssistantTurn", () => {
     await runAssistantTurn({ ...deps, actions: [] }, history);
 
     expect(createMessage.mock.calls[0]?.[0]).not.toHaveProperty("tools");
+  });
+
+  it("passes the model from its dependencies to every model call", async () => {
+    const { deps, createMessage } = setup([
+      response("tool_use", [toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 })]),
+    ]);
+
+    await runAssistantTurn({ ...deps, model: "other-gateway/model" }, history);
+
+    expect(createMessage).toHaveBeenCalledTimes(MAX_MODEL_CALLS_PER_TURN);
+    expect(createMessage.mock.calls.map(([params]) => params.model)).toEqual(
+      Array<string>(MAX_MODEL_CALLS_PER_TURN).fill("other-gateway/model"),
+    );
   });
 
   it("turns a valid tool_use into a draft without executing the action", async () => {
