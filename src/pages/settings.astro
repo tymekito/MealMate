@@ -11,10 +11,23 @@ import { getTargetForDate } from "@/lib/services/daily-targets-repository";
 import { createClient } from "@/lib/supabase";
 
 const supabase = createClient(Astro.request.headers, Astro.cookies);
-const target = supabase ? await getTargetForDate(supabase, todayInAppTimeZone()) : null;
+
+// Same handling as the dashboard: a failed target query shows a message instead of a 500.
+let target: Awaited<ReturnType<typeof getTargetForDate>> = null;
+let loadFailed = false;
+if (supabase) {
+  try {
+    target = await getTargetForDate(supabase, todayInAppTimeZone());
+  } catch (loadError) {
+    // eslint-disable-next-line no-console -- server-side log of a failed target query; the page shows a message
+    console.error(loadError);
+    loadFailed = true;
+  }
+}
 
 const saved = Astro.url.searchParams.get("saved") === "1";
-const error = Astro.url.searchParams.get("error");
+const error =
+  Astro.url.searchParams.get("error") ?? (loadFailed ? "Nie udało się wczytać bieżącego celu. Odśwież stronę." : null);
 
 const inputClass =
   "h-12 w-full rounded-lg border border-white/20 bg-white/10 px-3 text-lg text-white placeholder-white/40 transition-colors focus:ring-2 focus:ring-purple-400 focus:outline-none";

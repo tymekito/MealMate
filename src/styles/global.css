@@ -41,6 +41,7 @@
 
 /* Wartości motywu ciemnego (jedyny motyw aplikacji) i ich źródła: context/changes/dashboard-design-tokens/theme-values.md */
 .dark {
+  color-scheme: dark;
   --background: oklch(0.166 0.026 269.4);
   --background-accent: oklch(0.201 0.041 269.8);
   --foreground: oklch(0.985 0 0);

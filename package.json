@@ -65,7 +65,7 @@
     "*.{ts,tsx,astro}": [
       "eslint --fix"
     ],
-    "*.astro": [
+    "*.{astro,ts,tsx}": [
       "node scripts/check-ui-literals.mjs"
     ],
     "*.{json,css,md}": [

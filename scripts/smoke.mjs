@@ -32,11 +32,12 @@ async function request(path, { method = "GET", form } = {}) {
     body: form ? new URLSearchParams(form).toString() : undefined,
   });
   storeCookies(response);
-  return { status: response.status, location: response.headers.get("location") ?? "" };
+  return { status: response.status, location: response.headers.get("location") ?? "", body: await response.text() };
 }
 
 const steps = [
   ["home renders", () => request("/"), { status: 200 }],
+  ["dev kitchen sink hidden in production", () => request("/dev/kitchen-sink"), { status: 404 }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   [
     "signup creates account",
@@ -53,7 +54,11 @@ const steps = [
     () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
     { status: 302, location: "/dashboard" },
   ],
-  ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
+  [
+    "dashboard renders for signed-in user",
+    () => request("/dashboard"),
+    { status: 200, bodyExcludes: "Nie udało się wczytać" },
+  ],
   ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
 ];
@@ -66,11 +71,14 @@ for (const [name, run, expected] of steps) {
     (expected.location === undefined ||
       (expected.location.endsWith("=")
         ? actual.location.startsWith(expected.location)
-        : actual.location === expected.location));
+        : actual.location === expected.location)) &&
+    (expected.bodyExcludes === undefined || !actual.body.includes(expected.bodyExcludes));
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
-    console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
+    console.log(
+      `      expected ${expected.status} ${expected.location ?? ""}${expected.bodyExcludes ? ` (body without "${expected.bodyExcludes}")` : ""}`,
+    );
   }
 }
 
