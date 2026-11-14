@@ -3,34 +3,120 @@ if (!import.meta.env.DEV) {
   return new Response(null, { status: 404 });
 }
 
+import DashboardView from "@/components/dashboard/DashboardView.astro";
 import Layout from "@/layouts/Layout.astro";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import type { DashboardTarget } from "@/types";
+
+/*
+ * Visual gate for the dashboard: the same presentational view the page uses, rendered in every
+ * data state at once, followed by the 7-state matrix that records where each state can be checked.
+ */
+const email = "ania@example.com";
+
+const states: { id: string; label: string; target: DashboardTarget }[] = [
+  { id: "set", label: "set — 2000 kcal, 3 posiłki", target: { kind: "set", kcalTarget: 2000, mealsPerDay: 3 } },
+  {
+    id: "set-one-meal",
+    label: "set — 2000 kcal, 1 posiłek (odmiana)",
+    target: { kind: "set", kcalTarget: 2000, mealsPerDay: 1 },
+  },
+  { id: "empty", label: "empty — brak celu", target: { kind: "empty" } },
+  { id: "error", label: "error — błąd zapytania", target: { kind: "error" } },
+];
+
+const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
+  {
+    state: "default",
+    status: "pokazane",
+    note: "Wszystkie sekcje powyżej — widok zbudowany wyłącznie z tokenów, Card i buttonVariants.",
+  },
+  {
+    state: "hover",
+    status: "pokazane",
+    note: "Najedź na „Zmień”, „Ustaw cel”, „Spróbuj ponownie”, „Asystent”, „Wyloguj się” — zmiana z wariantów outline / default / ghost.",
+  },
+  {
+    state: "focus-visible",
+    status: "pokazane",
+    note: "Tab przez dowolną sekcję: akcja w karcie → Asystent → Wyloguj się; pierścień --ring na karcie i na tle.",
+  },
+  {
+    state: "disabled",
+    status: "N/A",
+    note: "Widok nie ma kontrolek, które bywają wyłączone (wylogowanie zawsze dostępne).",
+  },
+  {
+    state: "error",
+    status: "pokazane",
+    note: 'Sekcja „error” — komunikat w karcie, text-destructive + ikona + role="alert", akcja „Spróbuj ponownie”.',
+  },
+  {
+    state: "empty",
+    status: "pokazane",
+    note: "Sekcja „empty” — „Nie ustawiono dziennego celu” + „Ustaw cel”.",
+  },
+  {
+    state: "loading",
+    status: "N/A",
+    note: "SSR — dane gotowe przed pierwszym bajtem, brak pobierania po stronie klienta.",
+  },
+];
 ---
 
-<Layout title="Kitchen sink" lang="pl">
-  <main class="bg-background text-foreground min-h-dvh px-6 py-10">
-    <div class="mx-auto flex max-w-2xl flex-col gap-8">
+<Layout title="Kitchen sink · MealMate" lang="pl">
+  <main class="bg-background text-foreground min-h-dvh px-4 py-10 sm:px-6">
+    <div class="mx-auto flex max-w-3xl flex-col gap-10">
       <header class="flex flex-col gap-2">
-        <h1 class="text-2xl font-semibold">Kitchen sink</h1>
-        <p class="text-muted-foreground text-sm">Bramka wizualna komponentów i tokenów (tylko tryb deweloperski).</p>
+        <h1 class="text-2xl font-semibold">Kitchen sink — dashboard</h1>
+        <p class="text-muted-foreground text-sm">
+          Bramka wizualna: widok dashboardu we wszystkich stanach danych i macierz 7 stanów (tylko tryb deweloperski).
+        </p>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Karta</CardTitle>
-          <CardDescription>Komponent Card renderowany po stronie serwera, bez hydracji.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm">Treść karty korzysta wyłącznie z tokenów motywu.</p>
-        </CardContent>
-      </Card>
+      {states.map(({ id, label, target }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h2 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h2>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <DashboardView email={email} target={target} />
+          </div>
+        </section>
+      ))}
 
-      <div>
-        <a href="/dashboard" class:list={buttonVariants()}>
-          Przejdź do pulpitu
-        </a>
-      </div>
+      <section aria-labelledby="state-matrix" class="flex flex-col gap-3">
+        <h2 id="state-matrix" class="text-lg font-semibold">
+          Macierz stanów
+        </h2>
+        <div class="border-border overflow-x-auto rounded-xl border">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-card">
+              <tr class="border-border border-b">
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  Stan
+                </th>
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  Status
+                </th>
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  Gdzie / powód
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.map(({ state, status, note }) => (
+                <tr class="border-border border-b last:border-b-0">
+                  <th scope="row" class="px-4 py-3 align-top font-mono font-medium">
+                    {state}
+                  </th>
+                  <td class:list={["px-4 py-3 align-top", status === "N/A" && "text-muted-foreground"]}>{status}</td>
+                  <td class="text-muted-foreground px-4 py-3 align-top">{note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   </main>
 </Layout>

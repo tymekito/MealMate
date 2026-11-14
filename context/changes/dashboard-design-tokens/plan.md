@@ -432,37 +432,37 @@ Brak danych do migracji. Wycofanie: revert commitów fazy; włączenie `class="d
 
 #### Automated
 
-- [x] 3.1 `npm run lint` przechodzi
-- [x] 3.2 `npx astro check` przechodzi
-- [x] 3.3 `npm test` przechodzi
-- [x] 3.4 `npm run build` przechodzi
-- [x] 3.5 Skan wartości zakodowanych na sztywno na `DashboardView.astro` i `dashboard.astro` daje 0 trafień
-- [x] 3.6 `npm run smoke` przechodzi na lokalnym serwerze z lokalnym Supabase
+- [x] 3.1 `npm run lint` przechodzi — 97ae0fa
+- [x] 3.2 `npx astro check` przechodzi — 97ae0fa
+- [x] 3.3 `npm test` przechodzi — 97ae0fa
+- [x] 3.4 `npm run build` przechodzi — 97ae0fa
+- [x] 3.5 Skan wartości zakodowanych na sztywno na `DashboardView.astro` i `dashboard.astro` daje 0 trafień — 97ae0fa
+- [x] 3.6 `npm run smoke` przechodzi na lokalnym serwerze z lokalnym Supabase — 97ae0fa
 
 #### Manual
 
-- [x] 3.7 Logowanie przenosi na `/dashboard`
-- [x] 3.8 Zrzuty dashboardu desktop i 390 px: cel ustawiony i brak celu
-- [x] 3.9 Trzy akcje mają spójną wysokość, „Asystent” jest główną akcją
-- [x] 3.10 Cały tekst widoku po polsku, `<html lang="pl">`
+- [x] 3.7 Logowanie przenosi na `/dashboard` — 97ae0fa
+- [x] 3.8 Zrzuty dashboardu desktop i 390 px: cel ustawiony i brak celu — 97ae0fa
+- [x] 3.9 Trzy akcje mają spójną wysokość, „Asystent” jest główną akcją — 97ae0fa
+- [x] 3.10 Cały tekst widoku po polsku, `<html lang="pl">` — 97ae0fa
 
 ### Phase 4: Stany i bramka wizualna
 
 #### Automated
 
-- [ ] 4.1 `npm run lint` przechodzi
-- [ ] 4.2 `npx astro check` przechodzi
-- [ ] 4.3 `npm run build` przechodzi
-- [ ] 4.4 Skan na `DashboardView.astro`, `dashboard.astro` i `kitchen-sink.astro` daje 0 trafień
-- [ ] 4.5 `/dev/kitchen-sink` zwraca 404 w `npm run preview`
+- [x] 4.1 `npm run lint` przechodzi
+- [x] 4.2 `npx astro check` przechodzi
+- [x] 4.3 `npm run build` przechodzi
+- [x] 4.4 Skan na `DashboardView.astro`, `dashboard.astro` i `kitchen-sink.astro` daje 0 trafień
+- [x] 4.5 `/dev/kitchen-sink` zwraca 404 w `npm run preview`
 
 #### Manual
 
-- [ ] 4.6 Kitchen-sink pokazuje stany set, set z 1 posiłkiem, empty i error; macierz kompletna
-- [ ] 4.7 Hover i focus-visible sprawdzone na każdej kontrolce
-- [ ] 4.8 Kontrast w `theme-values.md` spełnia progi
-- [ ] 4.9 Zrzuty kitchen-sink desktop i 390 px dołączone jako dowód
-- [ ] 4.10 Wymuszony błąd pokazuje stan błędu na `/dashboard` lub sprawdzony na kitchen-sink
+- [x] 4.6 Kitchen-sink pokazuje stany set, set z 1 posiłkiem, empty i error; macierz kompletna
+- [x] 4.7 Hover i focus-visible sprawdzone na każdej kontrolce
+- [x] 4.8 Kontrast w `theme-values.md` spełnia progi
+- [x] 4.9 Zrzuty kitchen-sink desktop i 390 px dołączone jako dowód
+- [x] 4.10 Wymuszony błąd pokazuje stan błędu na `/dashboard` lub sprawdzony na kitchen-sink
 
 ### Phase 5: Zabezpieczenia
 
