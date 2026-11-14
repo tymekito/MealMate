@@ -468,12 +468,12 @@ Brak danych do migracji. Wycofanie: revert commitów fazy; włączenie `class="d
 
 #### Automated
 
-- [x] 5.1 `npm run lint:ui` przechodzi
-- [x] 5.2 `npm run lint:ui` kończy się kodem 1 dla wstawionego `bg-purple-600`
-- [x] 5.3 `npm run lint` przechodzi
-- [x] 5.4 `ci.yml` zawiera krok `npm run lint:ui`
+- [x] 5.1 `npm run lint:ui` przechodzi — 07c565a
+- [x] 5.2 `npm run lint:ui` kończy się kodem 1 dla wstawionego `bg-purple-600` — 07c565a
+- [x] 5.3 `npm run lint` przechodzi — 07c565a
+- [x] 5.4 `ci.yml` zawiera krok `npm run lint:ui` — 07c565a
 
 #### Manual
 
-- [x] 5.5 Reguła w `CLAUDE.md` poza blokiem CLI wskazuje tokeny, komponenty, `lint:ui` i kitchen-sink
-- [x] 5.6 Pre-commit blokuje commit z literałem w `DashboardView.astro`
+- [x] 5.5 Reguła w `CLAUDE.md` poza blokiem CLI wskazuje tokeny, komponenty, `lint:ui` i kitchen-sink — 07c565a
+- [x] 5.6 Pre-commit blokuje commit z literałem w `DashboardView.astro` — 07c565a
