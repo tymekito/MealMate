@@ -494,29 +494,29 @@ None. No schema changes. Local runs need `npx supabase db reset` so the seed is 
 
 #### Automated
 
-- [x] 3.1 Integration tests pass: `npx supabase db reset && npm run test:integration`
-- [x] 3.2 Unit tests still pass: `npm test`
-- [x] 3.3 Linting passes: `npm run lint`
-- [x] 3.4 Type checking passes: `npx astro check`
+- [x] 3.1 Integration tests pass: `npx supabase db reset && npm run test:integration` — 47ce14c
+- [x] 3.2 Unit tests still pass: `npm test` — 47ce14c
+- [x] 3.3 Linting passes: `npm run lint` — 47ce14c
+- [x] 3.4 Type checking passes: `npx astro check` — 47ce14c
 
 #### Manual
 
-- [x] 3.5 Breaking `buildShoppingList` merging makes the three-day case fail (reverted)
-- [x] 3.6 `/shopping` as a test user shows the "Lista niepełna" banner and the "brak przelicznika" badge on awokado
+- [x] 3.5 Breaking `buildShoppingList` merging makes the three-day case fail (reverted) — 47ce14c
+- [x] 3.6 `/shopping` as a test user shows the "Lista niepełna" banner and the "brak przelicznika" badge on awokado — 47ce14c
 
 ### Phase 4: Recipe macros integration (risk #2)
 
 #### Automated
 
-- [ ] 4.1 Integration tests pass: `npx supabase db reset && npm run test:integration`
-- [ ] 4.2 Unit tests still pass: `npm test`
-- [ ] 4.3 Linting passes: `npm run lint`
-- [ ] 4.4 Type checking passes: `npx astro check`
+- [x] 4.1 Integration tests pass: `npx supabase db reset && npm run test:integration`
+- [x] 4.2 Unit tests still pass: `npm test`
+- [x] 4.3 Linting passes: `npm run lint`
+- [x] 4.4 Type checking passes: `npx astro check`
 
 #### Manual
 
-- [ ] 4.5 Dropping a `missing` push in `computeNutrition` makes the incomplete cases fail (reverted)
-- [ ] 4.6 Recipe detail for the new-ingredient case shows "Niepełne — nie policzono:" with the typed name
+- [x] 4.5 Dropping a `missing` push in `computeNutrition` makes the incomplete cases fail (reverted)
+- [x] 4.6 Recipe detail for the new-ingredient case shows "Niepełne — nie policzono:" with the typed name
 
 ### Phase 5: Cookbook and docs
 
