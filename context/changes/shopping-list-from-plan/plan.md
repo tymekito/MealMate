@@ -575,19 +575,19 @@ API odhaczania pozycji, wyspa React z hookiem, która odhacza optymistycznie i l
 
 #### Automated
 
-- [x] 4.1 Testy przechodzą: `npm test`
-- [x] 4.2 Lint przechodzi: `npm run lint`
-- [x] 4.3 Kontrola tokenów przechodzi: `npm run lint:ui`
-- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 4.5 Build przechodzi: `npm run build`
-- [x] 4.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 4.1 Testy przechodzą: `npm test` — 705a771
+- [x] 4.2 Lint przechodzi: `npm run lint` — 705a771
+- [x] 4.3 Kontrola tokenów przechodzi: `npm run lint:ui` — 705a771
+- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check` — 705a771
+- [x] 4.5 Build przechodzi: `npm run build` — 705a771
+- [x] 4.6 Smoke test przechodzi na lokalnym preview: `npm run smoke` — 705a771
 
 #### Manual
 
-- [x] 4.7 W widoku mobilnym dotknięcie wiersza odhacza pozycję od razu (szarzeje, przekreślenie, licznik rośnie), a wiersz nie zmienia miejsca; ponowne dotknięcie cofa odhaczenie
-- [x] 4.8 Po przeładowaniu strony i na drugim urządzeniu tego samego członka odhaczenia są zachowane
-- [x] 4.9 Przy wyłączonej sieci (devtools offline) odhaczenie wraca do poprzedniego stanu z komunikatem w wierszu, a po włączeniu sieci kolejne dotknięcie zapisuje się poprawnie
-- [x] 4.10 `PATCH` dla pozycji listy drugiego członka zwraca 404, a jej stan się nie zmienia
-- [x] 4.11 Utworzenie nowej listy usuwa odhaczenia poprzedniej
-- [x] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany wiersza czytelnie w ciemnym motywie
-- [x] 4.13 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona; utworzenie listy na 3 dni i odhaczanie pozycji działa na wdrożonym adresie z telefonu, jedną ręką
+- [x] 4.7 W widoku mobilnym dotknięcie wiersza odhacza pozycję od razu (szarzeje, przekreślenie, licznik rośnie), a wiersz nie zmienia miejsca; ponowne dotknięcie cofa odhaczenie — 705a771
+- [x] 4.8 Po przeładowaniu strony i na drugim urządzeniu tego samego członka odhaczenia są zachowane — 705a771
+- [x] 4.9 Przy wyłączonej sieci (devtools offline) odhaczenie wraca do poprzedniego stanu z komunikatem w wierszu, a po włączeniu sieci kolejne dotknięcie zapisuje się poprawnie — 705a771
+- [x] 4.10 `PATCH` dla pozycji listy drugiego członka zwraca 404, a jej stan się nie zmienia — 705a771
+- [x] 4.11 Utworzenie nowej listy usuwa odhaczenia poprzedniej — 705a771
+- [x] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany wiersza czytelnie w ciemnym motywie — 705a771
+- [x] 4.13 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona; utworzenie listy na 3 dni i odhaczanie pozycji działa na wdrożonym adresie z telefonu, jedną ręką — 705a771
