@@ -1,0 +1,111 @@
+---
+import { CircleAlert, CircleCheck } from "lucide-react";
+import ShoppingGapsBanner from "@/components/shopping/ShoppingGapsBanner.astro";
+import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { checkedProgress, formatShoppingItem, formatShortDate } from "@/lib/services/shopping-list";
+import { cn } from "@/lib/utils";
+import type { ShoppingList } from "@/types";
+
+/*
+ * Presentational shopping list: the list's days, what is missing, the items with how many are
+ * bought, and "Nowa lista". No data access, driven by props, so the page and the kitchen sink render
+ * the same markup. Rows render as static HTML (checkbox disabled) until ticking off gets an island.
+ * Every action uses `h-11` (44 px) for a consistent touch target.
+ */
+interface Props {
+  state: { kind: "loaded"; list: ShoppingList } | { kind: "empty" } | { kind: "error" };
+  /** Message for the action the member just completed. */
+  notice: string | null;
+}
+
+const { state, notice } = Astro.props;
+const list = state.kind === "loaded" ? state.list : null;
+const rows = list?.items.map((item) => ({ id: item.id, checked: item.checked, view: formatShoppingItem(item) })) ?? [];
+const progress = checkedProgress(rows);
+const missingCount = rows.filter((row) => row.view.hasGap).length;
+---
+
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <a href="/dashboard" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+    ← Dashboard
+  </a>
+
+  <header class="flex flex-col gap-1">
+    <h1 class="text-foreground text-3xl font-semibold">Lista zakupów</h1>
+    {list !== null && <p class="text-muted-foreground">{list.dates.map(formatShortDate).join(", ")}</p>}
+  </header>
+
+  {notice !== null && (
+    <p role="status" class="bg-muted/50 flex items-start gap-2 rounded-lg border p-3 text-sm">
+      <CircleCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {notice}
+    </p>
+  )}
+
+  {state.kind === "error" && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p role="alert" class="text-destructive flex items-start gap-2">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Nie udało się wczytać listy zakupów.
+        </p>
+        <a href="/shopping" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Spróbuj ponownie
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {state.kind === "empty" && (
+    <Card className="backdrop-blur-xl">
+      <CardHeader>
+        <CardTitle>
+          <h2>Nie masz jeszcze listy zakupów</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <a href="/shopping/new" class:list={cn(buttonVariants(), "h-11")}>
+          Utwórz listę
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {list !== null && (
+    <>
+      <ShoppingGapsBanner gaps={list.gaps} missingCount={missingCount} />
+
+      {rows.length === 0 ? (
+        <Card className="backdrop-blur-xl">
+          <CardContent>
+            <p class="text-muted-foreground">Brak składników do kupienia</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <section aria-labelledby="shopping-items" class="flex flex-col gap-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 id="shopping-items" class="text-foreground text-lg font-semibold">
+              Składniki
+            </h2>
+            <p class="text-muted-foreground text-sm tabular-nums">
+              Kupione {progress.checked} / {progress.total}
+            </p>
+          </div>
+          <ul class="flex flex-col gap-2">
+            {rows.map((row) => (
+              <li>
+                <ShoppingItemRow item={row.view} checked={row.checked} status="idle" disabled />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <a href="/shopping/new" class:list={cn(buttonVariants({ variant: "outline" }), "h-11 self-start")}>
+        Nowa lista
+      </a>
+    </>
+  )}
+</div>

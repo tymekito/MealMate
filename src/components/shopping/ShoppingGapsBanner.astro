@@ -1,0 +1,36 @@
+---
+import { TriangleAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { formatShortDate } from "@/lib/services/shopping-list";
+import type { ShoppingGap } from "@/types";
+
+/*
+ * What the list is missing, said out loud rather than dropped: meals whose recipe was deleted (their
+ * ingredients are unknown) and how many items have a quantity without a gram conversion. Renders
+ * nothing for a complete list.
+ */
+interface Props {
+  gaps: ShoppingGap[];
+  /** Items with any quantity that has no grams (`hasGap`). */
+  missingCount: number;
+}
+
+const { gaps, missingCount } = Astro.props;
+---
+
+{(gaps.length > 0 || missingCount > 0) && (
+  <div class="bg-muted/50 flex flex-col gap-2 rounded-lg border p-3 text-sm">
+    <p class="flex items-center gap-2">
+      <TriangleAlert className="text-destructive size-4 shrink-0" aria-hidden="true" />
+      <Badge variant="outline">Lista niepełna</Badge>
+    </p>
+    <ul class="text-muted-foreground flex list-disc flex-col gap-1 pl-10">
+      {gaps.map((gap) => (
+        <li class="break-words">
+          {gap.name} ({formatShortDate(gap.date)}) — przepis usunięty, składniki nieznane
+        </li>
+      ))}
+      {missingCount > 0 && <li>{missingCount} pozycji bez przelicznika — uzupełnij przeliczniki składnika</li>}
+    </ul>
+  </div>
+)}

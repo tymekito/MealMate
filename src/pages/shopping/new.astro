@@ -1,0 +1,48 @@
+---
+import NewShoppingListView from "@/components/shopping/NewShoppingListView.astro";
+import Layout from "@/layouts/Layout.astro";
+import { todayInAppTimeZone } from "@/lib/services/daily-targets";
+import { shiftDate } from "@/lib/services/meal-plan";
+import { checkedProgress, dayOptions, LIST_WINDOW_DAYS, shoppingErrorMessage } from "@/lib/services/shopping-list";
+import { countPlanMealsByDate, getCurrentShoppingList } from "@/lib/services/shopping-list-repository";
+import { createClient } from "@/lib/supabase";
+import type { ShoppingDayOption } from "@/types";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const today = todayInAppTimeZone();
+
+let state:
+  | {
+      kind: "loaded";
+      days: ShoppingDayOption[];
+      current: { dates: string[]; checked: number; total: number } | null;
+    }
+  | { kind: "error" } = { kind: "error" };
+// Without Supabase (unreachable behind the middleware) the state stays "error"; kept for the types.
+if (supabase !== null) {
+  try {
+    const [counts, current] = await Promise.all([
+      countPlanMealsByDate(supabase, today, shiftDate(today, LIST_WINDOW_DAYS - 1)),
+      getCurrentShoppingList(supabase),
+    ]);
+    state = {
+      kind: "loaded",
+      days: dayOptions(today, counts),
+      current: current === null ? null : { dates: current.dates, ...checkedProgress(current.items) },
+    };
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log of a failed plan or list query; the view shows the error state
+    console.error(error);
+    state = { kind: "error" };
+  }
+}
+
+// Set by the shopping list API after a failed create; unknown error keys show nothing.
+const error = shoppingErrorMessage(Astro.url.searchParams.get("error"));
+---
+
+<Layout title="Nowa lista zakupów · MealMate" lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    <NewShoppingListView state={state} error={error} />
+  </main>
+</Layout>

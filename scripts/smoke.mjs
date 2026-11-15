@@ -42,6 +42,12 @@ const steps = [
   ["recipes redirects anonymous user", () => request("/recipes"), { status: 302, location: "/auth/signin" }],
   ["plan redirects anonymous user", () => request("/plan"), { status: 302, location: "/auth/signin" }],
   ["plan day redirects anonymous user", () => request("/plan/2026-01-01"), { status: 302, location: "/auth/signin" }],
+  ["shopping list redirects anonymous user", () => request("/shopping"), { status: 302, location: "/auth/signin" }],
+  [
+    "new shopping list redirects anonymous user",
+    () => request("/shopping/new"),
+    { status: 302, location: "/auth/signin" },
+  ],
   [
     "signup creates account",
     () => request("/api/auth/signup", { method: "POST", form: { email, password } }),

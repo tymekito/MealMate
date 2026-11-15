@@ -11,8 +11,10 @@ const GUARDED_DIRS = [
   "src/components/dashboard/",
   "src/components/recipes/",
   "src/components/plan/",
+  "src/components/shopping/",
   "src/pages/recipes/",
   "src/pages/plan/",
+  "src/pages/shopping/",
 ];
 const GUARDED_FILES = ["src/pages/dashboard.astro", "src/pages/dev/kitchen-sink.astro"];
 // Only source files are scanned inside guarded directories (an .svg or .md note there is not a view).

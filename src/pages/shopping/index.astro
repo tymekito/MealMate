@@ -1,0 +1,31 @@
+---
+import ShoppingListView from "@/components/shopping/ShoppingListView.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getCurrentShoppingList } from "@/lib/services/shopping-list-repository";
+import { createClient } from "@/lib/supabase";
+import type { ShoppingList } from "@/types";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+
+let state: { kind: "loaded"; list: ShoppingList } | { kind: "empty" } | { kind: "error" } = { kind: "error" };
+// Without Supabase (unreachable behind the middleware) the state stays "error"; kept for the types.
+if (supabase !== null) {
+  try {
+    const list = await getCurrentShoppingList(supabase);
+    state = list === null ? { kind: "empty" } : { kind: "loaded", list };
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log of a failed list query; the view shows the error state
+    console.error(error);
+    state = { kind: "error" };
+  }
+}
+
+// Set by the shopping list API after a list is created.
+const notice = Astro.url.searchParams.get("created") === "1" ? "Utworzono listę zakupów" : null;
+---
+
+<Layout title="Lista zakupów · MealMate" lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    <ShoppingListView state={state} notice={notice} />
+  </main>
+</Layout>

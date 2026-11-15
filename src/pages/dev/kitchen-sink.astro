@@ -10,6 +10,8 @@ import type { RecipeFormInitial, RecipeFormPreview } from "@/components/hooks/us
 import RecipeForm from "@/components/recipes/RecipeForm";
 import RecipeList from "@/components/recipes/RecipeList.astro";
 import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
+import NewShoppingListView from "@/components/shopping/NewShoppingListView.astro";
+import ShoppingListView from "@/components/shopping/ShoppingListView.astro";
 import Layout from "@/layouts/Layout.astro";
 import {
   FIX_FIELDS_MESSAGE,
@@ -22,6 +24,7 @@ import {
   type RecipeFormValues,
 } from "@/lib/services/recipe-form";
 import { planErrorMessage, summarizeDay, toDashboardToday } from "@/lib/services/meal-plan";
+import { dayOptions, shoppingErrorMessage } from "@/lib/services/shopping-list";
 import type {
   DailyTarget,
   DashboardTarget,
@@ -31,6 +34,11 @@ import type {
   RecipeLibrary,
   RecipeListItem,
   RecipeNutritionSummary,
+  ShoppingAmount,
+  ShoppingDayOption,
+  ShoppingItem,
+  ShoppingList,
+  ShoppingUnit,
 } from "@/types";
 
 /*
@@ -459,6 +467,134 @@ const formStates: {
   },
 ];
 
+// Shopping list fixtures: made-up saved lists, no database. Rows are formatted by the real
+// `formatShoppingItem` inside the view, so measures, weights and spoon forms match the page.
+const amount = (unit: ShoppingUnit, quantity: number, grams: number | null): ShoppingAmount => ({
+  unit,
+  quantity,
+  grams,
+  reason: grams === null ? "missing_conversion" : null,
+});
+const shoppingItem = (n: number, name: string, amounts: ShoppingAmount[], checked = false): ShoppingItem => ({
+  id: `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`,
+  ingredientId: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`,
+  name,
+  amounts,
+  checked,
+});
+const shoppingList = (items: ShoppingItem[], gaps: ShoppingList["gaps"]): ShoppingList => ({
+  id: "00000000-0000-4000-8000-000000000600",
+  dates: [planToday, "2026-11-17", "2026-11-18"],
+  gaps,
+  items,
+  createdAt: "2026-11-15T18:00:00.000Z",
+});
+const fullItems: ShoppingItem[] = [
+  shoppingItem(1, "cebula", [amount("piece", 1.25, 125)]),
+  shoppingItem(2, "jajko", [amount("piece", 2, 120), amount("g", 50, 50)], true),
+  shoppingItem(3, "mąka pszenna", [amount("g", 300, 300)], true),
+  shoppingItem(4, "mleko 2%", [amount("ml", 500, 500)]),
+  shoppingItem(5, "ocet jabłkowy", [amount("tbsp", 5, 75)]),
+  shoppingItem(6, "oliwa", [amount("tbsp", 1.5, 21)], true),
+  shoppingItem(7, "sól", [amount("tsp", 2, 12)]),
+  shoppingItem(8, "Ziemniaki z bardzo długą nazwą odmiany, która się zawija na telefonie", [amount("g", 1300, 1300)]),
+];
+const incompleteItems: ShoppingItem[] = [
+  shoppingItem(11, "awokado", [amount("piece", 1, null), amount("g", 100, 100)]),
+  shoppingItem(12, "jajko", [amount("piece", 2.5, 150)], true),
+  shoppingItem(13, "kolendra", [amount("piece", 1, null)]),
+  shoppingItem(14, "mleko 2%", [amount("ml", 200, 200)]),
+];
+const deletedGap = { date: "2026-11-18", name: "Placki ziemniaczane" };
+
+const shoppingStates: {
+  id: string;
+  label: string;
+  state: { kind: "loaded"; list: ShoppingList } | { kind: "empty" } | { kind: "error" };
+  notice: string | null;
+}[] = [
+  {
+    id: "shopping-full",
+    label: "lista pełna — mieszane jednostki, gramy, ml, ułamek sztuk, łyżki, część kupiona",
+    state: { kind: "loaded", list: shoppingList(fullItems, []) },
+    notice: null,
+  },
+  {
+    id: "shopping-incomplete",
+    label: "lista niepełna — pozycje bez przelicznika i usunięty przepis",
+    state: { kind: "loaded", list: shoppingList(incompleteItems, [deletedGap]) },
+    notice: null,
+  },
+  {
+    id: "shopping-gaps-only",
+    label: "lista z samymi lukami — brak składników do kupienia",
+    state: {
+      kind: "loaded",
+      list: shoppingList([], [deletedGap, { date: "2026-11-17", name: "Gulasz" }]),
+    },
+    notice: null,
+  },
+  { id: "shopping-empty", label: "brak listy", state: { kind: "empty" }, notice: null },
+  { id: "shopping-error", label: "błąd ładowania", state: { kind: "error" }, notice: null },
+  {
+    id: "shopping-created",
+    label: "komunikat „Utworzono listę zakupów”",
+    state: { kind: "loaded", list: shoppingList(fullItems, []) },
+    notice: "Utworzono listę zakupów",
+  },
+];
+
+// New list form fixtures: the real `dayOptions` from "today", with meals on some days only.
+const shoppingDays = dayOptions(
+  planToday,
+  new Map([
+    [planToday, 3],
+    ["2026-11-17", 1],
+    ["2026-11-19", 2],
+    ["2026-11-23", 5],
+  ]),
+);
+const currentShopping = { dates: [planToday, "2026-11-17"], checked: 3, total: 12 };
+
+const newShoppingStates: {
+  id: string;
+  label: string;
+  state:
+    | {
+        kind: "loaded";
+        days: ShoppingDayOption[];
+        current: { dates: string[]; checked: number; total: number } | null;
+      }
+    | { kind: "error" };
+  error: string | null;
+}[] = [
+  {
+    id: "shopping-new-days",
+    label: "dni z liczbą posiłków — „Dziś”, „Jutro”, dni bez posiłków",
+    state: { kind: "loaded", days: shoppingDays, current: null },
+    error: null,
+  },
+  {
+    id: "shopping-new-replace",
+    label: "z informacją o zastąpieniu bieżącej listy",
+    state: { kind: "loaded", days: shoppingDays, current: currentShopping },
+    error: null,
+  },
+  {
+    id: "shopping-new-no-days",
+    label: "błąd — nie zaznaczono dnia",
+    state: { kind: "loaded", days: shoppingDays, current: null },
+    error: shoppingErrorMessage("no_days"),
+  },
+  {
+    id: "shopping-new-no-meals",
+    label: "błąd — brak posiłków w zaznaczonych dniach",
+    state: { kind: "loaded", days: shoppingDays, current: currentShopping },
+    error: shoppingErrorMessage("no_meals"),
+  },
+  { id: "shopping-new-error", label: "błąd ładowania", state: { kind: "error" }, error: null },
+];
+
 const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
   {
     state: "default",
@@ -641,6 +777,35 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
           </h3>
           <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
             <AddMealView date={planToday} query={query} state={state} error={error} />
+          </div>
+        </section>
+      ))}
+
+      <header class="flex flex-col gap-2">
+        <h2 class="text-2xl font-semibold">Lista zakupów</h2>
+        <p class="text-muted-foreground text-sm">
+          Lista zakupów i formularz nowej listy we wszystkich stanach, na danych fikcyjnych (dziś = {planToday}).
+        </p>
+      </header>
+
+      {shoppingStates.map(({ id, label, state, notice }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <ShoppingListView state={state} notice={notice} />
+          </div>
+        </section>
+      ))}
+
+      {newShoppingStates.map(({ id, label, state, error }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <NewShoppingListView state={state} error={error} />
           </div>
         </section>
       ))}

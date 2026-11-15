@@ -1,0 +1,100 @@
+---
+import { CircleAlert, Info } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { formatShortDate, mealsCountLabel } from "@/lib/services/shopping-list";
+import { cn } from "@/lib/utils";
+import type { ShoppingDayOption } from "@/types";
+
+/*
+ * Presentational "new shopping list" form: the days to choose from with their planned meals and,
+ * when the member already has a list, a note that the new one replaces it. A plain POST form, so it
+ * works without JS. No data access, driven by props, so the page and the kitchen sink render the
+ * same markup. Every action and day row uses `h-11` (44 px) for a consistent touch target.
+ */
+interface Props {
+  state:
+    | {
+        kind: "loaded";
+        days: ShoppingDayOption[];
+        current: { dates: string[]; checked: number; total: number } | null;
+      }
+    | { kind: "error" };
+  /** Message for an error the shopping list API redirected back with. */
+  error: string | null;
+}
+
+const { state, error } = Astro.props;
+const current = state.kind === "loaded" ? state.current : null;
+const replaceNote =
+  current === null
+    ? null
+    : `Masz już listę na: ${current.dates.map(formatShortDate).join(", ")} (kupione ${String(current.checked)} / ${String(current.total)}). Utworzenie nowej listy ją zastąpi.`;
+---
+
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <a href="/shopping" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+    ← Wróć do listy
+  </a>
+
+  <header class="flex flex-col gap-1">
+    <h1 class="text-foreground text-3xl font-semibold">Nowa lista zakupów</h1>
+    <p class="text-muted-foreground">Lista powstanie ze wszystkich posiłków zaplanowanych w zaznaczonych dniach.</p>
+  </header>
+
+  {error !== null && (
+    <p role="alert" class="bg-muted/50 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {error}
+    </p>
+  )}
+
+  {state.kind === "error" && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p role="alert" class="text-destructive flex items-start gap-2">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Nie udało się wczytać planu na najbliższe dni.
+        </p>
+        <a href="/shopping/new" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Spróbuj ponownie
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {state.kind === "loaded" && (
+    <form method="POST" action="/api/shopping-list" class="flex flex-col gap-4">
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-foreground mb-3 text-lg font-semibold">Wybierz dni</legend>
+        {state.days.map((day) => (
+          <label class="bg-card text-card-foreground flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 backdrop-blur-xl">
+            <input
+              type="checkbox"
+              name="dates"
+              value={day.date}
+              class="accent-primary focus-visible:outline-ring size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+            />
+            <span class="min-w-0 flex-1 font-medium">
+              {day.relative === null ? day.label : `${day.label} · ${day.relative}`}
+            </span>
+            <span class:list={cn("shrink-0 text-sm tabular-nums", day.meals === 0 && "text-muted-foreground")}>
+              {mealsCountLabel(day.meals)}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      {replaceNote !== null && (
+        <p class="bg-muted/50 flex items-start gap-2 rounded-lg border p-3 text-sm">
+          <Info className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {replaceNote}
+        </p>
+      )}
+
+      <button type="submit" class:list={cn(buttonVariants(), "h-11 self-start")}>
+        Utwórz listę
+      </button>
+    </form>
+  )}
+</div>

@@ -546,30 +546,30 @@ API odhaczania pozycji, wyspa React z hookiem, która odhacza optymistycznie i l
 
 #### Automated
 
-- [x] 2.1 Testy przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.1 Testy przechodzą: `npm test` — 0aa13d9
+- [x] 2.2 Lint przechodzi: `npm run lint` — 0aa13d9
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — 0aa13d9
 
 ### Phase 3: Tworzenie i widok listy
 
 #### Automated
 
-- [ ] 3.1 Testy przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Kontrola tokenów obejmuje widoki listy i przechodzi: `npm run lint:ui`
-- [ ] 3.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.5 Build przechodzi: `npm run build`
-- [ ] 3.6 Smoke test (w tym przekierowania z `/shopping`) przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.1 Testy przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Kontrola tokenów obejmuje widoki listy i przechodzi: `npm run lint:ui`
+- [x] 3.4 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.5 Build przechodzi: `npm run build`
+- [x] 3.6 Smoke test (w tym przekierowania z `/shopping`) przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 3.7 W widoku mobilnym dashboard ma przycisk „Lista zakupów”; `/shopping` bez logowania przekierowuje do logowania; bez listy widać „Nie masz jeszcze listy zakupów” i „Utwórz listę”
-- [ ] 3.8 `/shopping/new` pokazuje 14 dni od dziś z etykietami „Dziś” i „Jutro” oraz liczbą posiłków zgodną z planem
-- [ ] 3.9 Plan (dane z seeda; przepis A: 2 szt. jajko + 100 g mąka pszenna, 2 porcje; przepis B: 1 szt. awokado + 200 ml mleko 2%, 1 porcja): poniedziałek A × 1 porcja, wtorek A × 1,5 porcji i B × 1 porcja, środa posiłek z przepisu usuniętego po dodaniu. Lista na pon.–śr. pokazuje kolejno: „awokado — 1 szt.” z oznaczeniem „brak przelicznika”, „jajko — 2,5 szt. · ok. 150 g”, „mąka pszenna — 125 g”, „mleko 2% — 200 ml · ok. 200 g” oraz baner „Lista niepełna” z usuniętym posiłkiem ze środy
-- [ ] 3.10 Zaznaczenie samych dni bez posiłków daje „W zaznaczonych dniach nie ma posiłków.” i lista nie powstaje; wysłanie formularza bez zaznaczenia daje „Zaznacz co najmniej jeden dzień.”
-- [ ] 3.11 Przy istniejącej liście formularz pokazuje informację o zastąpieniu; utworzenie nowej listy z innymi dniami zastępuje poprzednią
-- [ ] 3.12 Drugi członek nie widzi listy pierwszego
-- [ ] 3.13 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Lista zakupów” czytelnie w ciemnym motywie
+- [x] 3.7 W widoku mobilnym dashboard ma przycisk „Lista zakupów”; `/shopping` bez logowania przekierowuje do logowania; bez listy widać „Nie masz jeszcze listy zakupów” i „Utwórz listę”
+- [x] 3.8 `/shopping/new` pokazuje 14 dni od dziś z etykietami „Dziś” i „Jutro” oraz liczbą posiłków zgodną z planem
+- [x] 3.9 Plan (dane z seeda; przepis A: 2 szt. jajko + 100 g mąka pszenna, 2 porcje; przepis B: 1 szt. awokado + 200 ml mleko 2%, 1 porcja): poniedziałek A × 1 porcja, wtorek A × 1,5 porcji i B × 1 porcja, środa posiłek z przepisu usuniętego po dodaniu. Lista na pon.–śr. pokazuje kolejno: „awokado — 1 szt.” z oznaczeniem „brak przelicznika”, „jajko — 2,5 szt. · ok. 150 g”, „mąka pszenna — 125 g”, „mleko 2% — 200 ml · ok. 200 g” oraz baner „Lista niepełna” z usuniętym posiłkiem ze środy
+- [x] 3.10 Zaznaczenie samych dni bez posiłków daje „W zaznaczonych dniach nie ma posiłków.” i lista nie powstaje; wysłanie formularza bez zaznaczenia daje „Zaznacz co najmniej jeden dzień.”
+- [x] 3.11 Przy istniejącej liście formularz pokazuje informację o zastąpieniu; utworzenie nowej listy z innymi dniami zastępuje poprzednią
+- [x] 3.12 Drugi członek nie widzi listy pierwszego
+- [x] 3.13 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Lista zakupów” czytelnie w ciemnym motywie
 
 ### Phase 4: Odhaczanie i wdrożenie
 
