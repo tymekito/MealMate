@@ -1,0 +1,15 @@
+---
+import { todayInAppTimeZone } from "@/lib/services/daily-targets";
+import { isPlanDate, planErrorMessage } from "@/lib/services/meal-plan";
+
+/*
+ * Entry to the plan: the day picked in the date form (`?date=`) or today. Only a valid plan date
+ * and a known error key are carried into the redirect.
+ */
+const requested = Astro.url.searchParams.get("date") ?? "";
+const date = isPlanDate(requested) ? requested : todayInAppTimeZone();
+const error = Astro.url.searchParams.get("error");
+const query = error !== null && planErrorMessage(error) !== null ? `?error=${encodeURIComponent(error)}` : "";
+
+return Astro.redirect(`/plan/${date}${query}`);
+---

@@ -1,0 +1,92 @@
+---
+import { TriangleAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { formatMacros, missingReasonLabel } from "@/lib/services/recipes";
+import { cn } from "@/lib/utils";
+import type { DayPlan } from "@/types";
+
+/*
+ * The day's sum: kcal against the day's target (with a static progress bar), meals against the
+ * target's meal count, protein/fat/carbs, and — when some meals could not be counted — which ones
+ * and why. Without a target on that day: the sums only and a link to set one.
+ */
+interface Props {
+  day: DayPlan;
+}
+
+const { day } = Astro.props;
+const totals = formatMacros(day.totals);
+const kcal = day.kcal;
+const mealsCount = day.meals.length;
+
+const missing = day.meals.flatMap((meal) => {
+  if (meal.status === "recipe_deleted") {
+    return [`${meal.name} — przepis usunięty`];
+  }
+  return meal.missing.map(
+    (line) => `${meal.name} — ${line.ingredientName ?? "nieznany składnik"}: ${missingReasonLabel(line.reason)}`,
+  );
+});
+---
+
+<Card className="backdrop-blur-xl">
+  <CardHeader className="flex items-center justify-between gap-3">
+    <CardTitle>
+      <h2>Suma dnia</h2>
+    </CardTitle>
+    {!day.complete && <Badge variant="outline">niepełne</Badge>}
+  </CardHeader>
+  <CardContent className="flex flex-col gap-4">
+    {kcal !== null && day.target !== null ? (
+      <div class="flex flex-col gap-3">
+        <p class="text-card-foreground text-2xl font-semibold tabular-nums">
+          {kcal.totalKcal} / {kcal.targetKcal} kcal
+        </p>
+        <Progress value={kcal.percent} aria-label={`Kalorie względem celu: ${kcal.percent}%`} />
+        <div class="flex flex-wrap justify-between gap-2 text-sm">
+          {kcal.overKcal > 0 ? (
+            <p class="text-destructive font-medium">Przekroczono o {kcal.overKcal} kcal</p>
+          ) : (
+            <p class="text-muted-foreground">Zostało {kcal.remainingKcal} kcal</p>
+          )}
+          <p class="text-muted-foreground">
+            Posiłki: {mealsCount} / {day.target.mealsPerDay}
+          </p>
+        </div>
+      </div>
+    ) : (
+      <div class="flex flex-col gap-3">
+        <p class="text-card-foreground text-2xl font-semibold tabular-nums">{totals.kcal} kcal</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-muted-foreground text-sm">Posiłki: {mealsCount}</p>
+          <a href="/settings" class:list={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11")}>
+            Ustaw cel
+          </a>
+        </div>
+      </div>
+    )}
+
+    <p class="text-muted-foreground text-sm tabular-nums">
+      Białko <span class="text-card-foreground font-medium">{totals.protein} g</span> · Tłuszcze{" "}
+      <span class="text-card-foreground font-medium">{totals.fat} g</span> · Węglowodany{" "}
+      <span class="text-card-foreground font-medium">{totals.carbs} g</span>
+    </p>
+
+    {!day.complete && (
+      <div class="bg-muted/50 flex flex-col gap-2 rounded-lg border p-3 text-sm">
+        <p class="flex items-start gap-2 font-medium">
+          <TriangleAlert className="text-destructive mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Niepełne — nie policzono:
+        </p>
+        <ul class="text-muted-foreground flex list-disc flex-col gap-1 pl-10">
+          {missing.map((text) => (
+            <li class="break-words">{text}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </CardContent>
+</Card>

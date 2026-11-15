@@ -4,6 +4,7 @@ if (!import.meta.env.DEV) {
 }
 
 import DashboardView from "@/components/dashboard/DashboardView.astro";
+import DayPlanView from "@/components/plan/DayPlanView.astro";
 import type { RecipeFormInitial, RecipeFormPreview } from "@/components/hooks/useRecipeForm";
 import RecipeForm from "@/components/recipes/RecipeForm";
 import RecipeList from "@/components/recipes/RecipeList.astro";
@@ -19,7 +20,8 @@ import {
   type IngredientOption,
   type RecipeFormValues,
 } from "@/lib/services/recipe-form";
-import type { DashboardTarget, RecipeLibrary, RecipeNutritionSummary } from "@/types";
+import { planErrorMessage, summarizeDay } from "@/lib/services/meal-plan";
+import type { DailyTarget, DashboardTarget, DayPlan, PlanMeal, RecipeLibrary, RecipeNutritionSummary } from "@/types";
 
 /*
  * Visual gate for the dashboard: the same presentational view the page uses, rendered in every
@@ -62,6 +64,134 @@ const partialSummary: RecipeNutritionSummary = {
     },
   ],
 };
+
+// Day plan fixtures: made-up meals, no database. Days are summed by the real `summarizeDay`, so the
+// totals, progress and "niepełne" state match what the page computes. "Today" is fixed for the preview.
+const planToday = "2026-11-16";
+const planTarget: DailyTarget = { kcalTarget: 2000, mealsPerDay: 4, effectiveFrom: "2026-11-01" };
+const owsianka: PlanMeal = {
+  id: "00000000-0000-4000-8000-000000000031",
+  recipeId: "00000000-0000-4000-8000-000000000041",
+  name: "Owsianka z jabłkiem",
+  servings: 1,
+  nutrition: { kcal: 420, protein: 14.2, fat: 9.1, carbs: 68.5 },
+  status: "ok",
+  missing: [],
+};
+const nalesniki: PlanMeal = {
+  id: "00000000-0000-4000-8000-000000000032",
+  recipeId: "00000000-0000-4000-8000-000000000042",
+  name: "Naleśniki",
+  servings: 1.5,
+  nutrition: { kcal: 380.25, protein: 18.3, fat: 8.7, carbs: 57.6 },
+  status: "ok",
+  missing: [],
+};
+const makaron: PlanMeal = {
+  id: "00000000-0000-4000-8000-000000000033",
+  recipeId: "00000000-0000-4000-8000-000000000043",
+  name: "Makaron z sosem pomidorowym i bardzo długą nazwą, która się zawija",
+  servings: 2,
+  nutrition: { kcal: 1310, protein: 42, fat: 30.4, carbs: 210.8 },
+  status: "ok",
+  missing: [],
+};
+const pastaAwokado: PlanMeal = {
+  id: "00000000-0000-4000-8000-000000000034",
+  recipeId: "00000000-0000-4000-8000-000000000044",
+  name: "Pasta z awokado",
+  servings: 1,
+  nutrition: partialSummary.perServing,
+  status: "incomplete",
+  missing: partialSummary.missing,
+};
+const placki: PlanMeal = {
+  id: "00000000-0000-4000-8000-000000000035",
+  recipeId: null,
+  name: "Placki ziemniaczane",
+  servings: 2,
+  nutrition: null,
+  status: "recipe_deleted",
+  missing: [],
+};
+
+const loadedDay = (date: string, meals: PlanMeal[], target: DailyTarget | null) => ({
+  kind: "loaded" as const,
+  day: summarizeDay(date, meals, target),
+});
+
+const planStates: {
+  id: string;
+  label: string;
+  date: string;
+  state: { kind: "loaded"; day: DayPlan } | { kind: "error" };
+  notice: { tone: "success" | "error"; text: string } | null;
+}[] = [
+  {
+    id: "plan-below",
+    label: "dziś — poniżej celu",
+    date: planToday,
+    state: loadedDay(planToday, [owsianka, nalesniki], planTarget),
+    notice: null,
+  },
+  {
+    id: "plan-over",
+    label: "jutro — powyżej celu",
+    date: "2026-11-17",
+    state: loadedDay("2026-11-17", [owsianka, nalesniki, makaron], planTarget),
+    notice: null,
+  },
+  {
+    id: "plan-no-target",
+    label: "dzień bez celu",
+    date: "2026-10-20",
+    state: loadedDay("2026-10-20", [owsianka], null),
+    notice: null,
+  },
+  {
+    id: "plan-incomplete",
+    label: "dzień niepełny — brak przelicznika",
+    date: planToday,
+    state: loadedDay(planToday, [owsianka, pastaAwokado], planTarget),
+    notice: null,
+  },
+  {
+    id: "plan-deleted",
+    label: "dzień z usuniętym przepisem",
+    date: planToday,
+    state: loadedDay(planToday, [nalesniki, placki], planTarget),
+    notice: null,
+  },
+  {
+    id: "plan-empty",
+    label: "dzień pusty",
+    date: planToday,
+    state: loadedDay(planToday, [], planTarget),
+    notice: null,
+  },
+  {
+    id: "plan-past",
+    label: "dzień miniony — „Wczoraj” i link „Dziś”",
+    date: "2026-11-15",
+    state: loadedDay("2026-11-15", [owsianka], planTarget),
+    notice: null,
+  },
+  { id: "plan-error", label: "błąd ładowania", date: planToday, state: { kind: "error" }, notice: null },
+  {
+    id: "plan-notice-success",
+    label: "komunikat sukcesu",
+    date: planToday,
+    state: loadedDay(planToday, [owsianka], planTarget),
+    notice: { tone: "success", text: "Usunięto posiłek" },
+  },
+  {
+    id: "plan-notice-error",
+    label: "komunikat błędu",
+    date: planToday,
+    state: loadedDay(planToday, [owsianka], planTarget),
+    notice: { tone: "error", text: planErrorMessage("not_found") ?? "" },
+  },
+];
 
 const recipeStates: { id: string; label: string; library: RecipeLibrary }[] = [
   {
@@ -361,6 +491,23 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
                 preview={preview}
               />
             </div>
+          </div>
+        </section>
+      ))}
+      <header class="flex flex-col gap-2">
+        <h2 class="text-2xl font-semibold">Plan dnia</h2>
+        <p class="text-muted-foreground text-sm">
+          Widok dnia planu we wszystkich stanach, na danych fikcyjnych (dziś = {planToday}).
+        </p>
+      </header>
+
+      {planStates.map(({ id, label, date, state, notice }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <DayPlanView date={date} today={planToday} state={state} notice={notice} />
           </div>
         </section>
       ))}

@@ -1,0 +1,74 @@
+---
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatPlanDate, isPlanDate, relativeDayLabel, shiftDate } from "@/lib/services/meal-plan";
+import { cn } from "@/lib/utils";
+
+/*
+ * Day navigation of the plan: ‹ › one day back and forward, the day's heading, "Dziś" back to today
+ * and a GET form that jumps to any day. Plain links and a form, so it works without JS.
+ */
+interface Props {
+  date: string;
+  today: string;
+}
+
+const { date, today } = Astro.props;
+const previous = shiftDate(date, -1);
+const next = shiftDate(date, 1);
+const relative = relativeDayLabel(date, today);
+const arrowClass = cn(buttonVariants({ variant: "outline", size: "icon" }), "size-11 shrink-0");
+---
+
+<header class="flex flex-col gap-4">
+  <div class="flex items-center justify-between gap-3">
+    {isPlanDate(previous) ? (
+      <a href={`/plan/${previous}`} aria-label="Poprzedni dzień" class:list={arrowClass}>
+        <ChevronLeft aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="size-11 shrink-0" aria-hidden="true" />
+    )}
+    <h1 class="flex min-w-0 flex-col items-center text-center">
+      {relative && <span class="text-foreground text-3xl font-semibold">{relative}</span>}
+      <span class:list={relative ? "text-muted-foreground" : "text-foreground text-xl font-semibold"}>
+        {formatPlanDate(date)}
+      </span>
+    </h1>
+    {isPlanDate(next) ? (
+      <a href={`/plan/${next}`} aria-label="Następny dzień" class:list={arrowClass}>
+        <ChevronRight aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="size-11 shrink-0" aria-hidden="true" />
+    )}
+  </div>
+
+  <div class="flex flex-wrap items-center justify-center gap-2">
+    {date !== today && (
+      <a href={`/plan/${today}`} class:list={cn(buttonVariants({ variant: "secondary" }), "h-11")}>
+        Dziś
+      </a>
+    )}
+    <form method="get" action="/plan" class="flex gap-2">
+      <Label htmlFor="plan-date" className="sr-only">
+        Wybierz dzień
+      </Label>
+      <Input
+        id="plan-date"
+        type="date"
+        name="date"
+        defaultValue={date}
+        min="2000-01-01"
+        max="2099-12-31"
+        required
+        className="h-11 w-auto"
+      />
+      <button type="submit" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+        Przejdź
+      </button>
+    </form>
+  </div>
+</header>

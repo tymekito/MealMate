@@ -1,0 +1,51 @@
+---
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { servingsLabel } from "@/lib/services/meal-plan";
+import { formatMacros } from "@/lib/services/recipes";
+import { cn } from "@/lib/utils";
+import type { PlanMeal } from "@/types";
+
+/*
+ * One meal of the day: the recipe's name (a link, plain text once the recipe is deleted), servings,
+ * kcal for those servings, a data badge, and a POST form that removes the meal and returns to `date`.
+ */
+interface Props {
+  meal: PlanMeal;
+  date: string;
+}
+
+const { meal, date } = Astro.props;
+const kcal = meal.nutrition === null ? null : formatMacros(meal.nutrition).kcal;
+---
+
+<li class="bg-card text-card-foreground flex items-center gap-3 rounded-xl border p-3 backdrop-blur-xl">
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    {meal.recipeId === null ? (
+      <span class="font-medium break-words">{meal.name}</span>
+    ) : (
+      <a
+        href={`/recipes/${meal.recipeId}`}
+        class="focus-visible:outline-ring font-medium break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        {meal.name}
+      </a>
+    )}
+    <span class="text-muted-foreground text-sm tabular-nums">
+      {servingsLabel(meal.servings)}
+      {kcal !== null && <> · {kcal} kcal</>}
+    </span>
+    {meal.status === "incomplete" && <Badge variant="outline">niepełne dane</Badge>}
+    {meal.status === "recipe_deleted" && <Badge variant="outline">przepis usunięty</Badge>}
+  </div>
+  <form method="POST" action={`/api/plan/meals/${meal.id}/remove`} class="shrink-0">
+    <input type="hidden" name="date" value={date} />
+    <button
+      type="submit"
+      aria-label={`Usuń ${meal.name} z planu`}
+      class:list={cn(buttonVariants({ variant: "ghost" }), "h-11")}
+    >
+      Usuń
+    </button>
+  </form>
+</li>

@@ -40,6 +40,8 @@ const steps = [
   ["dev kitchen sink hidden in production", () => request("/dev/kitchen-sink"), { status: 404 }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
   ["recipes redirects anonymous user", () => request("/recipes"), { status: 302, location: "/auth/signin" }],
+  ["plan redirects anonymous user", () => request("/plan"), { status: 302, location: "/auth/signin" }],
+  ["plan day redirects anonymous user", () => request("/plan/2026-01-01"), { status: 302, location: "/auth/signin" }],
   [
     "signup creates account",
     () => request("/api/auth/signup", { method: "POST", form: { email, password } }),

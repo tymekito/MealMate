@@ -1,0 +1,93 @@
+---
+import { CircleAlert, CircleCheck } from "lucide-react";
+import DayNav from "@/components/plan/DayNav.astro";
+import DayTotals from "@/components/plan/DayTotals.astro";
+import PlanMealItem from "@/components/plan/PlanMealItem.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import type { DayPlan } from "@/types";
+
+/*
+ * Presentational day of the plan: navigation, a notice from the last action, the day's sum, the
+ * meals and "Dodaj posiłek". No data access, driven by props, so the page and the kitchen sink
+ * render the same markup. Every action uses `h-11` (44 px) for a consistent touch target.
+ */
+interface Props {
+  date: string;
+  today: string;
+  state: { kind: "loaded"; day: DayPlan } | { kind: "error" };
+  notice: { tone: "success" | "error"; text: string } | null;
+}
+
+const { date, today, state, notice } = Astro.props;
+const addHref = `/plan/${date}/add`;
+---
+
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <a href="/dashboard" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+    ← Dashboard
+  </a>
+
+  <DayNav date={date} today={today} />
+
+  {notice?.tone === "success" && (
+    <p role="status" class="bg-muted/50 flex items-start gap-2 rounded-lg border p-3 text-sm">
+      <CircleCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {notice.text}
+    </p>
+  )}
+  {notice?.tone === "error" && (
+    <p role="alert" class="bg-muted/50 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {notice.text}
+    </p>
+  )}
+
+  {state.kind === "error" && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p role="alert" class="text-destructive flex items-start gap-2">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Nie udało się wczytać planu dnia.
+        </p>
+        <a href={`/plan/${date}`} class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Spróbuj ponownie
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {state.kind === "loaded" && <DayTotals day={state.day} />}
+
+  {state.kind === "loaded" && state.day.meals.length === 0 && (
+    <Card className="backdrop-blur-xl">
+      <CardHeader>
+        <CardTitle>
+          <h2>Brak posiłków w planie</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <a href={addHref} class:list={cn(buttonVariants(), "h-11")}>
+          Dodaj posiłek
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {state.kind === "loaded" && state.day.meals.length > 0 && (
+    <section aria-labelledby="plan-meals" class="flex flex-col gap-3">
+      <h2 id="plan-meals" class="text-foreground text-lg font-semibold">
+        Posiłki
+      </h2>
+      <ul class="flex flex-col gap-3">
+        {state.day.meals.map((meal) => (
+          <PlanMealItem meal={meal} date={date} />
+        ))}
+      </ul>
+      <a href={addHref} class:list={cn(buttonVariants(), "h-11 self-start")}>
+        Dodaj posiłek
+      </a>
+    </section>
+  )}
+</div>

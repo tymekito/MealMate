@@ -1,0 +1,69 @@
+---
+import DayPlanView from "@/components/plan/DayPlanView.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Layout from "@/layouts/Layout.astro";
+import { todayInAppTimeZone } from "@/lib/services/daily-targets";
+import { isPlanDate, planErrorMessage } from "@/lib/services/meal-plan";
+import { getDayPlan } from "@/lib/services/meal-plan-repository";
+import { createClient } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+import type { DayPlan } from "@/types";
+
+const date = Astro.params.date ?? "";
+const validDate = isPlanDate(date);
+const today = todayInAppTimeZone();
+
+let state: { kind: "loaded"; day: DayPlan } | { kind: "error" } = { kind: "error" };
+if (!validDate) {
+  Astro.response.status = 404;
+} else {
+  const supabase = createClient(Astro.request.headers, Astro.cookies);
+  // Without Supabase (unreachable behind the middleware) the state stays "error"; kept for the types.
+  if (supabase !== null) {
+    try {
+      state = { kind: "loaded", day: await getDayPlan(supabase, date) };
+    } catch (error) {
+      // eslint-disable-next-line no-console -- server-side log of a failed plan query; the view shows the error state
+      console.error(error);
+      state = { kind: "error" };
+    }
+  }
+}
+
+// Set by the plan API after a form; unknown error keys show nothing.
+const params = Astro.url.searchParams;
+const errorText = planErrorMessage(params.get("error"));
+let notice: { tone: "success" | "error"; text: string } | null = null;
+if (params.get("added") === "1") {
+  notice = { tone: "success", text: "Dodano posiłek" };
+} else if (params.get("removed") === "1") {
+  notice = { tone: "success", text: "Usunięto posiłek" };
+} else if (errorText !== null) {
+  notice = { tone: "error", text: errorText };
+}
+---
+
+<Layout title="Plan dnia · MealMate" lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    {validDate ? (
+      <DayPlanView date={date} today={today} state={state} notice={notice} />
+    ) : (
+      <div class="flex w-full max-w-2xl flex-col gap-6">
+        <Card className="backdrop-blur-xl">
+          <CardHeader>
+            <CardTitle>
+              <h1 class="text-xl">Nie ma takiego dnia</h1>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-3">
+            <p class="text-muted-foreground">Adres nie wskazuje poprawnej daty w planie.</p>
+            <a href="/plan" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+              Wróć do dziś
+            </a>
+          </CardContent>
+        </Card>
+      </div>
+    )}
+  </main>
+</Layout>

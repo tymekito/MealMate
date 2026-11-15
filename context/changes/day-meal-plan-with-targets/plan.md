@@ -549,28 +549,28 @@ API dodawania i strona wyboru przepisu z wyszukiwarką i porcjami, karta „Dzi�
 
 #### Automated
 
-- [x] 2.1 Testy przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.1 Testy przechodzą: `npm test` — ced5743
+- [x] 2.2 Lint przechodzi: `npm run lint` — ced5743
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — ced5743
 
 ### Phase 3: Widok dnia i usuwanie
 
 #### Automated
 
-- [ ] 3.1 Testy przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Kontrola tokenów obejmuje widoki planu i przechodzi: `npm run lint:ui`
-- [ ] 3.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.5 Build przechodzi: `npm run build`
-- [ ] 3.6 Smoke test (w tym przekierowania z `/plan`) przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.1 Testy przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Kontrola tokenów obejmuje widoki planu i przechodzi: `npm run lint:ui`
+- [x] 3.4 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.5 Build przechodzi: `npm run build`
+- [x] 3.6 Smoke test (w tym przekierowania z `/plan`) przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 3.7 W widoku mobilnym `/plan` przekierowuje na dzisiejszą datę; ‹ › zmieniają dzień o jeden, także przez granicę miesiąca i roku; pole daty przenosi na wybrany dzień; „Dziś” wraca do dziś; `/plan/2026-02-30` daje 404
-- [ ] 3.8 Posiłki wstawione SQL-em (przepis 2 szt. jajko + 100 g mąka pszenna, 2 porcje; posiłek 1,5 porcji) pokazują kcal posiłku i sumę dnia zgodne z ręcznym wyliczeniem z `supabase/seed.sql` (1,5 × połowa przepisu), bez etykiety „niepełne”
-- [ ] 3.9 Z celem 2000 kcal dzień pokazuje pasek i „Zostało …”; po dodaniu SQL-em posiłków ponad cel — „Przekroczono o …”; dzień sprzed pierwszego ustawienia celu pokazuje same sumy i link „Ustaw cel”
-- [ ] 3.10 Posiłek z przepisu z „1 szt. awokado” daje etykietę „niepełne” z powodem; po usunięciu przepisu z biblioteki posiłek zostaje z nazwą i etykietą „przepis usunięty”, a dzień jest „niepełny”
-- [ ] 3.11 „Usuń” przy posiłku z minionego dnia usuwa go i wraca na ten dzień z komunikatem; drugi członek nie widzi posiłków pierwszego; ponowne wysłanie formularza usuwania daje komunikat „Ten posiłek został już usunięty”
+- [x] 3.7 W widoku mobilnym `/plan` przekierowuje na dzisiejszą datę; ‹ › zmieniają dzień o jeden, także przez granicę miesiąca i roku; pole daty przenosi na wybrany dzień; „Dziś” wraca do dziś; `/plan/2026-02-30` daje 404
+- [x] 3.8 Posiłki wstawione SQL-em (przepis 2 szt. jajko + 100 g mąka pszenna, 2 porcje; posiłek 1,5 porcji) pokazują kcal posiłku i sumę dnia zgodne z ręcznym wyliczeniem z `supabase/seed.sql` (1,5 × połowa przepisu), bez etykiety „niepełne”
+- [x] 3.9 Z celem 2000 kcal dzień pokazuje pasek i „Zostało …”; po dodaniu SQL-em posiłków ponad cel — „Przekroczono o …”; dzień sprzed pierwszego ustawienia celu pokazuje same sumy i link „Ustaw cel”
+- [x] 3.10 Posiłek z przepisu z „1 szt. awokado” daje etykietę „niepełne” z powodem; po usunięciu przepisu z biblioteki posiłek zostaje z nazwą i etykietą „przepis usunięty”, a dzień jest „niepełny”
+- [x] 3.11 „Usuń” przy posiłku z minionego dnia usuwa go i wraca na ten dzień z komunikatem; drugi członek nie widzi posiłków pierwszego; ponowne wysłanie formularza usuwania daje komunikat „Ten posiłek został już usunięty”
 - [ ] 3.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Plan dnia” czytelnie w ciemnym motywie
 
 ### Phase 4: Dodawanie posiłku i dashboard

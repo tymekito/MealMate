@@ -7,7 +7,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GUARDED_DIRS = ["src/components/dashboard/", "src/components/recipes/", "src/pages/recipes/"];
+const GUARDED_DIRS = [
+  "src/components/dashboard/",
+  "src/components/recipes/",
+  "src/components/plan/",
+  "src/pages/recipes/",
+  "src/pages/plan/",
+];
 const GUARDED_FILES = ["src/pages/dashboard.astro", "src/pages/dev/kitchen-sink.astro"];
 // Only source files are scanned inside guarded directories (an .svg or .md note there is not a view).
 const SCANNED_EXTENSIONS = [".astro", ".ts", ".tsx", ".css"];
