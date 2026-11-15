@@ -1,10 +1,11 @@
 ---
 import { CircleAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { mealsNoun } from "@/lib/services/daily-targets";
 import { cn } from "@/lib/utils";
-import type { DashboardTarget } from "@/types";
+import type { DashboardTarget, DashboardToday } from "@/types";
 
 /*
  * Presentational dashboard: no data access, driven by props, so the page and the kitchen sink
@@ -13,9 +14,10 @@ import type { DashboardTarget } from "@/types";
 interface Props {
   email: string | null;
   target: DashboardTarget;
+  today: DashboardToday;
 }
 
-const { email, target } = Astro.props;
+const { email, target, today } = Astro.props;
 ---
 
 <div class="flex w-full max-w-sm flex-col gap-6">
@@ -27,6 +29,45 @@ const { email, target } = Astro.props;
       </p>
     )}
   </header>
+
+  <Card className="backdrop-blur-xl">
+    <CardHeader className="flex items-center justify-between gap-3">
+      <CardTitle>Dziś</CardTitle>
+      {today.kind === "loaded" && !today.complete && <Badge variant="outline">niepełne dane</Badge>}
+    </CardHeader>
+    <CardContent className="flex flex-col items-start gap-3">
+      {today.kind === "loaded" && (
+        <div class="flex flex-col gap-1">
+          <p class="text-card-foreground text-2xl font-semibold tabular-nums">
+            {today.targetKcal === null ? `${today.totalKcal} kcal` : `${today.totalKcal} / ${today.targetKcal} kcal`}
+          </p>
+          {today.mealsCount === 0 ? (
+            <p class="text-muted-foreground text-sm">Brak posiłków w planie na dziś</p>
+          ) : (
+            <p class="text-muted-foreground text-sm tabular-nums">
+              {today.mealsTarget === null
+                ? `Posiłki: ${today.mealsCount}`
+                : `Posiłki: ${today.mealsCount} / ${today.mealsTarget}`}
+            </p>
+          )}
+        </div>
+      )}
+      {today.kind === "error" && (
+        <div class="flex flex-col items-start gap-3">
+          <p role="alert" class="text-destructive flex items-start gap-2">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            Nie udało się wczytać planu na dziś.
+          </p>
+          <a href="/dashboard" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+            Spróbuj ponownie
+          </a>
+        </div>
+      )}
+      <a href="/plan" class:list={cn(buttonVariants(), "h-11")}>
+        Plan dnia
+      </a>
+    </CardContent>
+  </Card>
 
   <Card className="backdrop-blur-xl">
     <CardHeader>

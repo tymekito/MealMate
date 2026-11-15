@@ -3,31 +3,50 @@ import DashboardView from "@/components/dashboard/DashboardView.astro";
 import Layout from "@/layouts/Layout.astro";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { getTargetForDate } from "@/lib/services/daily-targets-repository";
+import { toDashboardToday } from "@/lib/services/meal-plan";
+import { getDayPlan } from "@/lib/services/meal-plan-repository";
 import { createClient } from "@/lib/supabase";
-import type { DashboardTarget } from "@/types";
+import type { DashboardTarget, DashboardToday } from "@/types";
 
 const { user } = Astro.locals;
 
 const supabase = createClient(Astro.request.headers, Astro.cookies);
 
 let target: DashboardTarget;
+let today: DashboardToday;
 if (supabase === null) {
   // Unreachable behind the middleware (it needs Supabase to resolve the user); kept for the types.
   target = { kind: "error" };
+  today = { kind: "error" };
 } else {
-  try {
-    const found = await getTargetForDate(supabase, todayInAppTimeZone());
+  // The target and today's plan load independently: a failure of one leaves the other card intact.
+  const date = todayInAppTimeZone();
+  const [targetResult, dayResult] = await Promise.allSettled([
+    getTargetForDate(supabase, date),
+    getDayPlan(supabase, date),
+  ]);
+
+  if (targetResult.status === "fulfilled") {
+    const found = targetResult.value;
     target = found ? { kind: "set", kcalTarget: found.kcalTarget, mealsPerDay: found.mealsPerDay } : { kind: "empty" };
-  } catch (error) {
+  } else {
     // eslint-disable-next-line no-console -- server-side log of a failed target query; the view shows the error state
-    console.error(error);
+    console.error(targetResult.reason);
     target = { kind: "error" };
+  }
+
+  if (dayResult.status === "fulfilled") {
+    today = toDashboardToday(dayResult.value);
+  } else {
+    // eslint-disable-next-line no-console -- server-side log of a failed plan query; the view shows the error state
+    console.error(dayResult.reason);
+    today = { kind: "error" };
   }
 }
 ---
 
 <Layout title="Twój dzień · MealMate" lang="pl">
   <main class="bg-cosmic flex min-h-dvh items-center justify-center p-4">
-    <DashboardView email={user?.email ?? null} target={target} />
+    <DashboardView email={user?.email ?? null} target={target} today={today} />
   </main>
 </Layout>

@@ -1,0 +1,150 @@
+---
+import { CircleAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatPlanDate, SERVINGS_MAX, SERVINGS_MIN, SERVINGS_STEP } from "@/lib/services/meal-plan";
+import { formatMacros } from "@/lib/services/recipes";
+import { cn } from "@/lib/utils";
+import type { RecipeListItem } from "@/types";
+
+/*
+ * Presentational "add a meal" page of a plan day: search in the member's own recipes and, per
+ * recipe, a POST form with the servings that adds it to `date`. No data access, driven by props, so
+ * the page and the kitchen sink render the same markup. Plain forms, so it works without JS; every
+ * action uses `h-11` (44 px) for a consistent touch target.
+ */
+interface Props {
+  date: string;
+  query: string;
+  state: { kind: "loaded"; recipes: RecipeListItem[] } | { kind: "error" };
+  /** Message for an error the plan API redirected back with. */
+  error: string | null;
+}
+
+const { date, query, state, error } = Astro.props;
+const pageHref = `/plan/${date}/add`;
+const retryHref = query === "" ? pageHref : `${pageHref}?q=${encodeURIComponent(query)}`;
+const emptyLibrary = state.kind === "loaded" && state.recipes.length === 0 && query === "";
+const noResults = state.kind === "loaded" && state.recipes.length === 0 && query !== "";
+---
+
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <a href={`/plan/${date}`} class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+    ← Wróć do dnia
+  </a>
+
+  <header class="flex flex-col gap-1">
+    <h1 class="text-foreground text-3xl font-semibold">Dodaj posiłek</h1>
+    <p class="text-muted-foreground">{formatPlanDate(date)}</p>
+  </header>
+
+  {error !== null && (
+    <p role="alert" class="bg-muted/50 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {error}
+    </p>
+  )}
+
+  {!emptyLibrary && (
+    <form method="get" action={pageHref} role="search" class="flex gap-2">
+      <Label htmlFor="add-meal-search" className="sr-only">
+        Szukaj przepisu po nazwie
+      </Label>
+      <Input
+        id="add-meal-search"
+        type="search"
+        name="q"
+        defaultValue={query}
+        placeholder="Szukaj po nazwie"
+        className="h-11"
+      />
+      <button type="submit" class:list={cn(buttonVariants({ variant: "secondary" }), "h-11")}>
+        Szukaj
+      </button>
+    </form>
+  )}
+
+  {state.kind === "error" && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p role="alert" class="text-destructive flex items-start gap-2">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Nie udało się wczytać przepisów.
+        </p>
+        <a href={retryHref} class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Spróbuj ponownie
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {emptyLibrary && (
+    <Card className="backdrop-blur-xl">
+      <CardHeader>
+        <CardTitle>Nie masz jeszcze przepisów</CardTitle>
+        <CardDescription>Dodaj przepis do biblioteki, a potem zaplanuj go na ten dzień.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <a href="/recipes/new" class:list={cn(buttonVariants(), "h-11")}>
+          Dodaj przepis
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {noResults && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p class="text-muted-foreground">Brak przepisów pasujących do «{query}»</p>
+        <a href={pageHref} class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Wyczyść
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {state.kind === "loaded" && state.recipes.length > 0 && (
+    <ul class="flex flex-col gap-3" aria-label="Twoje przepisy">
+      {state.recipes.map((recipe) => (
+        <li class="bg-card text-card-foreground flex flex-col gap-3 rounded-xl border p-3 backdrop-blur-xl">
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="font-medium break-words">{recipe.name}</span>
+            <span class="text-muted-foreground text-sm tabular-nums">
+              {formatMacros(recipe.summary.perServing).kcal} kcal / porcja
+            </span>
+            {!recipe.summary.complete && <Badge variant="outline">niepełne dane</Badge>}
+          </div>
+          <form method="POST" action="/api/plan/meals" class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="date" value={date} />
+            <input type="hidden" name="recipeId" value={recipe.id} />
+            <div class="flex flex-col gap-2">
+              <Label htmlFor={`servings-${recipe.id}`}>Porcje</Label>
+              <Input
+                id={`servings-${recipe.id}`}
+                type="number"
+                inputMode="decimal"
+                name="servings"
+                min={SERVINGS_MIN}
+                max={SERVINGS_MAX}
+                step={SERVINGS_STEP}
+                defaultValue={1}
+                required
+                className="h-11 w-24"
+              />
+            </div>
+            <button
+              type="submit"
+              aria-label={`Dodaj ${recipe.name} do planu`}
+              class:list={cn(buttonVariants(), "h-11")}
+            >
+              Dodaj
+            </button>
+          </form>
+        </li>
+      ))}
+    </ul>
+  )}
+</div>

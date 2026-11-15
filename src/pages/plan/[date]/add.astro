@@ -1,0 +1,60 @@
+---
+import AddMealView from "@/components/plan/AddMealView.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Layout from "@/layouts/Layout.astro";
+import { isPlanDate, planErrorMessage } from "@/lib/services/meal-plan";
+import { listRecipes } from "@/lib/services/recipes-repository";
+import { createClient } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+import type { RecipeListItem } from "@/types";
+
+const date = Astro.params.date ?? "";
+const validDate = isPlanDate(date);
+const rawQuery = Astro.url.searchParams.get("q");
+const query = rawQuery?.trim() ?? "";
+
+let state: { kind: "loaded"; recipes: RecipeListItem[] } | { kind: "error" } = { kind: "error" };
+if (!validDate) {
+  Astro.response.status = 404;
+} else {
+  const supabase = createClient(Astro.request.headers, Astro.cookies);
+  // Without Supabase (unreachable behind the middleware) the state stays "error"; kept for the types.
+  if (supabase !== null) {
+    try {
+      state = { kind: "loaded", recipes: await listRecipes(supabase, { query: rawQuery }) };
+    } catch (error) {
+      // eslint-disable-next-line no-console -- server-side log of a failed recipes query; the view shows the error state
+      console.error(error);
+      state = { kind: "error" };
+    }
+  }
+}
+
+// Set by the plan API after a failed add; unknown error keys show nothing.
+const error = planErrorMessage(Astro.url.searchParams.get("error"));
+---
+
+<Layout title="Dodaj posiłek · MealMate" lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    {validDate ? (
+      <AddMealView date={date} query={query} state={state} error={error} />
+    ) : (
+      <div class="flex w-full max-w-2xl flex-col gap-6">
+        <Card className="backdrop-blur-xl">
+          <CardHeader>
+            <CardTitle>
+              <h1 class="text-xl">Nie ma takiego dnia</h1>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-3">
+            <p class="text-muted-foreground">Adres nie wskazuje poprawnej daty w planie.</p>
+            <a href="/plan" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+              Wróć do dziś
+            </a>
+          </CardContent>
+        </Card>
+      </div>
+    )}
+  </main>
+</Layout>
