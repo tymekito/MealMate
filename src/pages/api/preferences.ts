@@ -20,7 +20,13 @@ export const POST: APIRoute = async (context) => {
     return Response.json({ error: "not_configured" }, { status: 503 });
   }
 
-  const form = await context.request.formData();
+  let form: FormData;
+  try {
+    form = await context.request.formData();
+  } catch {
+    // Not a form body (wrong content type, empty or malformed): nothing to validate.
+    return context.redirect(settingsError("Nieprawidłowe dane formularza."));
+  }
   const parsed = dailyTargetInputSchema.safeParse({
     kcalTarget: form.get("kcalTarget") ?? undefined,
     mealsPerDay: form.get("mealsPerDay") ?? undefined,
