@@ -201,3 +201,66 @@ export type DashboardToday =
       complete: boolean;
     }
   | { kind: "error" };
+
+// --- Shopping list ---
+
+/** A unit on the shopping list: `kg` and `l` are normalized to `g` and `ml` before summing. */
+export type ShoppingUnit = Exclude<MeasureUnit, "kg" | "l">;
+
+/** One unit's summed quantity of an item, with its grams, or why they could not be computed. */
+export interface ShoppingAmount {
+  unit: ShoppingUnit;
+  quantity: number;
+  grams: number | null;
+  reason: GramsFailure | null;
+}
+
+/** A planned meal whose recipe was deleted, so its ingredients are missing from the list. */
+export interface ShoppingGap {
+  date: string;
+  name: string;
+}
+
+/**
+ * One ingredient on the list, once, with its quantities per unit (in a fixed unit order).
+ * `ingredientId` is `null` for an ingredient that is not (or no longer) in the catalog.
+ */
+export interface ShoppingItemDraft {
+  ingredientId: string | null;
+  name: string;
+  amounts: ShoppingAmount[];
+}
+
+/** A list computed from the plan, before it is saved: days ascending, items by name, gaps in plan order. */
+export interface ShoppingListDraft {
+  dates: string[];
+  items: ShoppingItemDraft[];
+  gaps: ShoppingGap[];
+}
+
+export type ShoppingItem = ShoppingItemDraft & { id: string; checked: boolean };
+
+/** The member's saved, current shopping list (a snapshot), items in display order. */
+export interface ShoppingList {
+  id: string;
+  dates: string[];
+  gaps: ShoppingGap[];
+  items: ShoppingItem[];
+  createdAt: string;
+}
+
+/** A list row's ready texts: "2 szt. + 50 g", "ok. 170 g" (`null` when there is nothing to add). */
+export interface ShoppingItemView {
+  name: string;
+  measure: string;
+  weight: string | null;
+  hasGap: boolean;
+}
+
+/** A day to choose on the new list form: "pon. 16.11", "Dziś" / "Jutro" / `null`, planned meals. */
+export interface ShoppingDayOption {
+  date: string;
+  label: string;
+  relative: string | null;
+  meals: number;
+}

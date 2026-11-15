@@ -529,26 +529,26 @@ API odhaczania pozycji, wyspa React z hookiem, która odhacza optymistycznie i l
 
 #### Automated
 
-- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset`
-- [x] 1.2 Typy bazy zawierają `shopping_lists`, `shopping_list_items` i `replace_shopping_list`: `npm run db:types`
-- [x] 1.3 Lint przechodzi: `npm run lint`
-- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.5 Build przechodzi: `npm run build`
+- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset` — 90760d1
+- [x] 1.2 Typy bazy zawierają `shopping_lists`, `shopping_list_items` i `replace_shopping_list`: `npm run db:types` — 90760d1
+- [x] 1.3 Lint przechodzi: `npm run lint` — 90760d1
+- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check` — 90760d1
+- [x] 1.5 Build przechodzi: `npm run build` — 90760d1
 
 #### Manual
 
-- [x] 1.6 RLS w SQL editor (rola `authenticated` z ustawionym `request.jwt.claims`): członek A widzi tylko swoją listę i jej pozycje, nie może wstawić pozycji do listy członka B ani jej odhaczyć; rola `anon` nie widzi nic
-- [x] 1.7 Jako członek A `update shopping_list_items set checked = true` zmienia wiersz, a `update … set ingredient_name = 'x'` albo `set amounts = '[]'` kończy się błędem uprawnień
-- [x] 1.8 `replace_shopping_list` wywołane dwa razy przez członka A zostawia dokładnie jedną listę z pozycjami z drugiego wywołania i pozycjami w kolejności z `p_items`; lista członka B jest nietknięta
-- [x] 1.9 `replace_shopping_list` z pozycją o pustym `amounts` albo z 15 datami kończy się błędem i zostawia poprzednią listę bez zmian
+- [x] 1.6 RLS w SQL editor (rola `authenticated` z ustawionym `request.jwt.claims`): członek A widzi tylko swoją listę i jej pozycje, nie może wstawić pozycji do listy członka B ani jej odhaczyć; rola `anon` nie widzi nic — 90760d1
+- [x] 1.7 Jako członek A `update shopping_list_items set checked = true` zmienia wiersz, a `update … set ingredient_name = 'x'` albo `set amounts = '[]'` kończy się błędem uprawnień — 90760d1
+- [x] 1.8 `replace_shopping_list` wywołane dwa razy przez członka A zostawia dokładnie jedną listę z pozycjami z drugiego wywołania i pozycjami w kolejności z `p_items`; lista członka B jest nietknięta — 90760d1
+- [x] 1.9 `replace_shopping_list` z pozycją o pustym `amounts` albo z 15 datami kończy się błędem i zostawia poprzednią listę bez zmian — 90760d1
 
 ### Phase 2: Domena i serwisy
 
 #### Automated
 
-- [ ] 2.1 Testy przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.1 Testy przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
 
 ### Phase 3: Tworzenie i widok listy
 
