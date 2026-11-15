@@ -136,3 +136,68 @@ export interface DailyTarget {
 /** The dashboard's view of today's target: set, not set yet, or failed to load. */
 export type DashboardTarget =
   { kind: "set"; kcalTarget: number; mealsPerDay: number } | { kind: "empty" } | { kind: "error" };
+
+// --- Meal plan ---
+
+/**
+ * One meal in a member's plan as stored: the day (`YYYY-MM-DD`), servings and the recipe it points
+ * at. `name` is the recipe's current name, or the name remembered when the recipe was deleted.
+ * `recipe` is `null` for a deleted recipe; otherwise its servings and lines (in recipe order), from
+ * which the meal's nutrition (or the shopping list) is computed live.
+ */
+export interface PlanEntry {
+  id: string;
+  date: string;
+  servings: number;
+  recipeId: string | null;
+  name: string;
+  recipe: { servings: number; lines: QuantityLine[] } | null;
+}
+
+export type PlanMealStatus = "ok" | "incomplete" | "recipe_deleted";
+
+/** A planned meal with its nutrition for the meal's servings (`null` when the recipe was deleted). Not rounded. */
+export interface PlanMeal {
+  id: string;
+  recipeId: string | null;
+  name: string;
+  servings: number;
+  nutrition: NutritionValues | null;
+  status: PlanMealStatus;
+  missing: MissingLine[];
+}
+
+/** The day's kcal against the target: `totalKcal` rounded as displayed, `percent` capped at 100. */
+export interface KcalProgress {
+  targetKcal: number;
+  totalKcal: number;
+  remainingKcal: number;
+  overKcal: number;
+  percent: number;
+}
+
+/**
+ * A day of the plan: meals in the order they were added, their summed nutrition (meals without
+ * nutrition are left out), `complete` only when every meal counted fully, and the target in effect
+ * on that day (`kcal` is `null` without a target).
+ */
+export interface DayPlan {
+  date: string;
+  meals: PlanMeal[];
+  totals: NutritionValues;
+  complete: boolean;
+  target: DailyTarget | null;
+  kcal: KcalProgress | null;
+}
+
+/** The dashboard's "Dziś" card: today's plan against the target, or a failed load. */
+export type DashboardToday =
+  | {
+      kind: "loaded";
+      totalKcal: number;
+      targetKcal: number | null;
+      mealsCount: number;
+      mealsTarget: number | null;
+      complete: boolean;
+    }
+  | { kind: "error" };

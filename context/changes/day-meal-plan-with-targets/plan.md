@@ -533,25 +533,25 @@ API dodawania i strona wyboru przepisu z wyszukiwarką i porcjami, karta „Dzi�
 
 #### Automated
 
-- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset`
-- [x] 1.2 Typy bazy zawierają `meal_plan_entries`: `npm run db:types`
-- [x] 1.3 Lint przechodzi: `npm run lint`
-- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.5 Build przechodzi: `npm run build`
+- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset` — d04a117
+- [x] 1.2 Typy bazy zawierają `meal_plan_entries`: `npm run db:types` — d04a117
+- [x] 1.3 Lint przechodzi: `npm run lint` — d04a117
+- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check` — d04a117
+- [x] 1.5 Build przechodzi: `npm run build` — d04a117
 
 #### Manual
 
-- [x] 1.6 RLS w SQL editor (rola `authenticated` z ustawionym `request.jwt.claims`): członek A widzi i usuwa tylko swoje wpisy; insert wpisu z `recipe_id` przepisu członka B jest odrzucany; insert z ustawionym `recipe_name` jest odrzucany; update wpisu nie zmienia żadnego wiersza; rola `anon` nie widzi nic
-- [x] 1.7 Insert z `servings` 0, 0.25 i 20.5 jest odrzucany; 0.5, 1.5 i 20 są przyjmowane
-- [x] 1.8 Zmiana nazwy przepisu, a potem jego usunięcie zostawia wpisy członka (także z minionych dni) z `recipe_id = null` i `recipe_name` równym nowej nazwie; wpisy innych przepisów są nietknięte
+- [x] 1.6 RLS w SQL editor (rola `authenticated` z ustawionym `request.jwt.claims`): członek A widzi i usuwa tylko swoje wpisy; insert wpisu z `recipe_id` przepisu członka B jest odrzucany; insert z ustawionym `recipe_name` jest odrzucany; update wpisu nie zmienia żadnego wiersza; rola `anon` nie widzi nic — d04a117
+- [x] 1.7 Insert z `servings` 0, 0.25 i 20.5 jest odrzucany; 0.5, 1.5 i 20 są przyjmowane — d04a117
+- [x] 1.8 Zmiana nazwy przepisu, a potem jego usunięcie zostawia wpisy członka (także z minionych dni) z `recipe_id = null` i `recipe_name` równym nowej nazwie; wpisy innych przepisów są nietknięte — d04a117
 
 ### Phase 2: Domena i serwisy
 
 #### Automated
 
-- [ ] 2.1 Testy przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.1 Testy przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
 
 ### Phase 3: Widok dnia i usuwanie
 
