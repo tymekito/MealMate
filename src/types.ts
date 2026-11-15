@@ -49,6 +49,46 @@ export interface NutritionResult {
   missing: MissingLine[];
 }
 
+// --- Recipes ---
+
+/** One ingredient line of a saved recipe, in recipe order (`position` is 1-based). */
+export interface RecipeIngredientLine {
+  ingredientId: string;
+  ingredientName: string;
+  quantity: number;
+  unit: MeasureUnit;
+  position: number;
+}
+
+/** A recipe's macros: the whole recipe (`totals`) and one serving, plus the lines not counted. */
+export interface RecipeNutritionSummary {
+  totals: NutritionValues;
+  perServing: NutritionValues;
+  complete: boolean;
+  missing: MissingLine[];
+}
+
+export interface RecipeListItem {
+  id: string;
+  name: string;
+  servings: number;
+  /** Object path in the `recipe-photos` bucket, not a URL. */
+  photoPath: string | null;
+  summary: RecipeNutritionSummary;
+}
+
+export interface RecipeDetail {
+  id: string;
+  name: string;
+  servings: number;
+  steps: string;
+  /** Object path in the `recipe-photos` bucket, not a URL. */
+  photoPath: string | null;
+  ingredients: RecipeIngredientLine[];
+  summary: RecipeNutritionSummary;
+  updatedAt: string;
+}
+
 // --- Chat assistant ---
 
 export type AssistantDraftStatus = Database["public"]["Enums"]["assistant_draft_status"];

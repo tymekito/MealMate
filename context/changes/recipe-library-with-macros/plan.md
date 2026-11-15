@@ -597,27 +597,27 @@ Wyspa React do tworzenia i edycji przepisu (dynamiczne wiersze składników z po
 
 #### Automated
 
-- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset`
-- [x] 1.2 Typy bazy zawierają `recipes`, `recipe_ingredients` i `save_recipe`: `npm run db:types`
-- [x] 1.3 Lint przechodzi: `npm run lint`
-- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.5 Build przechodzi: `npm run build`
+- [x] 1.1 Lokalna baza resetuje się czysto z nową migracją: `npx supabase db reset` — 03cef03
+- [x] 1.2 Typy bazy zawierają `recipes`, `recipe_ingredients` i `save_recipe`: `npm run db:types` — 03cef03
+- [x] 1.3 Lint przechodzi: `npm run lint` — 03cef03
+- [x] 1.4 Sprawdzenie typów przechodzi: `npx astro check` — 03cef03
+- [x] 1.5 Build przechodzi: `npm run build` — 03cef03
 
 #### Manual
 
-- [x] 1.6 RLS w SQL editor (rola `authenticated` z ustawionym `request.jwt.claims`): członek A widzi, zmienia i usuwa tylko swoje przepisy i ich linie, nie może wstawić linii do przepisu członka B; rola `anon` nie widzi nic
-- [x] 1.7 `save_recipe` jako członek A z linią `new_name: ' Kasza jaglana '` tworzy przepis z liniami, a w `ingredients` pojawia się „Kasza jaglana” bez wartości odżywczych i z `created_by` = A; ponowne wywołanie z `'kasza JAGLANA'` używa tego samego składnika
-- [x] 1.8 Bezpośredni insert do `ingredients` z wartością `kcal_per_100g` jako członek jest odrzucany; update i delete składnika jako członek nie zmieniają żadnego wiersza
-- [x] 1.9 `save_recipe` z `p_recipe_id` przepisu członka B kończy się błędem `P0002`; nieprawidłowa linia (np. ilość 0) wycofuje cały zapis
-- [x] 1.10 Bucket `recipe-photos` istnieje w Studio jako prywatny, z limitem 5 MB i trzema typami MIME
+- [x] 1.6 RLS w SQL editor (rola `authenticated` z ustawionym `request.jwt.claims`): członek A widzi, zmienia i usuwa tylko swoje przepisy i ich linie, nie może wstawić linii do przepisu członka B; rola `anon` nie widzi nic — 03cef03
+- [x] 1.7 `save_recipe` jako członek A z linią `new_name: ' Kasza jaglana '` tworzy przepis z liniami, a w `ingredients` pojawia się „Kasza jaglana” bez wartości odżywczych i z `created_by` = A; ponowne wywołanie z `'kasza JAGLANA'` używa tego samego składnika — 03cef03
+- [x] 1.8 Bezpośredni insert do `ingredients` z wartością `kcal_per_100g` jako członek jest odrzucany; update i delete składnika jako członek nie zmieniają żadnego wiersza — 03cef03
+- [x] 1.9 `save_recipe` z `p_recipe_id` przepisu członka B kończy się błędem `P0002`; nieprawidłowa linia (np. ilość 0) wycofuje cały zapis — 03cef03
+- [x] 1.10 Bucket `recipe-photos` istnieje w Studio jako prywatny, z limitem 5 MB i trzema typami MIME — 03cef03
 
 ### Phase 2: Domena i serwisy
 
 #### Automated
 
-- [ ] 2.1 Testy przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.1 Testy przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
 
 ### Phase 3: API przepisów
 

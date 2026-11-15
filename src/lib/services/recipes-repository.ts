@@ -1,0 +1,270 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Tables } from "@/db/database.types";
+import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
+import {
+  RECIPE_PHOTOS_BUCKET,
+  escapeLikePattern,
+  summarizeRecipe,
+  toRpcLines,
+  type RecipeInput,
+} from "@/lib/services/recipes";
+import type { QuantityLine, RecipeDetail, RecipeIngredientLine, RecipeListItem } from "@/types";
+
+/** Columns of `recipe_ingredients` the macros need. */
+type RecipeLineRow = Pick<Tables<"recipe_ingredients">, "recipe_id" | "ingredient_id" | "quantity" | "unit">;
+
+type SaveRecipeArgs = Database["public"]["Functions"]["save_recipe"]["Args"];
+
+const LIST_COLUMNS = "id, name, servings, photo_path";
+const LINE_COLUMNS = "recipe_id, ingredient_id, quantity, unit";
+const DETAIL_COLUMNS =
+  "id, name, servings, steps, photo_path, updated_at, recipe_ingredients(ingredient_id, quantity, unit, position, ingredients(name))";
+
+/** Signed photo URLs are valid for one hour. */
+const SIGNED_URL_TTL_SECONDS = 60 * 60;
+
+/** Postgres `no_data_found`, raised by `save_recipe` when the recipe does not exist or is not the caller's. */
+const NOT_FOUND_ERRCODE = "P0002";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The recipe does not exist or belongs to another member; the two cases are deliberately the same. */
+export class RecipeNotFoundError extends Error {
+  constructor(recipeId: string) {
+    super(`Recipe not found: ${recipeId}`);
+    this.name = "RecipeNotFoundError";
+  }
+}
+
+function toQuantityLine(row: Pick<RecipeLineRow, "ingredient_id" | "quantity" | "unit">): QuantityLine {
+  return { ingredientId: row.ingredient_id, quantity: row.quantity, unit: row.unit };
+}
+
+/*
+ * Supabase-backed reads and writes of recipes and their photos, run on the member's session: RLS
+ * limits every query to the member's own recipes, and `user_id` defaults to `auth.uid()`. Functions
+ * throw on Supabase errors (except `removeRecipePhotos`); presenting them is up to the caller.
+ */
+
+/**
+ * The member's recipes sorted by name, each with its macros. With `query`, only recipes whose name
+ * contains it (case-insensitive, `%` and `_` taken literally). A fixed number of queries: recipes,
+ * their lines, the catalog.
+ */
+export async function listRecipes(
+  supabase: SupabaseClient<Database>,
+  { query }: { query?: string | null } = {},
+): Promise<RecipeListItem[]> {
+  let request = supabase.from("recipes").select(LIST_COLUMNS);
+  const phrase = query?.trim() ?? "";
+  if (phrase !== "") {
+    request = request.ilike("name", `%${escapeLikePattern(phrase)}%`);
+  }
+  const recipes = await request.order("name", { ascending: true });
+  if (recipes.error) {
+    throw new Error(`Failed to load recipes: ${recipes.error.message}`);
+  }
+  if (recipes.data.length === 0) {
+    return [];
+  }
+
+  const lines = await supabase
+    .from("recipe_ingredients")
+    .select(LINE_COLUMNS)
+    .in(
+      "recipe_id",
+      recipes.data.map((recipe) => recipe.id),
+    )
+    .order("position", { ascending: true });
+  if (lines.error) {
+    throw new Error(`Failed to load recipe ingredients: ${lines.error.message}`);
+  }
+
+  const catalog = await loadIngredientCatalog(
+    supabase,
+    lines.data.map((line) => line.ingredient_id),
+  );
+
+  const linesByRecipe = new Map<string, QuantityLine[]>();
+  for (const row of lines.data) {
+    const recipeLines = linesByRecipe.get(row.recipe_id) ?? [];
+    recipeLines.push(toQuantityLine(row));
+    linesByRecipe.set(row.recipe_id, recipeLines);
+  }
+
+  return recipes.data.map((recipe) => ({
+    id: recipe.id,
+    name: recipe.name,
+    servings: recipe.servings,
+    photoPath: recipe.photo_path,
+    summary: summarizeRecipe(linesByRecipe.get(recipe.id) ?? [], recipe.servings, catalog),
+  }));
+}
+
+/** One of the member's recipes with its lines in order and its macros; `null` when not found or not theirs. */
+export async function getRecipe(supabase: SupabaseClient<Database>, id: string): Promise<RecipeDetail | null> {
+  // A malformed id cannot match any row; Postgres would reject it as an error instead.
+  if (!UUID_PATTERN.test(id)) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("recipes")
+    .select(DETAIL_COLUMNS)
+    .eq("id", id)
+    .order("position", { referencedTable: "recipe_ingredients", ascending: true })
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Failed to load recipe: ${error.message}`);
+  }
+  if (data === null) {
+    return null;
+  }
+
+  const ingredients: RecipeIngredientLine[] = data.recipe_ingredients.map((line) => ({
+    ingredientId: line.ingredient_id,
+    ingredientName: line.ingredients.name,
+    quantity: line.quantity,
+    unit: line.unit,
+    position: line.position,
+  }));
+  const catalog = await loadIngredientCatalog(
+    supabase,
+    ingredients.map((line) => line.ingredientId),
+  );
+
+  return {
+    id: data.id,
+    name: data.name,
+    servings: data.servings,
+    steps: data.steps,
+    photoPath: data.photo_path,
+    ingredients,
+    summary: summarizeRecipe(ingredients, data.servings, catalog),
+    updatedAt: data.updated_at,
+  };
+}
+
+/**
+ * Creates (`recipeId = null`) or updates the member's recipe with all its lines in one transaction,
+ * adding new ingredients by name. Returns the recipe id.
+ * Throws `RecipeNotFoundError` when updating a recipe that does not exist or is not the member's.
+ */
+export async function saveRecipe(
+  supabase: SupabaseClient<Database>,
+  recipeId: string | null,
+  input: RecipeInput,
+): Promise<string> {
+  if (recipeId !== null && !UUID_PATTERN.test(recipeId)) {
+    throw new RecipeNotFoundError(recipeId);
+  }
+
+  const args = {
+    p_recipe_id: recipeId,
+    p_name: input.name,
+    p_servings: input.servings,
+    p_steps: input.steps,
+    p_lines: toRpcLines(input),
+  } satisfies Omit<SaveRecipeArgs, "p_recipe_id"> & { p_recipe_id: string | null };
+  // The SQL parameter p_recipe_id accepts null (create), but generated types do not model nullable function args.
+  const { data, error } = await supabase.rpc("save_recipe", args as SaveRecipeArgs);
+  if (error) {
+    if (recipeId !== null && error.code === NOT_FOUND_ERRCODE) {
+      throw new RecipeNotFoundError(recipeId);
+    }
+    throw new Error(`Failed to save recipe: ${error.message}`);
+  }
+  return data;
+}
+
+/** Sets (or clears, with `null`) the photo object path of the member's recipe. */
+export async function setRecipePhotoPath(
+  supabase: SupabaseClient<Database>,
+  id: string,
+  path: string | null,
+): Promise<void> {
+  const { error } = await supabase.from("recipes").update({ photo_path: path }).eq("id", id);
+  if (error) {
+    throw new Error(`Failed to set recipe photo: ${error.message}`);
+  }
+}
+
+/**
+ * Deletes the member's recipe (its lines go with it). `deleted: false` when it does not exist or is
+ * not theirs. The photo file stays in the bucket: remove `photoPath` with `removeRecipePhotos`.
+ */
+export async function deleteRecipe(
+  supabase: SupabaseClient<Database>,
+  id: string,
+): Promise<{ deleted: boolean; photoPath: string | null }> {
+  if (!UUID_PATTERN.test(id)) {
+    return { deleted: false, photoPath: null };
+  }
+
+  const { data, error } = await supabase.from("recipes").delete().eq("id", id).select("photo_path").maybeSingle();
+  if (error) {
+    throw new Error(`Failed to delete recipe: ${error.message}`);
+  }
+  return { deleted: data !== null, photoPath: data?.photo_path ?? null };
+}
+
+/** Uploads a photo to `path` in the recipe photos bucket. Never overwrites an existing object. */
+export async function uploadRecipePhoto(supabase: SupabaseClient<Database>, path: string, file: Blob): Promise<void> {
+  const { error } = await supabase.storage
+    .from(RECIPE_PHOTOS_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) {
+    throw new Error(`Failed to upload recipe photo: ${error.message}`);
+  }
+}
+
+/** Removes photo files, best effort: a failure is logged, never thrown (an orphaned file is harmless). */
+export async function removeRecipePhotos(supabase: SupabaseClient<Database>, paths: string[]): Promise<void> {
+  if (paths.length === 0) {
+    return;
+  }
+  try {
+    const { error } = await supabase.storage.from(RECIPE_PHOTOS_BUCKET).remove(paths);
+    if (error) {
+      // eslint-disable-next-line no-console -- server-side log; removing old photos is best effort
+      console.error(`Failed to remove recipe photos: ${error.message}`);
+    }
+  } catch (removeError) {
+    // eslint-disable-next-line no-console -- server-side log; removing old photos is best effort
+    console.error("Failed to remove recipe photos", removeError);
+  }
+}
+
+/** Signed URLs (valid for one hour) for the given photo paths, keyed by path, in a single request. */
+export async function signRecipePhotoUrls(
+  supabase: SupabaseClient<Database>,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const unique = [...new Set(paths)];
+  const urls = new Map<string, string>();
+  if (unique.length === 0) {
+    return urls;
+  }
+
+  const { data, error } = await supabase.storage
+    .from(RECIPE_PHOTOS_BUCKET)
+    .createSignedUrls(unique, SIGNED_URL_TTL_SECONDS);
+  if (error) {
+    throw new Error(`Failed to sign recipe photo URLs: ${error.message}`);
+  }
+  for (const entry of data) {
+    if (entry.error === null && entry.path !== null && entry.signedUrl !== null) {
+      urls.set(entry.path, entry.signedUrl);
+    }
+  }
+  return urls;
+}
+
+/** All catalog ingredients (id and name) sorted by name, for the recipe form's suggestions. */
+export async function listIngredientNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.from("ingredients").select("id, name").order("name", { ascending: true });
+  if (error) {
+    throw new Error(`Failed to load ingredient names: ${error.message}`);
+  }
+  return data;
+}
