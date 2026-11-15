@@ -20,7 +20,13 @@ export const POST: APIRoute = async (context) => {
     return Response.json({ error: "not_configured" }, { status: 503 });
   }
 
-  const form = await context.request.formData();
+  let form: FormData;
+  try {
+    form = await context.request.formData();
+  } catch {
+    // Not a form body (wrong content type, empty or malformed): nothing to validate.
+    return context.redirect("/plan?error=invalid", 303);
+  }
   const date = form.get("date");
   if (typeof date !== "string" || !isPlanDate(date)) {
     return context.redirect("/plan?error=invalid", 303);

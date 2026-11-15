@@ -6,7 +6,7 @@ import { getTargetForDate } from "@/lib/services/daily-targets-repository";
 import { toDashboardToday } from "@/lib/services/meal-plan";
 import { getDayPlan } from "@/lib/services/meal-plan-repository";
 import { createClient } from "@/lib/supabase";
-import type { DashboardTarget, DashboardToday } from "@/types";
+import type { DailyTarget, DashboardTarget, DashboardToday } from "@/types";
 
 const { user } = Astro.locals;
 
@@ -19,29 +19,30 @@ if (supabase === null) {
   target = { kind: "error" };
   today = { kind: "error" };
 } else {
-  // The target and today's plan load independently: a failure of one leaves the other card intact.
+  // Today's plan already carries the target in effect today (getDayPlan loads both), so one load
+  // feeds both cards. When the plan fails, the target is loaded on its own, so a plan failure
+  // leaves the target card intact. A failing target query fails the plan too.
   const date = todayInAppTimeZone();
-  const [targetResult, dayResult] = await Promise.allSettled([
-    getTargetForDate(supabase, date),
-    getDayPlan(supabase, date),
-  ]);
-
-  if (targetResult.status === "fulfilled") {
-    const found = targetResult.value;
-    target = found ? { kind: "set", kcalTarget: found.kcalTarget, mealsPerDay: found.mealsPerDay } : { kind: "empty" };
-  } else {
-    // eslint-disable-next-line no-console -- server-side log of a failed target query; the view shows the error state
-    console.error(targetResult.reason);
-    target = { kind: "error" };
-  }
-
-  if (dayResult.status === "fulfilled") {
-    today = toDashboardToday(dayResult.value);
-  } else {
+  try {
+    const day = await getDayPlan(supabase, date);
+    today = toDashboardToday(day);
+    target = toDashboardTarget(day.target);
+  } catch (planError) {
     // eslint-disable-next-line no-console -- server-side log of a failed plan query; the view shows the error state
-    console.error(dayResult.reason);
+    console.error(planError);
     today = { kind: "error" };
+    try {
+      target = toDashboardTarget(await getTargetForDate(supabase, date));
+    } catch (targetError) {
+      // eslint-disable-next-line no-console -- server-side log of a failed target query; the view shows the error state
+      console.error(targetError);
+      target = { kind: "error" };
+    }
   }
+}
+
+function toDashboardTarget(found: DailyTarget | null): DashboardTarget {
+  return found ? { kind: "set", kcalTarget: found.kcalTarget, mealsPerDay: found.mealsPerDay } : { kind: "empty" };
 }
 ---
 

@@ -24,7 +24,13 @@ export const POST: APIRoute = async (context) => {
     return Response.json({ error: "not_configured" }, { status: 503 });
   }
 
-  const form = await context.request.formData();
+  let form: FormData;
+  try {
+    form = await context.request.formData();
+  } catch {
+    // Not a form body (wrong content type, empty or malformed): no day to return to.
+    return context.redirect("/plan?error=remove_failed", 303);
+  }
   const back = planDayPath(form.get("date"));
   const failed = (key: PlanErrorKey) => context.redirect(`${back}?error=${key}`, 303);
 

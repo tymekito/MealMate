@@ -1,7 +1,7 @@
 ---
 change_id: day-meal-plan-with-targets
 title: Day meal plan with targets
-status: implemented
+status: impl_reviewed
 created: 2026-11-15
 updated: 2026-11-15
 archived_at: null

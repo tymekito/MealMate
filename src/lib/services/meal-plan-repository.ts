@@ -10,6 +10,9 @@ const ENTRY_COLUMNS =
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Most days one `loadPlanEntries` call may read (a month, e.g. a shopping list range in S-04). */
+export const PLAN_DATES_MAX = 31;
+
 /** The recipe does not exist or belongs to another member; the two cases are deliberately the same. */
 export class PlanRecipeNotFoundError extends Error {
   constructor(recipeId: string) {
@@ -28,17 +31,22 @@ export class PlanRecipeNotFoundError extends Error {
 /**
  * The member's plan entries for the given days (`YYYY-MM-DD`), ordered by day and then in the order
  * they were added, each with its recipe's servings and lines in recipe order (`recipe: null` for a
- * deleted recipe). One query.
+ * deleted recipe). One query. Throws for more than `PLAN_DATES_MAX` distinct days, so the read stays
+ * bounded; callers reading longer ranges must split them.
  */
 export async function loadPlanEntries(supabase: SupabaseClient<Database>, dates: string[]): Promise<PlanEntry[]> {
-  if (dates.length === 0) {
+  const uniqueDates = [...new Set(dates)];
+  if (uniqueDates.length === 0) {
     return [];
+  }
+  if (uniqueDates.length > PLAN_DATES_MAX) {
+    throw new Error(`Failed to load meal plan: ${uniqueDates.length} days requested, at most ${PLAN_DATES_MAX}`);
   }
 
   const { data, error } = await supabase
     .from("meal_plan_entries")
     .select(ENTRY_COLUMNS)
-    .in("plan_date", dates)
+    .in("plan_date", uniqueDates)
     .order("plan_date", { ascending: true })
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
