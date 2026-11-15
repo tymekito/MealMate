@@ -13,6 +13,8 @@ import {
   storedAmountsSchema,
   unitAmountLabel,
 } from "@/lib/services/shopping-list";
+import { buildCatalog } from "@/lib/services/ingredient-catalog";
+import { SEED_CONVERSIONS, SEED_INGREDIENTS, seedCatalog, seedId } from "@/test/fixtures/seed-catalog";
 import type { CatalogIngredient, IngredientCatalog, PlanEntry, QuantityLine, ShoppingItemDraft } from "@/types";
 
 // Values as in supabase/seed.sql; "oliwa" stands in for an oil with 14 g per tablespoon.
@@ -431,5 +433,192 @@ describe("storedAmountsSchema", () => {
     expect(storedAmountsSchema.safeParse([{ unit: "oz", quantity: 1, grams: 28, reason: null }]).success).toBe(false);
     expect(storedAmountsSchema.safeParse([{ unit: "kg", quantity: 1, grams: 1000, reason: null }]).success).toBe(false);
     expect(storedAmountsSchema.safeParse([]).success).toBe(false);
+  });
+});
+
+// Expected values below are computed by hand from supabase/seed.sql and the generic conversions in
+// the ingredient catalog migration (ml 1 g, tbsp 15 g, tsp 5 g, cup 250 g), never from a run.
+describe("buildShoppingList with the seed catalog", () => {
+  const WEDNESDAY = "2026-11-18";
+  const EGG = seedId("jajko");
+  const FLOUR = seedId("mąka pszenna");
+  const MILK = seedId("mleko 2%");
+  const AVOCADO = seedId("awokado");
+
+  it("sums three days into one row per ingredient, with grams where convertible and every gap visible", () => {
+    const recipeA = { servings: 2, lines: [line(EGG, 2, "piece"), line(FLOUR, 100, "g")] };
+    const recipeB = { servings: 1, lines: [line(AVOCADO, 1, "piece"), line(MILK, 200, "ml")] };
+    const draft = buildShoppingList(
+      [MONDAY, TUESDAY, WEDNESDAY],
+      [
+        meal(MONDAY, 1, recipeA),
+        meal(TUESDAY, 1.5, recipeA),
+        meal(TUESDAY, 1, recipeB),
+        meal(WEDNESDAY, 1, null, "Zupa"),
+      ],
+      seedCatalog(),
+    );
+
+    // Recipe A factors: Mon 1/2 = 0.5, Tue 1.5/2 = 0.75. Recipe B factor: Tue 1/1 = 1.
+    expect(draft).toEqual({
+      dates: [MONDAY, TUESDAY, WEDNESDAY],
+      items: [
+        // awokado: 1 x 1 = 1 szt.; the seed has no "piece" for it and generic never covers "piece".
+        {
+          ingredientId: AVOCADO,
+          name: "awokado",
+          amounts: [{ unit: "piece", quantity: 1, grams: null, reason: "missing_conversion" }],
+        },
+        // jajko: 2 x 0.5 + 2 x 0.75 = 1 + 1.5 = 2.5 szt.; 2.5 x 60 g (seed piece) = 150 g
+        { ingredientId: EGG, name: "jajko", amounts: [{ unit: "piece", quantity: 2.5, grams: 150, reason: null }] },
+        // mąka pszenna: 100 x 0.5 + 100 x 0.75 = 50 + 75 = 125 g
+        {
+          ingredientId: FLOUR,
+          name: "mąka pszenna",
+          amounts: [{ unit: "g", quantity: 125, grams: 125, reason: null }],
+        },
+        // mleko 2%: 200 x 1 = 200 ml; no own ml conversion, generic ml 1 g -> 200 g
+        { ingredientId: MILK, name: "mleko 2%", amounts: [{ unit: "ml", quantity: 200, grams: 200, reason: null }] },
+      ],
+      // Wednesday's recipe was deleted: a gap in the same draft as the items.
+      gaps: [{ date: WEDNESDAY, name: "Zupa" }],
+    });
+  });
+
+  it("sums generic units of one ingredient across meals and reads the total weight", () => {
+    const withCup = { servings: 1, lines: [line(MILK, 1, "cup")] };
+    const withTbsp = { servings: 1, lines: [line(MILK, 2, "tbsp")] };
+    const draft = buildShoppingList([MONDAY], [meal(MONDAY, 1, withCup), meal(MONDAY, 1, withTbsp)], seedCatalog());
+
+    // mleko 2% has no own conversions: cup 1 x 250 g = 250 g; tbsp 2 x 15 g = 30 g. Unit order cup -> tbsp.
+    expect(draft.items).toEqual([
+      {
+        ingredientId: MILK,
+        name: "mleko 2%",
+        amounts: [
+          { unit: "cup", quantity: 1, grams: 250, reason: null },
+          { unit: "tbsp", quantity: 2, grams: 30, reason: null },
+        ],
+      },
+    ]);
+    // 250 g + 30 g = 280 g
+    expect(formatShoppingItem(draft.items[0]).weight).toBe("ok. 280 g");
+  });
+
+  it("sums fractional servings without float drift", () => {
+    const recipe = { servings: 3, lines: [line(FLOUR, 100, "g")] };
+    const draft = buildShoppingList(
+      [MONDAY, TUESDAY, WEDNESDAY],
+      [meal(MONDAY, 0.5, recipe), meal(TUESDAY, 0.5, recipe), meal(WEDNESDAY, 0.5, recipe)],
+      seedCatalog(),
+    );
+
+    expect(draft.items).toHaveLength(1);
+    const [amount] = draft.items[0].amounts;
+    expect(amount.unit).toBe("g");
+    // per day 100 g x (0.5 / 3) = 50/3 g; 3 days x 50/3 g = 50 g (each day alone is not exact in floats)
+    expect(amount.quantity).toBeCloseTo(50, 9);
+    expect(amount.grams).toBeCloseTo(50, 9);
+  });
+
+  it("keeps one row without grams for a piece without a conversion, summed across days with different factors", () => {
+    const recipe = { servings: 2, lines: [line(AVOCADO, 1, "piece")] };
+    const draft = buildShoppingList(
+      [MONDAY, TUESDAY],
+      [meal(MONDAY, 1, recipe), meal(TUESDAY, 3, recipe)],
+      seedCatalog(),
+    );
+
+    // 1 x (1/2) + 1 x (3/2) = 0.5 + 1.5 = 2 szt.; awokado has no "piece" conversion in the seed.
+    expect(draft.items).toEqual([
+      {
+        ingredientId: AVOCADO,
+        name: "awokado",
+        amounts: [{ unit: "piece", quantity: 2, grams: null, reason: "missing_conversion" }],
+      },
+    ]);
+    expect(formatShoppingItem(draft.items[0]).hasGap).toBe(true);
+  });
+
+  it("keeps a day without meals in the dates, with neither a gap nor an item from it", () => {
+    const recipe = { servings: 1, lines: [line(FLOUR, 100, "g")] };
+    const draft = buildShoppingList([MONDAY, TUESDAY], [meal(MONDAY, 1, recipe)], seedCatalog());
+
+    // Only Monday's 100 g of flour; Tuesday adds nothing.
+    expect(draft).toEqual({
+      dates: [MONDAY, TUESDAY],
+      items: [
+        {
+          ingredientId: FLOUR,
+          name: "mąka pszenna",
+          amounts: [{ unit: "g", quantity: 100, grams: 100, reason: null }],
+        },
+      ],
+      gaps: [],
+    });
+  });
+
+  it("keeps two gaps for two deleted meals with the same name on the same day (characterization)", () => {
+    const draft = buildShoppingList(
+      [MONDAY],
+      [meal(MONDAY, 1, null, "Zupa"), meal(MONDAY, 2, null, "Zupa")],
+      seedCatalog(),
+    );
+
+    expect(draft.gaps).toEqual([
+      { date: MONDAY, name: "Zupa" },
+      { date: MONDAY, name: "Zupa" },
+    ]);
+    expect(draft.items).toEqual([]);
+  });
+
+  it("keeps two unknown-ingredient rows for two different ids missing from the catalog (characterization)", () => {
+    const recipe = { servings: 1, lines: [line("ghost-1", 100, "g"), line("ghost-2", 50, "g")] };
+    const draft = buildShoppingList([MONDAY], [meal(MONDAY, 1, recipe)], seedCatalog());
+
+    expect(draft.items).toEqual([
+      {
+        ingredientId: null,
+        name: "Nieznany składnik",
+        amounts: [{ unit: "g", quantity: 100, grams: null, reason: "unknown_ingredient" }],
+      },
+      {
+        ingredientId: null,
+        name: "Nieznany składnik",
+        amounts: [{ unit: "g", quantity: 50, grams: null, reason: "unknown_ingredient" }],
+      },
+    ]);
+  });
+
+  // Accepted v1 limit: ingredients are merged by id, not by name, so name variants stay separate rows.
+  // Decision recorded in the archive (S-02) and listed in context/foundation/test-plan.md §7.
+  it("keeps name variants jajko / jajka as two rows (characterization, accepted v1 limit, S-02, test-plan §7)", () => {
+    const EGGS_VARIANT = "00000000-0000-4000-8000-0000000000aa";
+    const catalog = buildCatalog(
+      [
+        ...SEED_INGREDIENTS,
+        {
+          id: EGGS_VARIANT,
+          name: "jajka",
+          kcal_per_100g: 143,
+          protein_per_100g: 12.6,
+          fat_per_100g: 9.9,
+          carbs_per_100g: 0.7,
+        },
+      ],
+      [...SEED_CONVERSIONS, { ingredient_id: EGGS_VARIANT, unit: "piece", grams_per_unit: 60 }],
+    );
+    const recipe = { servings: 1, lines: [line(EGG, 2, "piece"), line(EGGS_VARIANT, 1, "piece")] };
+    const draft = buildShoppingList([MONDAY], [meal(MONDAY, 1, recipe)], catalog);
+
+    // "jajka" sorts before "jajko" (a < o). jajka: 1 x 60 g = 60 g; jajko: 2 x 60 g = 120 g.
+    expect(draft.items).toEqual([
+      {
+        ingredientId: EGGS_VARIANT,
+        name: "jajka",
+        amounts: [{ unit: "piece", quantity: 1, grams: 60, reason: null }],
+      },
+      { ingredientId: EGG, name: "jajko", amounts: [{ unit: "piece", quantity: 2, grams: 120, reason: null }] },
+    ]);
   });
 });

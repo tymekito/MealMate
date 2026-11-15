@@ -13,6 +13,7 @@ import {
   validatePhoto,
   type RecipeInput,
 } from "@/lib/services/recipes";
+import { seedCatalog, seedId } from "@/test/fixtures/seed-catalog";
 import type { CatalogIngredient, IngredientCatalog, MeasureUnit, MissingLine, QuantityLine } from "@/types";
 
 const OATS_ID = "3f2b6c1e-8d4a-4f5b-9c2e-1a2b3c4d5e6f";
@@ -336,5 +337,31 @@ describe("toRpcLines", () => {
       { ingredient_id: OATS_ID, quantity: 80, unit: "g" },
       { new_name: "Mleko owsiane", quantity: 1, unit: "cup" },
     ]);
+  });
+});
+
+// Expected values below are computed by hand from supabase/seed.sql (per 100 g: kcal / protein / fat / carbs).
+describe("summarizeRecipe with the seed catalog", () => {
+  it("sums recipe A (2 jajko + 100 g mąka pszenna, 2 servings) and divides it into one serving", () => {
+    const lines: QuantityLine[] = [
+      { ingredientId: seedId("jajko"), quantity: 2, unit: "piece" },
+      { ingredientId: seedId("mąka pszenna"), quantity: 100, unit: "g" },
+    ];
+    const summary = summarizeRecipe(lines, 2, seedCatalog());
+
+    // jajko 2 x 60 g = 120 g: 1.2 x (143 / 12.6 / 9.9 / 0.7) = 171.6 / 15.12 / 11.88 / 0.84
+    // mąka pszenna 100 g:      1 x (364 / 10.3 / 1.0 / 76.3) = 364 / 10.3 / 1.0 / 76.3
+    // totals: 535.6 / 25.42 / 12.88 / 77.14
+    expect(summary.totals.kcal).toBeCloseTo(535.6);
+    expect(summary.totals.protein).toBeCloseTo(25.42);
+    expect(summary.totals.fat).toBeCloseTo(12.88);
+    expect(summary.totals.carbs).toBeCloseTo(77.14);
+    // per serving, totals / 2: 267.8 / 12.71 / 6.44 / 38.57
+    expect(summary.perServing.kcal).toBeCloseTo(267.8);
+    expect(summary.perServing.protein).toBeCloseTo(12.71);
+    expect(summary.perServing.fat).toBeCloseTo(6.44);
+    expect(summary.perServing.carbs).toBeCloseTo(38.57);
+    expect(summary.complete).toBe(true);
+    expect(summary.missing).toEqual([]);
   });
 });
