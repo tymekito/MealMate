@@ -79,6 +79,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"meal_plan_entries": {
+                  Row: {
+                    "created_at": string,"id": string,"plan_date": string,"recipe_id": string | null,"recipe_name": string | null,"servings": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"plan_date": string,"recipe_id"?: string | null,"recipe_name"?: string | null,"servings"?: number,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"plan_date"?: string,"recipe_id"?: string | null,"recipe_name"?: string | null,"servings"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meal_plan_entries_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"recipe_ingredients": {
                   Row: {
                     "id": string,"ingredient_id": string,"position": number,"quantity": number,"recipe_id": string,"unit": Database["public"]['Enums']["measure_unit"]
