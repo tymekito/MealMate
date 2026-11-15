@@ -67,14 +67,54 @@ export type Database = {
                   ]
                 },"ingredients": {
                   Row: {
-                    "carbs_per_100g": number | null,"created_at": string,"fat_per_100g": number | null,"id": string,"kcal_per_100g": number | null,"name": string,"protein_per_100g": number | null
+                    "carbs_per_100g": number | null,"created_at": string,"created_by": string | null,"fat_per_100g": number | null,"id": string,"kcal_per_100g": number | null,"name": string,"protein_per_100g": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs_per_100g"?: number | null,"created_at"?: string,"fat_per_100g"?: number | null,"id"?: string,"kcal_per_100g"?: number | null,"name": string,"protein_per_100g"?: number | null
+                    "carbs_per_100g"?: number | null,"created_at"?: string,"created_by"?: string | null,"fat_per_100g"?: number | null,"id"?: string,"kcal_per_100g"?: number | null,"name": string,"protein_per_100g"?: number | null
                   }
                   Update: {
-                    "carbs_per_100g"?: number | null,"created_at"?: string,"fat_per_100g"?: number | null,"id"?: string,"kcal_per_100g"?: number | null,"name"?: string,"protein_per_100g"?: number | null
+                    "carbs_per_100g"?: number | null,"created_at"?: string,"created_by"?: string | null,"fat_per_100g"?: number | null,"id"?: string,"kcal_per_100g"?: number | null,"name"?: string,"protein_per_100g"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"recipe_ingredients": {
+                  Row: {
+                    "id": string,"ingredient_id": string,"position": number,"quantity": number,"recipe_id": string,"unit": Database["public"]['Enums']["measure_unit"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"ingredient_id": string,"position": number,"quantity": number,"recipe_id": string,"unit": Database["public"]['Enums']["measure_unit"]
+                  }
+                  Update: {
+                    "id"?: string,"ingredient_id"?: string,"position"?: number,"quantity"?: number,"recipe_id"?: string,"unit"?: Database["public"]['Enums']["measure_unit"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_ingredients_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipes": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"photo_path": string | null,"servings": number,"steps": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"photo_path"?: string | null,"servings"?: number,"steps"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"photo_path"?: string | null,"servings"?: number,"steps"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -107,6 +147,9 @@ isOneToOne: false
           Functions: {
             "ai_cost_this_month":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"save_recipe":
+{ Args: { "p_lines": Json,"p_name": string,"p_recipe_id": string,"p_servings": number,"p_steps": string }; Returns: string
                            }
           }
           Enums: {
