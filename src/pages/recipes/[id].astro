@@ -1,10 +1,11 @@
 ---
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, TriangleAlert } from "lucide-react";
 import DeleteRecipeButton from "@/components/recipes/DeleteRecipeButton";
 import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Layout from "@/layouts/Layout.astro";
+import { recipeWarningMessage } from "@/lib/services/recipe-form";
 import { stepsToList, unitLabel } from "@/lib/services/recipes";
 import { getRecipe, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
@@ -38,6 +39,8 @@ if (!loadFailed && recipe === null) {
 
 const quantityFormat = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2, useGrouping: false });
 const steps = recipe ? stepsToList(recipe.steps) : [];
+// Set by the recipe form after a save that only partly succeeded; unknown values show nothing.
+const warning = recipeWarningMessage(Astro.url.searchParams.get("warning"));
 const backLinkClass = cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start");
 ---
 
@@ -79,6 +82,13 @@ const backLinkClass = cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11
             </a>
           </CardContent>
         </Card>
+      )}
+
+      {recipe && warning && (
+        <p role="status" class="bg-muted/50 flex items-start gap-2 rounded-lg border p-3 text-sm">
+          <TriangleAlert className="text-destructive mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          {warning}
+        </p>
       )}
 
       {recipe && (

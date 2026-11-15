@@ -639,32 +639,32 @@ Wyspa React do tworzenia i edycji przepisu (dynamiczne wiersze składników z po
 
 #### Automated
 
-- [x] 4.1 Testy przechodzą: `npm test`
-- [x] 4.2 Lint przechodzi: `npm run lint`
-- [x] 4.3 Kontrola tokenów obejmuje widoki przepisów i przechodzi: `npm run lint:ui`
-- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 4.5 Build przechodzi: `npm run build`
-- [x] 4.6 Smoke test (w tym przekierowanie z `/recipes`) przechodzi na lokalnym preview: `npm run smoke`
+- [x] 4.1 Testy przechodzą: `npm test` — 27ac7e2
+- [x] 4.2 Lint przechodzi: `npm run lint` — 27ac7e2
+- [x] 4.3 Kontrola tokenów obejmuje widoki przepisów i przechodzi: `npm run lint:ui` — 27ac7e2
+- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check` — 27ac7e2
+- [x] 4.5 Build przechodzi: `npm run build` — 27ac7e2
+- [x] 4.6 Smoke test (w tym przekierowanie z `/recipes`) przechodzi na lokalnym preview: `npm run smoke` — 27ac7e2
 
 #### Manual
 
-- [x] 4.7 W widoku mobilnym: dashboard ma przycisk „Przepisy”; `/recipes` bez logowania przekierowuje do logowania; bez przepisów widać stan pusty z przyciskiem „Dodaj przepis”
-- [x] 4.8 Przepis wstawiony przez API z fazy 3 (2 szt. jajko + 100 g mąka pszenna, 2 porcje) pokazuje kcal/B/T/W całości i porcji zgodne z ręcznym wyliczeniem z wartości w `supabase/seed.sql`, bez etykiety „niepełne”
-- [x] 4.9 Przepis z „1 szt. awokado” i „1 łyżeczka przyprawa domowa” pokazuje częściowe sumy, etykietę „Niepełne” i oba składniki z polskim powodem; na liście ma oznaczenie „niepełne dane”
-- [x] 4.10 Wyszukiwanie „JAJ” znajduje przepis z „jajko” w nazwie; „%” nie zwraca wszystkich przepisów; drugi członek nie widzi przepisów pierwszego ani na liście, ani pod bezpośrednim adresem (404)
-- [x] 4.11 Usunięcie z potwierdzeniem wraca do listy, a przepis i plik zdjęcia znikają; anulowanie potwierdzenia niczego nie zmienia
-- [x] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Przepisy” czytelnie w ciemnym motywie
+- [x] 4.7 W widoku mobilnym: dashboard ma przycisk „Przepisy”; `/recipes` bez logowania przekierowuje do logowania; bez przepisów widać stan pusty z przyciskiem „Dodaj przepis” — 27ac7e2
+- [x] 4.8 Przepis wstawiony przez API z fazy 3 (2 szt. jajko + 100 g mąka pszenna, 2 porcje) pokazuje kcal/B/T/W całości i porcji zgodne z ręcznym wyliczeniem z wartości w `supabase/seed.sql`, bez etykiety „niepełne” — 27ac7e2
+- [x] 4.9 Przepis z „1 szt. awokado” i „1 łyżeczka przyprawa domowa” pokazuje częściowe sumy, etykietę „Niepełne” i oba składniki z polskim powodem; na liście ma oznaczenie „niepełne dane” — 27ac7e2
+- [x] 4.10 Wyszukiwanie „JAJ” znajduje przepis z „jajko” w nazwie; „%” nie zwraca wszystkich przepisów; drugi członek nie widzi przepisów pierwszego ani na liście, ani pod bezpośrednim adresem (404) — 27ac7e2
+- [x] 4.11 Usunięcie z potwierdzeniem wraca do listy, a przepis i plik zdjęcia znikają; anulowanie potwierdzenia niczego nie zmienia — 27ac7e2
+- [x] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Przepisy” czytelnie w ciemnym motywie — 27ac7e2
 
 ### Phase 5: Formularz dodawania i edycji
 
 #### Automated
 
-- [ ] 5.1 Testy przechodzą: `npm test`
-- [ ] 5.2 Lint przechodzi: `npm run lint`
-- [ ] 5.3 Kontrola tokenów przechodzi: `npm run lint:ui`
-- [ ] 5.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 5.5 Build przechodzi: `npm run build`
-- [ ] 5.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 5.1 Testy przechodzą: `npm test`
+- [x] 5.2 Lint przechodzi: `npm run lint`
+- [x] 5.3 Kontrola tokenów przechodzi: `npm run lint:ui`
+- [x] 5.4 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 5.5 Build przechodzi: `npm run build`
+- [x] 5.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 

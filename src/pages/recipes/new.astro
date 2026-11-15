@@ -1,0 +1,54 @@
+---
+import { CircleAlert } from "lucide-react";
+import RecipeForm from "@/components/recipes/RecipeForm";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import Layout from "@/layouts/Layout.astro";
+import type { IngredientOption } from "@/lib/services/recipe-form";
+import { listIngredientNames } from "@/lib/services/recipes-repository";
+import { createClient } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+
+// A failed catalog query shows an error state instead of a form without suggestions.
+let ingredients: IngredientOption[] = [];
+let loadFailed = supabase === null;
+if (supabase !== null) {
+  try {
+    ingredients = await listIngredientNames(supabase);
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log of a failed ingredient query; the page shows a message
+    console.error(error);
+    loadFailed = true;
+  }
+}
+---
+
+<Layout title="Nowy przepis · MealMate" lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    <div class="flex w-full max-w-2xl flex-col gap-6">
+      <a href="/recipes" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+        ← Przepisy
+      </a>
+
+      <h1 class="text-foreground text-3xl font-semibold">Nowy przepis</h1>
+
+      {loadFailed ? (
+        <Card className="backdrop-blur-xl">
+          <CardContent className="flex flex-col items-start gap-3">
+            <p role="alert" class="text-destructive flex items-start gap-2">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Nie udało się wczytać formularza.
+            </p>
+            <a href="/recipes/new" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+              Spróbuj ponownie
+            </a>
+          </CardContent>
+        </Card>
+      ) : (
+        <RecipeForm mode="create" ingredients={ingredients} client:load />
+      )}
+    </div>
+  </main>
+</Layout>

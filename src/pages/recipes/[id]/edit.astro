@@ -1,0 +1,96 @@
+---
+import { CircleAlert } from "lucide-react";
+import type { RecipeFormInitial } from "@/components/hooks/useRecipeForm";
+import RecipeForm from "@/components/recipes/RecipeForm";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Layout from "@/layouts/Layout.astro";
+import type { IngredientOption } from "@/lib/services/recipe-form";
+import { getRecipe, listIngredientNames, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
+import { createClient } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const id = Astro.params.id ?? "";
+
+// Same handling as the recipe page: not found (or not theirs) is a 404, a failed query an error state.
+let recipe: RecipeFormInitial | null = null;
+let ingredients: IngredientOption[] = [];
+let photoUrl: string | undefined;
+let loadFailed = supabase === null;
+if (supabase !== null) {
+  try {
+    const detail = await getRecipe(supabase, id);
+    if (detail !== null) {
+      // The form does not need the macros; leave them out of the island's props.
+      const { summary: _summary, ...rest } = detail;
+      recipe = rest;
+      ingredients = await listIngredientNames(supabase);
+      if (detail.photoPath) {
+        const urls = await signRecipePhotoUrls(supabase, [detail.photoPath]);
+        photoUrl = urls.get(detail.photoPath);
+      }
+    }
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log of a failed recipe query; the page shows a message
+    console.error(error);
+    loadFailed = true;
+  }
+}
+
+if (!loadFailed && recipe === null) {
+  Astro.response.status = 404;
+}
+
+const backHref = recipe ? `/recipes/${recipe.id}` : "/recipes";
+---
+
+<Layout title={recipe ? `Edytuj: ${recipe.name} · MealMate` : "Edytuj przepis · MealMate"} lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    <div class="flex w-full max-w-2xl flex-col gap-6">
+      <a href={backHref} class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+        {recipe ? "← Przepis" : "← Przepisy"}
+      </a>
+
+      {loadFailed && (
+        <Card className="backdrop-blur-xl">
+          <CardContent className="flex flex-col items-start gap-3">
+            <p role="alert" class="text-destructive flex items-start gap-2">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Nie udało się wczytać przepisu do edycji.
+            </p>
+            <a
+              href={`/recipes/${encodeURIComponent(id)}/edit`}
+              class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}
+            >
+              Spróbuj ponownie
+            </a>
+          </CardContent>
+        </Card>
+      )}
+
+      {!loadFailed && recipe === null && (
+        <Card className="backdrop-blur-xl">
+          <CardHeader>
+            <CardTitle>
+              <h1 class="text-xl">Nie znaleziono przepisu</h1>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-3">
+            <p class="text-muted-foreground">Ten przepis nie istnieje albo nie należy do Ciebie.</p>
+            <a href="/recipes" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+              Wróć do listy przepisów
+            </a>
+          </CardContent>
+        </Card>
+      )}
+
+      {!loadFailed && recipe && (
+        <>
+          <h1 class="text-foreground text-3xl font-semibold">Edytuj przepis</h1>
+          <RecipeForm mode="edit" ingredients={ingredients} initial={recipe} photoUrl={photoUrl} client:load />
+        </>
+      )}
+    </div>
+  </main>
+</Layout>

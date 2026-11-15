@@ -4,9 +4,21 @@ if (!import.meta.env.DEV) {
 }
 
 import DashboardView from "@/components/dashboard/DashboardView.astro";
+import type { RecipeFormInitial, RecipeFormPreview } from "@/components/hooks/useRecipeForm";
+import RecipeForm from "@/components/recipes/RecipeForm";
 import RecipeList from "@/components/recipes/RecipeList.astro";
 import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
 import Layout from "@/layouts/Layout.astro";
+import {
+  FIX_FIELDS_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+  buildRecipePayload,
+  createIngredientMatcher,
+  issuesToFieldErrors,
+  validateRecipeForm,
+  type IngredientOption,
+  type RecipeFormValues,
+} from "@/lib/services/recipe-form";
 import type { DashboardTarget, RecipeLibrary, RecipeNutritionSummary } from "@/types";
 
 /*
@@ -104,6 +116,102 @@ const recipeStates: { id: string; label: string; library: RecipeLibrary }[] = [
 const macrosStates: { id: string; label: string; summary: RecipeNutritionSummary }[] = [
   { id: "macros-complete", label: "RecipeMacros — kompletne", summary: completeSummary },
   { id: "macros-partial", label: "RecipeMacros — niepełne", summary: partialSummary },
+];
+
+// Recipe form fixtures. The forms render on the server only (no client directive), so nothing is sent.
+const formIngredients: IngredientOption[] = [
+  { id: "00000000-0000-4000-8000-000000000021", name: "Cynamon" },
+  { id: "00000000-0000-4000-8000-000000000022", name: "Jabłko" },
+  { id: "00000000-0000-4000-8000-000000000023", name: "Mleko" },
+  { id: "00000000-0000-4000-8000-000000000024", name: "Płatki owsiane" },
+];
+const editInitial: RecipeFormInitial = {
+  id: "00000000-0000-4000-8000-000000000011",
+  name: "Owsianka z jabłkiem",
+  servings: 2,
+  steps: "Zagotuj mleko.\nWsyp płatki i gotuj 5 minut.\nDodaj pokrojone jabłko i cynamon.",
+  photoPath: "fixture/owsianka.png",
+  ingredients: [
+    { ingredientId: formIngredients[2].id, ingredientName: "Mleko", quantity: 0.5, unit: "l", position: 1 },
+    { ingredientId: formIngredients[3].id, ingredientName: "Płatki owsiane", quantity: 80, unit: "g", position: 2 },
+    { ingredientId: formIngredients[1].id, ingredientName: "Jabłko", quantity: 1, unit: "piece", position: 3 },
+    { ingredientId: formIngredients[0].id, ingredientName: "Cynamon", quantity: 0.5, unit: "tsp", position: 4 },
+  ],
+  updatedAt: "2026-11-15T10:00:00.000Z",
+};
+const filledValues: RecipeFormValues = {
+  name: "Pasta z awokado",
+  servings: "1",
+  steps: "Rozgnieć awokado widelcem.\nWymieszaj z mlekiem.",
+  rows: [
+    { key: "row-0", ingredientText: "Awokado", quantity: "1", unit: "piece" },
+    { key: "row-1", ingredientText: "mleko", quantity: "2,5", unit: "tbsp" },
+  ],
+};
+// Validation errors come from the real client-side check, so the messages match the form's.
+const invalidValues: RecipeFormValues = {
+  name: "",
+  servings: "0",
+  steps: "",
+  rows: [
+    { key: "row-0", ingredientText: "", quantity: "2", unit: "piece" },
+    { key: "row-1", ingredientText: "Mleko", quantity: "pół", unit: "ml" },
+  ],
+};
+const invalid = buildRecipePayload(invalidValues, createIngredientMatcher(formIngredients));
+const invalidErrors = issuesToFieldErrors(
+  validateRecipeForm(invalid.payload, { type: "image/gif", size: 1024 }),
+  invalid.rowKeys,
+);
+
+const formStates: {
+  id: string;
+  label: string;
+  mode: "create" | "edit";
+  initial?: RecipeFormInitial;
+  photoUrl?: string;
+  preview?: RecipeFormPreview;
+}[] = [
+  { id: "form-empty", label: "formularz pusty — nowy przepis", mode: "create" },
+  {
+    id: "form-edit",
+    label: "edycja — dane i obecne zdjęcie",
+    mode: "edit",
+    initial: editInitial,
+    photoUrl: "/favicon.png",
+  },
+  {
+    id: "form-edit-remove-photo",
+    label: "edycja — zdjęcie oznaczone do usunięcia",
+    mode: "edit",
+    initial: editInitial,
+    photoUrl: "/favicon.png",
+    preview: { removePhoto: true },
+  },
+  {
+    id: "form-new-ingredient",
+    label: "wiersz z nowym składnikiem („Awokado” spoza katalogu)",
+    mode: "create",
+    preview: filledValues,
+  },
+  {
+    id: "form-invalid",
+    label: "błędy walidacji — pola i wiersze",
+    mode: "create",
+    preview: {
+      ...invalidValues,
+      status: "error",
+      fieldErrors: invalidErrors.fieldErrors,
+      formError: FIX_FIELDS_MESSAGE,
+    },
+  },
+  { id: "form-saving", label: "zapisywanie", mode: "create", preview: { ...filledValues, status: "saving" } },
+  {
+    id: "form-error",
+    label: "błąd ogólny — brak połączenia",
+    mode: "create",
+    preview: { ...filledValues, status: "error", formError: NETWORK_ERROR_MESSAGE },
+  },
 ];
 
 const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
@@ -226,6 +334,32 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
           <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
             <div class="w-full max-w-2xl">
               <RecipeMacros summary={summary} />
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <header class="flex flex-col gap-2">
+        <h2 class="text-2xl font-semibold">Formularz przepisu</h2>
+        <p class="text-muted-foreground text-sm">
+          Stany formularza dodawania i edycji, renderowane po stronie serwera (bez wysyłki).
+        </p>
+      </header>
+
+      {formStates.map(({ id, label, mode, initial, photoUrl, preview }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <div class="w-full max-w-2xl">
+              <RecipeForm
+                mode={mode}
+                ingredients={formIngredients}
+                initial={initial}
+                photoUrl={photoUrl}
+                preview={preview}
+              />
             </div>
           </div>
         </section>
