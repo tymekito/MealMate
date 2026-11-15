@@ -44,7 +44,7 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | F-01 | unit-and-nutrition-conversion-engine | (foundation) silnik przeliczeń jednostek i wartości odżywczych   | —              | FR-008, FR-015                         | done     |
 | F-02 | chat-assistant-scaffold              | (foundation) szkielet asystenta czatu + szkic do zatwierdzenia  | —              | FR-021                                 | done |
 | S-01 | daily-targets-preferences            | ustawić dzienny cel kcal i liczbę posiłków dziennie               | —              | FR-006                                 | done |
-| S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | in-progress |
+| S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | done |
 | S-03 | day-meal-plan-with-targets           | dodać posiłki do planu dnia i widzieć sumę vs cel, w tym historię | S-01, S-02     | FR-012, FR-013, FR-014, FR-023         | done |
 | S-04 | shopping-list-from-plan              | zaznaczyć dni i dostać listę zakupów, odhaczać pozycje            | S-03, F-01     | FR-015, FR-024, US-01                  | planning |
 | S-05 | chat-add-recipe-command              | poleceniem w czacie dodać przepis do bazy (po zatwierdzeniu)      | F-02, S-02     | FR-016, FR-021                         | proposed |
@@ -128,7 +128,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Zależny od silnika przeliczeń (F-01) do poprawnego wyliczenia kcal/B/T/W; bez niego wartości odżywcze byłyby zgadywane.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-03: Plan dnia z celem
 
@@ -251,3 +251,4 @@ Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slic
 - **F-02: (foundation) Istnieje wspólny szkielet: endpoint czatu wywołujący model AI oraz mechanizm „szkic do zatwierdzenia” (draft/approve) używany przez każde polecenie czatu, zanim cokolwiek trafi do bazy lub planu.** — Archived 2026-11-11 → `context/archive/2026-11-11-chat-assistant-scaffold/`. Lesson: —.
 - **S-01: Członek ustawia dzienny cel kcal i liczbę posiłków dziennie.** — Archived 2026-11-11 → `context/archive/2026-11-11-daily-targets-preferences/`. Lesson: —.
 - **S-03: Członek dodaje posiłki z biblioteki do planu wybranego dnia, widzi sumę kcal/B/T/W dnia na tle celu, przegląda plany z minionych dni i usuwa posiłek z planu.** — Archived 2026-11-15 → `context/archive/2026-11-15-day-meal-plan-with-targets/`. Lesson: —.
+- **S-02: Członek dodaje, edytuje i usuwa własne przepisy formularzem (składniki z ilościami, kroki, opcjonalnie zdjęcie), widzi wyliczone kcal/B/T/W i przeszukuje własną bazę.** — Archived 2026-11-15 → `context/archive/2026-11-15-recipe-library-with-macros/`. Lesson: —.
