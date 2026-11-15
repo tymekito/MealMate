@@ -1,7 +1,7 @@
 ---
 change_id: recipe-library-with-macros
 title: Recipe library with macros
-status: implementing
+status: implemented
 created: 2026-11-15
 updated: 2026-11-15
 archived_at: null

@@ -659,12 +659,12 @@ Wyspa React do tworzenia i edycji przepisu (dynamiczne wiersze składników z po
 
 #### Automated
 
-- [x] 5.1 Testy przechodzą: `npm test`
-- [x] 5.2 Lint przechodzi: `npm run lint`
-- [x] 5.3 Kontrola tokenów przechodzi: `npm run lint:ui`
-- [x] 5.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 5.5 Build przechodzi: `npm run build`
-- [x] 5.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 5.1 Testy przechodzą: `npm test` — a6ca17a
+- [x] 5.2 Lint przechodzi: `npm run lint` — a6ca17a
+- [x] 5.3 Kontrola tokenów przechodzi: `npm run lint:ui` — a6ca17a
+- [x] 5.4 Sprawdzenie typów przechodzi: `npx astro check` — a6ca17a
+- [x] 5.5 Build przechodzi: `npm run build` — a6ca17a
+- [x] 5.6 Smoke test przechodzi na lokalnym preview: `npm run smoke` — a6ca17a
 
 #### Manual
 
