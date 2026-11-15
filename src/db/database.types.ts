@@ -139,6 +139,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"shopping_list_items": {
+                  Row: {
+                    "amounts": NonNullable<Json>,"checked": boolean,"id": string,"ingredient_id": string | null,"ingredient_name": string,"list_id": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amounts": NonNullable<Json>,"checked"?: boolean,"id"?: string,"ingredient_id"?: string | null,"ingredient_name": string,"list_id": string,"position": number
+                  }
+                  Update: {
+                    "amounts"?: NonNullable<Json>,"checked"?: boolean,"id"?: string,"ingredient_id"?: string | null,"ingredient_name"?: string,"list_id"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopping_list_items_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopping_list_items_list_id_fkey"
+      columns: ["list_id"]
+isOneToOne: false
+      referencedRelation: "shopping_lists"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shopping_lists": {
+                  Row: {
+                    "created_at": string,"gaps": NonNullable<Json>,"id": string,"plan_dates": (string)[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gaps"?: NonNullable<Json>,"id"?: string,"plan_dates": (string)[],"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"gaps"?: NonNullable<Json>,"id"?: string,"plan_dates"?: (string)[],"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"unit_conversions": {
                   Row: {
                     "grams_per_unit": number,"id": string,"ingredient_id": string | null,"unit": Database["public"]['Enums']["measure_unit"]
@@ -167,6 +207,9 @@ isOneToOne: false
           Functions: {
             "ai_cost_this_month":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"replace_shopping_list":
+{ Args: { "p_dates": (string)[],"p_gaps": Json,"p_items": Json }; Returns: string
                            },
 "save_recipe":
 { Args: { "p_lines": Json,"p_name": string,"p_recipe_id": string,"p_servings": number,"p_steps": string }; Returns: string
