@@ -1,9 +1,9 @@
 ---
 change_id: assistant-openrouter-gateway
 title: Assistant openrouter gateway
-status: implementing
+status: implemented
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-11-15
 archived_at: null
 ---
 

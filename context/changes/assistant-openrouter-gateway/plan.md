@@ -217,28 +217,28 @@ Bez migracji bazy. Wycofanie: usunięcie sekretu `OPENROUTER_API_KEY` przywraca 
 
 #### Automated
 
-- [x] 1.1 Testy przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.4 Build przechodzi: `npm run build`
+- [x] 1.1 Testy przechodzą: `npm test` — e89a36b
+- [x] 1.2 Lint przechodzi: `npm run lint` — e89a36b
+- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check` — e89a36b
+- [x] 1.4 Build przechodzi: `npm run build` — e89a36b
 
 #### Manual
 
-- [x] 1.5 Bez żadnego klucza w `.dev.vars` zalogowany `POST /api/assistant/chat` zwraca 503 `not_configured`, a bez logowania 401 (F-02 2.6)
+- [x] 1.5 Bez żadnego klucza w `.dev.vars` zalogowany `POST /api/assistant/chat` zwraca 503 `not_configured`, a bez logowania 401 (F-02 2.6) — e89a36b
 
 ### Phase 2: Weryfikacja na żywo i wdrożenie
 
 #### Automated
 
-- [ ] 2.1 Wszystkie testy przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
-- [ ] 2.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke`
+- [x] 2.1 Wszystkie testy przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
+- [x] 2.5 Smoke test auth przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 2.6 Z `OPENROUTER_API_KEY` w `.dev.vars` zalogowany `POST /api/assistant/chat` („Cześć, co umiesz?”) zwraca odpowiedź po polsku, a w `ai_usage` pojawia się wiersz z dodatnim kosztem i modelem zwróconym przez OpenRouter (F-02 2.5); odpowiedź przechodzi z `output_config` albo zastosowano adaptację `sendsEffort`
-- [ ] 2.7 Po wstawieniu wiersza `ai_usage` z `cost_usd = 9` czat zwraca 429 `budget_exhausted` bez nowego wiersza zużycia; wiersz usunięty po teście (F-02 2.7)
-- [ ] 2.8 Na `/chat` w widoku mobilnym rozmowa działa, „Nowa rozmowa” czyści historię, szkic `pending` z nieznaną akcją wstawiony przez SQL: „Odrzuć” → „Odrzucono”, drugi po „Zatwierdź” → błąd, drugie kliknięcie nic nie robi; przy wyczerpanym limicie UI pokazuje komunikat o limicie (F-02 3.6–3.8)
-- [ ] 2.9 Na produkcji: Anthropic ustawiony jako preferowany dostawca w OpenRouter, sekret `OPENROUTER_API_KEY` ustawiony, aplikacja wdrożona, `/chat` na wdrożonym adresie odpowiada po polsku, a wiersz zużycia pojawia się w hostowanym `ai_usage` (F-02 3.9)
+- [x] 2.6 Z `OPENROUTER_API_KEY` w `.dev.vars` zalogowany `POST /api/assistant/chat` („Cześć, co umiesz?”) zwraca odpowiedź po polsku, a w `ai_usage` pojawia się wiersz z dodatnim kosztem i modelem zwróconym przez OpenRouter (F-02 2.5); odpowiedź przechodzi z `output_config` albo zastosowano adaptację `sendsEffort`
+- [x] 2.7 Po wstawieniu wiersza `ai_usage` z `cost_usd = 9` czat zwraca 429 `budget_exhausted` bez nowego wiersza zużycia; wiersz usunięty po teście (F-02 2.7)
+- [x] 2.8 Na `/chat` w widoku mobilnym rozmowa działa, „Nowa rozmowa” czyści historię, szkic `pending` z nieznaną akcją wstawiony przez SQL: „Odrzuć” → „Odrzucono”, drugi po „Zatwierdź” → błąd, drugie kliknięcie nic nie robi; przy wyczerpanym limicie UI pokazuje komunikat o limicie (F-02 3.6–3.8)
+- [x] 2.9 Na produkcji: Anthropic ustawiony jako preferowany dostawca w OpenRouter, sekret `OPENROUTER_API_KEY` ustawiony, aplikacja wdrożona, `/chat` na wdrożonym adresie odpowiada po polsku, a wiersz zużycia pojawia się w hostowanym `ai_usage` (F-02 3.9)
