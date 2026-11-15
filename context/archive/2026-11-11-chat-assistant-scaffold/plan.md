@@ -369,9 +369,9 @@ Migracja jest addytywna (nowe typy, tabele, funkcja). Wycofanie: usunięcie obu 
 
 #### Manual
 
-- [ ] 2.5 Z kluczem w `.dev.vars` `POST /api/assistant/chat` (zalogowany) zwraca tekst odpowiedzi po polsku i dopisuje wiersz do `ai_usage` z dodatnim kosztem
-- [ ] 2.6 Bez zalogowania endpointy zwracają 401; bez klucza czat zwraca 503 `not_configured`
-- [ ] 2.7 Po ręcznym ustawieniu sumy kosztów ≥ 9,00 USD (wiersz w `ai_usage`) czat zwraca 429 `budget_exhausted` bez wywołania modelu
+- [x] 2.5 Z kluczem w `.dev.vars` `POST /api/assistant/chat` (zalogowany) zwraca tekst odpowiedzi po polsku i dopisuje wiersz do `ai_usage` z dodatnim kosztem — 01887da
+- [x] 2.6 Bez zalogowania endpointy zwracają 401; bez klucza czat zwraca 503 `not_configured` — 01887da
+- [x] 2.7 Po ręcznym ustawieniu sumy kosztów ≥ 9,00 USD (wiersz w `ai_usage`) czat zwraca 429 `budget_exhausted` bez wywołania modelu — 01887da
 
 ### Phase 3: Strona czatu i wdrożenie
 
@@ -385,7 +385,7 @@ Migracja jest addytywna (nowe typy, tabele, funkcja). Wycofanie: usunięcie obu 
 
 #### Manual
 
-- [ ] 3.6 Lokalnie na telefonie lub w widoku mobilnym: `/chat` bez logowania przekierowuje do logowania; po zalogowaniu rozmowa działa jedną ręką, a „Nowa rozmowa” czyści historię
-- [ ] 3.7 Szkic wstawiony ręcznie przez SQL (`pending`, nieznana akcja) pojawia się na karcie po wejściu na `/chat`; „Odrzuć” zmienia status na „Odrzucono”; drugi taki szkic po „Zatwierdź” pokazuje błąd (`failed`), a drugie kliknięcie nic nie wykonuje
-- [ ] 3.8 Przy wyczerpanym limicie UI pokazuje komunikat o limicie zamiast odpowiedzi
-- [ ] 3.9 Na produkcji: sekret ustawiony, migracja wdrożona, `/chat` na wdrożonym adresie odpowiada po polsku, a wiersz zużycia pojawia się w hostowanym `ai_usage`
+- [x] 3.6 Lokalnie na telefonie lub w widoku mobilnym: `/chat` bez logowania przekierowuje do logowania; po zalogowaniu rozmowa działa jedną ręką, a „Nowa rozmowa” czyści historię — ca1f096
+- [x] 3.7 Szkic wstawiony ręcznie przez SQL (`pending`, nieznana akcja) pojawia się na karcie po wejściu na `/chat`; „Odrzuć” zmienia status na „Odrzucono”; drugi taki szkic po „Zatwierdź” pokazuje błąd (`failed`), a drugie kliknięcie nic nie wykonuje — ca1f096
+- [x] 3.8 Przy wyczerpanym limicie UI pokazuje komunikat o limicie zamiast odpowiedzi — ca1f096
+- [x] 3.9 Na produkcji: sekret ustawiony, migracja wdrożona, `/chat` na wdrożonym adresie odpowiada po polsku, a wiersz zużycia pojawia się w hostowanym `ai_usage` — ca1f096

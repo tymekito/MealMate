@@ -668,10 +668,10 @@ Wyspa React do tworzenia i edycji przepisu (dynamiczne wiersze składników z po
 
 #### Manual
 
-- [ ] 5.7 W widoku mobilnym: dodanie przepisu z trzema składnikami (dwa z podpowiedzi, jeden nowy, np. „Kasza jaglana”), 4 porcjami, krokami i zdjęciem prowadzi na stronę przepisu z makro, zdjęciem i krokami; „Kasza jaglana” jest w katalogu bez wartości odżywczych, a przepis ma oznaczenie „niepełne”
-- [ ] 5.8 Po uzupełnieniu wartości „Kasza jaglana” w Studio przepis bez edycji pokazuje pełne sumy
-- [ ] 5.9 Edycja: zmiana ilości, usunięcie wiersza i dodanie nowego zapisuje dokładnie nowy zestaw linii w tej kolejności; podmiana zdjęcia pokazuje nowe, a stary plik znika z bucketu; „Usuń zdjęcie” usuwa zdjęcie
-- [ ] 5.10 Pusta nazwa, brak składników, ilość „0” albo zdjęcie > 5 MB dają polskie komunikaty przy polach, a wpisane dane zostają w formularzu
-- [ ] 5.11 Ilość wpisana z przecinkiem („1,5”) zapisuje się jako 1.5
-- [ ] 5.12 `/dev/kitchen-sink` pokazuje wszystkie stany formularza czytelnie w ciemnym motywie
-- [ ] 5.13 Na produkcji: migracja wdrożona (`supabase db push --linked`), bucket istnieje, aplikacja wdrożona; dodanie przepisu ze zdjęciem z telefonu na wdrożonym adresie działa
+- [x] 5.7 W widoku mobilnym: dodanie przepisu z trzema składnikami (dwa z podpowiedzi, jeden nowy, np. „Kasza jaglana”), 4 porcjami, krokami i zdjęciem prowadzi na stronę przepisu z makro, zdjęciem i krokami; „Kasza jaglana” jest w katalogu bez wartości odżywczych, a przepis ma oznaczenie „niepełne” — a6ca17a
+- [x] 5.8 Po uzupełnieniu wartości „Kasza jaglana” w Studio przepis bez edycji pokazuje pełne sumy — a6ca17a
+- [x] 5.9 Edycja: zmiana ilości, usunięcie wiersza i dodanie nowego zapisuje dokładnie nowy zestaw linii w tej kolejności; podmiana zdjęcia pokazuje nowe, a stary plik znika z bucketu; „Usuń zdjęcie” usuwa zdjęcie — a6ca17a
+- [x] 5.10 Pusta nazwa, brak składników, ilość „0” albo zdjęcie > 5 MB dają polskie komunikaty przy polach, a wpisane dane zostają w formularzu — a6ca17a
+- [x] 5.11 Ilość wpisana z przecinkiem („1,5”) zapisuje się jako 1.5 — a6ca17a
+- [x] 5.12 `/dev/kitchen-sink` pokazuje wszystkie stany formularza czytelnie w ciemnym motywie — a6ca17a
+- [x] 5.13 Na produkcji: migracja wdrożona (`supabase db push --linked`), bucket istnieje, aplikacja wdrożona; dodanie przepisu ze zdjęciem z telefonu na wdrożonym adresie działa — a6ca17a
