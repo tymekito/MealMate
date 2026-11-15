@@ -3,7 +3,7 @@ project: "MealMate"
 version: 1
 status: draft
 created: 2026-11-03
-updated: 2026-11-11
+updated: 2026-11-15
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -44,9 +44,9 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | F-01 | unit-and-nutrition-conversion-engine | (foundation) silnik przeliczeń jednostek i wartości odżywczych   | —              | FR-008, FR-015                         | done     |
 | F-02 | chat-assistant-scaffold              | (foundation) szkielet asystenta czatu + szkic do zatwierdzenia  | —              | FR-021                                 | done |
 | S-01 | daily-targets-preferences            | ustawić dzienny cel kcal i liczbę posiłków dziennie               | —              | FR-006                                 | done |
-| S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | proposed |
-| S-03 | day-meal-plan-with-targets           | dodać posiłki do planu dnia i widzieć sumę vs cel, w tym historię | S-01, S-02     | FR-012, FR-013, FR-014, FR-023         | proposed |
-| S-04 | shopping-list-from-plan              | zaznaczyć dni i dostać listę zakupów, odhaczać pozycje            | S-03, F-01     | FR-015, FR-024, US-01                  | proposed |
+| S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | in-progress |
+| S-03 | day-meal-plan-with-targets           | dodać posiłki do planu dnia i widzieć sumę vs cel, w tym historię | S-01, S-02     | FR-012, FR-013, FR-014, FR-023         | done |
+| S-04 | shopping-list-from-plan              | zaznaczyć dni i dostać listę zakupów, odhaczać pozycje            | S-03, F-01     | FR-015, FR-024, US-01                  | planning |
 | S-05 | chat-add-recipe-command              | poleceniem w czacie dodać przepis do bazy (po zatwierdzeniu)      | F-02, S-02     | FR-016, FR-021                         | proposed |
 | S-06 | chat-recipe-from-link                | w czacie utworzyć przepis z wklejonego linku (po zatwierdzeniu)   | F-02, S-02     | FR-019, FR-021, US-02                  | proposed |
 | S-07 | chat-add-meal-to-plan                | poleceniem w czacie dodać danie do planu dnia                     | F-02, S-03     | FR-017, FR-021                         | proposed |
@@ -128,7 +128,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Zależny od silnika przeliczeń (F-01) do poprawnego wyliczenia kcal/B/T/W; bez niego wartości odżywcze byłyby zgadywane.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-03: Plan dnia z celem
 
@@ -140,7 +140,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Potrzebuje jednocześnie ustawionego celu (S-01) i istniejących przepisów (S-02); dane historyczne (FR-014) narastają naturalnie wraz z użyciem, nie wymagają osobnego zasilenia.
-- **Status:** proposed
+- **Status:** done
 
 ### S-04: Lista zakupów z planu
 
@@ -152,7 +152,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** To jest gwiazda przewodnia — najbardziej ryzykowna matematyka produktu (sumowanie składników w różnych jednostkach, bez duplikatów i braków); wymaga gotowego planu dnia (S-03) i silnika przeliczeń (F-01), więc nie może ruszyć przed nimi.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-05: Czat — dodaję przepis do bazy
 
@@ -250,3 +250,4 @@ Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slic
 - **F-01: (foundation) Ustalony jest wspólny silnik przeliczeń oparty na danych w bazie: przeliczniki sztuk i miar domowych (jajko, łyżka, łyżeczka) na gramy oraz wartości odżywcze na gram składnika są odczytywane z bazy — gotowe do użycia przez wyliczenia kcal/B/T/W i listę zakupów.** — Archived 2026-11-11 → `context/archive/2026-11-11-unit-and-nutrition-conversion-engine/`. Lesson: —.
 - **F-02: (foundation) Istnieje wspólny szkielet: endpoint czatu wywołujący model AI oraz mechanizm „szkic do zatwierdzenia” (draft/approve) używany przez każde polecenie czatu, zanim cokolwiek trafi do bazy lub planu.** — Archived 2026-11-11 → `context/archive/2026-11-11-chat-assistant-scaffold/`. Lesson: —.
 - **S-01: Członek ustawia dzienny cel kcal i liczbę posiłków dziennie.** — Archived 2026-11-11 → `context/archive/2026-11-11-daily-targets-preferences/`. Lesson: —.
+- **S-03: Członek dodaje posiłki z biblioteki do planu wybranego dnia, widzi sumę kcal/B/T/W dnia na tle celu, przegląda plany z minionych dni i usuwa posiłek z planu.** — Archived 2026-11-15 → `context/archive/2026-11-15-day-meal-plan-with-targets/`. Lesson: —.
