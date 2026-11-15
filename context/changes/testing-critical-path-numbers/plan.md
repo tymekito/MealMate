@@ -480,29 +480,29 @@ None. No schema changes. Local runs need `npx supabase db reset` so the seed is 
 
 #### Automated
 
-- [x] 2.1 Unit project passes and does not pick up integration files: `npm test`
-- [x] 2.2 Integration project passes against a freshly reset local Supabase: `npx supabase db reset && npm run test:integration`
-- [x] 2.3 Linting passes: `npm run lint`
-- [x] 2.4 Type checking passes: `npx astro check`
+- [x] 2.1 Unit project passes and does not pick up integration files: `npm test` — 7279a45
+- [x] 2.2 Integration project passes against a freshly reset local Supabase: `npx supabase db reset && npm run test:integration` — 7279a45
+- [x] 2.3 Linting passes: `npm run lint` — 7279a45
+- [x] 2.4 Type checking passes: `npx astro check` — 7279a45
 
 #### Manual
 
-- [x] 2.5 With Supabase stopped, `npm run test:integration` fails fast with the "start Supabase" message
-- [x] 2.6 Non-local `SUPABASE_TEST_URL` fails before any request is sent
+- [x] 2.5 With Supabase stopped, `npm run test:integration` fails fast with the "start Supabase" message — 7279a45
+- [x] 2.6 Non-local `SUPABASE_TEST_URL` fails before any request is sent — 7279a45
 
 ### Phase 3: Shopping list integration (risk #1)
 
 #### Automated
 
-- [ ] 3.1 Integration tests pass: `npx supabase db reset && npm run test:integration`
-- [ ] 3.2 Unit tests still pass: `npm test`
-- [ ] 3.3 Linting passes: `npm run lint`
-- [ ] 3.4 Type checking passes: `npx astro check`
+- [x] 3.1 Integration tests pass: `npx supabase db reset && npm run test:integration`
+- [x] 3.2 Unit tests still pass: `npm test`
+- [x] 3.3 Linting passes: `npm run lint`
+- [x] 3.4 Type checking passes: `npx astro check`
 
 #### Manual
 
-- [ ] 3.5 Breaking `buildShoppingList` merging makes the three-day case fail (reverted)
-- [ ] 3.6 `/shopping` as a test user shows the "Lista niepełna" banner and the "brak przelicznika" badge on awokado
+- [x] 3.5 Breaking `buildShoppingList` merging makes the three-day case fail (reverted)
+- [x] 3.6 `/shopping` as a test user shows the "Lista niepełna" banner and the "brak przelicznika" badge on awokado
 
 ### Phase 4: Recipe macros integration (risk #2)
 
