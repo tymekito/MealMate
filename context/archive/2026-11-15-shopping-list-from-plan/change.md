@@ -1,10 +1,10 @@
 ---
 change_id: shopping-list-from-plan
 title: Shopping list from plan
-status: implemented
+status: archived
 created: 2026-11-15
 updated: 2026-11-15
-archived_at: null
+archived_at: 2026-11-15T18:11:19Z
 ---
 
 ## Notes
