@@ -468,27 +468,27 @@ None. No schema changes. Local runs need `npx supabase db reset` so the seed is 
 
 #### Automated
 
-- [x] 1.1 Unit tests pass, including the new cases: `npm test`
-- [x] 1.2 Linting passes: `npm run lint`
-- [x] 1.3 Type checking passes: `npx astro check`
+- [x] 1.1 Unit tests pass, including the new cases: `npm test` — 0966744
+- [x] 1.2 Linting passes: `npm run lint` — 0966744
+- [x] 1.3 Type checking passes: `npx astro check` — 0966744
 
 #### Manual
 
-- [x] 1.4 Every new expected value has its hand arithmetic in a comment that traces to seed.sql or the migration's generic factors
+- [x] 1.4 Every new expected value has its hand arithmetic in a comment that traces to seed.sql or the migration's generic factors — 0966744
 
 ### Phase 2: Integration harness
 
 #### Automated
 
-- [ ] 2.1 Unit project passes and does not pick up integration files: `npm test`
-- [ ] 2.2 Integration project passes against a freshly reset local Supabase: `npx supabase db reset && npm run test:integration`
-- [ ] 2.3 Linting passes: `npm run lint`
-- [ ] 2.4 Type checking passes: `npx astro check`
+- [x] 2.1 Unit project passes and does not pick up integration files: `npm test`
+- [x] 2.2 Integration project passes against a freshly reset local Supabase: `npx supabase db reset && npm run test:integration`
+- [x] 2.3 Linting passes: `npm run lint`
+- [x] 2.4 Type checking passes: `npx astro check`
 
 #### Manual
 
-- [ ] 2.5 With Supabase stopped, `npm run test:integration` fails fast with the "start Supabase" message
-- [ ] 2.6 Non-local `SUPABASE_TEST_URL` fails before any request is sent
+- [x] 2.5 With Supabase stopped, `npm run test:integration` fails fast with the "start Supabase" message
+- [x] 2.6 Non-local `SUPABASE_TEST_URL` fails before any request is sent
 
 ### Phase 3: Shopping list integration (risk #1)
 
