@@ -89,6 +89,16 @@ export interface RecipeDetail {
   updatedAt: string;
 }
 
+/**
+ * One validation problem in a `400 { error: "validation", issues }` response of the recipe API:
+ * `path` is the dotted field path (`name`, `ingredients.0.quantity`, `photo`, `payload`), `message`
+ * is in Polish.
+ */
+export interface RecipeValidationIssue {
+  path: string;
+  message: string;
+}
+
 // --- Chat assistant ---
 
 export type AssistantDraftStatus = Database["public"]["Enums"]["assistant_draft_status"];

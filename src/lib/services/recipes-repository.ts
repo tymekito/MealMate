@@ -145,6 +145,22 @@ export async function getRecipe(supabase: SupabaseClient<Database>, id: string):
   };
 }
 
+/** The photo path of the member's recipe, `{ photoPath }`; `null` when not found or not theirs. */
+export async function getRecipePhotoPath(
+  supabase: SupabaseClient<Database>,
+  id: string,
+): Promise<{ photoPath: string | null } | null> {
+  if (!UUID_PATTERN.test(id)) {
+    return null;
+  }
+
+  const { data, error } = await supabase.from("recipes").select("photo_path").eq("id", id).maybeSingle();
+  if (error) {
+    throw new Error(`Failed to load recipe photo: ${error.message}`);
+  }
+  return data === null ? null : { photoPath: data.photo_path };
+}
+
 /**
  * Creates (`recipeId = null`) or updates the member's recipe with all its lines in one transaction,
  * adding new ingredients by name. Returns the recipe id.

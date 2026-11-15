@@ -615,25 +615,25 @@ Wyspa React do tworzenia i edycji przepisu (dynamiczne wiersze składników z po
 
 #### Automated
 
-- [x] 2.1 Testy przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.1 Testy przechodzą: `npm test` — aa6c1dd
+- [x] 2.2 Lint przechodzi: `npm run lint` — aa6c1dd
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — aa6c1dd
 
 ### Phase 3: API przepisów
 
 #### Automated
 
-- [ ] 3.1 Testy przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.4 Build przechodzi: `npm run build`
+- [x] 3.1 Testy przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.4 Build przechodzi: `npm run build`
 
 #### Manual
 
-- [ ] 3.5 Z zalogowanej sesji (`fetch` z konsoli przeglądarki na `npm run dev`): `POST /api/recipes` z poprawnym `payload` zwraca 201 i przepis jest w bazie; pusta nazwa albo zero składników zwraca 400 z polskimi komunikatami; bez sesji zwraca 401
-- [ ] 3.6 `POST` ze zdjęciem 1 MB zapisuje plik pod `recipe-photos/<uid>/<recipe_id>/…` i ustawia `photo_path`; plik PDF albo zdjęcie > 5 MB zwraca 400, a przepis nie powstaje
-- [ ] 3.7 `PUT` z nowym zdjęciem podmienia `photo_path` i usuwa stary plik z bucketu; `PUT` z `removePhoto=1` czyści ścieżkę i usuwa plik; `PUT` i `DELETE` dla id przepisu innego członka zwracają 404
-- [ ] 3.8 `DELETE` usuwa przepis, jego linie i plik zdjęcia
+- [x] 3.5 Z zalogowanej sesji (`fetch` z konsoli przeglądarki na `npm run dev`): `POST /api/recipes` z poprawnym `payload` zwraca 201 i przepis jest w bazie; pusta nazwa albo zero składników zwraca 400 z polskimi komunikatami; bez sesji zwraca 401
+- [x] 3.6 `POST` ze zdjęciem 1 MB zapisuje plik pod `recipe-photos/<uid>/<recipe_id>/…` i ustawia `photo_path`; plik PDF albo zdjęcie > 5 MB zwraca 400, a przepis nie powstaje
+- [x] 3.7 `PUT` z nowym zdjęciem podmienia `photo_path` i usuwa stary plik z bucketu; `PUT` z `removePhoto=1` czyści ścieżkę i usuwa plik; `PUT` i `DELETE` dla id przepisu innego członka zwracają 404
+- [x] 3.8 `DELETE` usuwa przepis, jego linie i plik zdjęcia
 
 ### Phase 4: Biblioteka i widok przepisu
 
