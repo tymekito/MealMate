@@ -522,9 +522,9 @@ None. No schema changes. Local runs need `npx supabase db reset` so the seed is 
 
 #### Automated
 
-- [ ] 5.1 Formatting passes for docs: `npx prettier --check context/foundation/test-plan.md CLAUDE.md`
-- [x] 5.2 No `TBD — see §3 Phase 1` remains in test-plan §6
+- [x] 5.1 Formatting passes for docs: `npx prettier --check context/foundation/test-plan.md CLAUDE.md` — e6a738d
+- [x] 5.2 No `TBD — see §3 Phase 1` remains in test-plan §6 — e6a738d
 
 #### Manual
 
-- [x] 5.3 §6.1/§6.2 let someone add a new integration test without reading this plan
+- [x] 5.3 §6.1/§6.2 let someone add a new integration test without reading this plan — e6a738d
