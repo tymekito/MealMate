@@ -4,8 +4,10 @@ if (!import.meta.env.DEV) {
 }
 
 import DashboardView from "@/components/dashboard/DashboardView.astro";
+import RecipeList from "@/components/recipes/RecipeList.astro";
+import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
 import Layout from "@/layouts/Layout.astro";
-import type { DashboardTarget } from "@/types";
+import type { DashboardTarget, RecipeLibrary, RecipeNutritionSummary } from "@/types";
 
 /*
  * Visual gate for the dashboard: the same presentational view the page uses, rendered in every
@@ -24,6 +26,86 @@ const states: { id: string; label: string; target: DashboardTarget }[] = [
   { id: "error", label: "error — błąd zapytania", target: { kind: "error" } },
 ];
 
+// Recipe fixtures: made-up values, no database. The photo is the app's favicon.
+const completeSummary: RecipeNutritionSummary = {
+  totals: { kcal: 507, protein: 24.4, fat: 11.6, carbs: 76.8 },
+  perServing: { kcal: 253.5, protein: 12.2, fat: 5.8, carbs: 38.4 },
+  complete: true,
+  missing: [],
+};
+const partialSummary: RecipeNutritionSummary = {
+  totals: { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 },
+  perServing: { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 },
+  complete: false,
+  missing: [
+    {
+      line: { ingredientId: "00000000-0000-4000-8000-000000000002", quantity: 1, unit: "piece" },
+      ingredientName: "awokado",
+      reason: "missing_conversion",
+    },
+    {
+      line: { ingredientId: "00000000-0000-4000-8000-000000000003", quantity: 1, unit: "tsp" },
+      ingredientName: "przyprawa domowa",
+      reason: "missing_nutrition",
+    },
+  ],
+};
+
+const recipeStates: { id: string; label: string; library: RecipeLibrary }[] = [
+  {
+    id: "recipes-list",
+    label: "lista — element kompletny, bez zdjęcia, niepełne dane",
+    library: {
+      kind: "ready",
+      query: "",
+      entries: [
+        {
+          recipe: {
+            id: "00000000-0000-4000-8000-000000000011",
+            name: "Naleśniki",
+            servings: 2,
+            photoPath: "fixture/nalesniki.png",
+            summary: completeSummary,
+          },
+          photoUrl: "/favicon.png",
+        },
+        {
+          recipe: {
+            id: "00000000-0000-4000-8000-000000000012",
+            name: "Omlet z bardzo długą nazwą, która nie mieści się w jednej linii na telefonie",
+            servings: 2,
+            photoPath: null,
+            summary: completeSummary,
+          },
+          photoUrl: null,
+        },
+        {
+          recipe: {
+            id: "00000000-0000-4000-8000-000000000013",
+            name: "Pasta z awokado",
+            servings: 1,
+            photoPath: null,
+            summary: partialSummary,
+          },
+          photoUrl: null,
+        },
+      ],
+    },
+  },
+  { id: "recipes-empty", label: "lista pusta — brak przepisów", library: { kind: "ready", query: "", entries: [] } },
+  {
+    id: "recipes-no-results",
+    label: "brak wyników — fraza „sernik”",
+    library: { kind: "ready", query: "sernik", entries: [] },
+  },
+  { id: "recipes-error", label: "błąd ładowania", library: { kind: "error", query: "" } },
+];
+
+const macrosStates: { id: string; label: string; summary: RecipeNutritionSummary }[] = [
+  { id: "macros-complete", label: "RecipeMacros — kompletne", summary: completeSummary },
+  { id: "macros-partial", label: "RecipeMacros — niepełne", summary: partialSummary },
+];
+
 const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
   {
     state: "default",
@@ -33,12 +115,12 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
   {
     state: "hover",
     status: "pokazane",
-    note: "Najedź na „Zmień”, „Ustaw cel”, „Spróbuj ponownie”, „Asystent”, „Wyloguj się” — zmiana z wariantów outline / default / ghost.",
+    note: "Najedź na „Zmień”, „Ustaw cel”, „Spróbuj ponownie”, „Asystent”, „Przepisy”, „Wyloguj się” — zmiana z wariantów outline / default / ghost.",
   },
   {
     state: "focus-visible",
     status: "pokazane",
-    note: "Tab przez dowolną sekcję: akcja w karcie → Asystent → Wyloguj się; pierścień --ring na karcie i na tle.",
+    note: "Tab przez dowolną sekcję: akcja w karcie → Asystent → Przepisy → Wyloguj się; pierścień --ring na karcie i na tle.",
   },
   {
     state: "disabled",
@@ -117,6 +199,37 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
           </table>
         </div>
       </section>
+
+      <header class="flex flex-col gap-2">
+        <h2 class="text-2xl font-semibold">Przepisy</h2>
+        <p class="text-muted-foreground text-sm">
+          Biblioteka przepisów i wartości odżywcze we wszystkich stanach, na danych fikcyjnych.
+        </p>
+      </header>
+
+      {recipeStates.map(({ id, label, library }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <RecipeList library={library} />
+          </div>
+        </section>
+      ))}
+
+      {macrosStates.map(({ id, label, summary }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <div class="w-full max-w-2xl">
+              <RecipeMacros summary={summary} />
+            </div>
+          </div>
+        </section>
+      ))}
     </div>
   </main>
 </Layout>

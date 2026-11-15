@@ -1,0 +1,106 @@
+---
+import { CircleAlert } from "lucide-react";
+import RecipeListItem from "@/components/recipes/RecipeListItem.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import type { RecipeLibrary } from "@/types";
+
+/*
+ * Presentational recipe library: header, search and the list in every state (recipes, empty
+ * library, no results, load error). No data access, so the page and the kitchen sink render the
+ * same markup. The search is a plain GET form and works without JS; every action uses `h-11`.
+ */
+interface Props {
+  library: RecipeLibrary;
+}
+
+const { library } = Astro.props;
+const { query } = library;
+const emptyLibrary = library.kind === "ready" && library.entries.length === 0 && query === "";
+const noResults = library.kind === "ready" && library.entries.length === 0 && query !== "";
+const retryHref = query === "" ? "/recipes" : `/recipes?q=${encodeURIComponent(query)}`;
+---
+
+<div class="flex w-full max-w-2xl flex-col gap-6">
+  <a href="/dashboard" class:list={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start")}>
+    ← Dashboard
+  </a>
+
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-foreground text-3xl font-semibold">Przepisy</h1>
+    {!emptyLibrary && (
+      <a href="/recipes/new" class:list={cn(buttonVariants(), "h-11")}>
+        Dodaj przepis
+      </a>
+    )}
+  </header>
+
+  {!emptyLibrary && (
+    <form method="get" action="/recipes" role="search" class="flex gap-2">
+      <Label htmlFor="recipe-search" className="sr-only">
+        Szukaj przepisu po nazwie
+      </Label>
+      <Input
+        id="recipe-search"
+        type="search"
+        name="q"
+        defaultValue={query}
+        placeholder="Szukaj po nazwie"
+        className="h-11"
+      />
+      <button type="submit" class:list={cn(buttonVariants({ variant: "secondary" }), "h-11")}>
+        Szukaj
+      </button>
+    </form>
+  )}
+
+  {library.kind === "error" && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p role="alert" class="text-destructive flex items-start gap-2">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Nie udało się wczytać przepisów.
+        </p>
+        <a href={retryHref} class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Spróbuj ponownie
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {emptyLibrary && (
+    <Card className="backdrop-blur-xl">
+      <CardHeader>
+        <CardTitle>Nie masz jeszcze przepisów</CardTitle>
+        <CardDescription>Dodaj pierwszy przepis — policzymy jego kalorie i makroskładniki.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <a href="/recipes/new" class:list={cn(buttonVariants(), "h-11")}>
+          Dodaj przepis
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {noResults && (
+    <Card className="backdrop-blur-xl">
+      <CardContent className="flex flex-col items-start gap-3">
+        <p class="text-muted-foreground">Brak przepisów pasujących do «{query}»</p>
+        <a href="/recipes" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+          Wyczyść
+        </a>
+      </CardContent>
+    </Card>
+  )}
+
+  {library.kind === "ready" && library.entries.length > 0 && (
+    <ul class="flex flex-col gap-3" aria-label="Twoje przepisy">
+      {library.entries.map((entry) => (
+        <RecipeListItem entry={entry} />
+      ))}
+    </ul>
+  )}
+</div>

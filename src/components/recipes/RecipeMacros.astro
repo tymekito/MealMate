@@ -1,0 +1,77 @@
+---
+import { TriangleAlert } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatMacros, missingReasonLabel } from "@/lib/services/recipes";
+import type { RecipeNutritionSummary } from "@/types";
+
+/*
+ * Macros of a recipe — the whole recipe and one serving — plus, when some lines could not be
+ * counted, which ones and why (FR-008). Presentational: driven by the summary only.
+ */
+interface Props {
+  summary: RecipeNutritionSummary;
+}
+
+const { summary } = Astro.props;
+const totals = formatMacros(summary.totals);
+const perServing = formatMacros(summary.perServing);
+
+const rows = [
+  { label: "Kalorie", total: `${totals.kcal} kcal`, serving: `${perServing.kcal} kcal` },
+  { label: "Białko", total: `${totals.protein} g`, serving: `${perServing.protein} g` },
+  { label: "Tłuszcze", total: `${totals.fat} g`, serving: `${perServing.fat} g` },
+  { label: "Węglowodany", total: `${totals.carbs} g`, serving: `${perServing.carbs} g` },
+];
+---
+
+<Card className="backdrop-blur-xl">
+  <CardHeader>
+    <CardTitle>
+      <h2>Wartości odżywcze</h2>
+    </CardTitle>
+  </CardHeader>
+  <CardContent className="flex flex-col gap-4">
+    <table class="w-full text-left text-sm">
+      <thead>
+        <tr class="border-b">
+          <th scope="col" class="text-muted-foreground py-2 pr-2 font-medium">
+            <span class="sr-only">Składnik odżywczy</span>
+          </th>
+          <th scope="col" class="text-muted-foreground px-2 py-2 text-right font-medium">
+            Cały przepis
+          </th>
+          <th scope="col" class="text-muted-foreground py-2 pl-2 text-right font-medium">
+            1 porcja
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr class="border-b last:border-b-0">
+            <th scope="row" class="py-2 pr-2 font-medium">
+              {row.label}
+            </th>
+            <td class="px-2 py-2 text-right tabular-nums">{row.total}</td>
+            <td class="py-2 pl-2 text-right font-semibold tabular-nums">{row.serving}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    {!summary.complete && (
+      <div class="bg-muted/50 flex flex-col gap-2 rounded-lg border p-3 text-sm">
+        <p class="flex items-start gap-2 font-medium">
+          <TriangleAlert className="text-destructive mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Niepełne — nie policzono:
+        </p>
+        <ul class="text-muted-foreground flex list-disc flex-col gap-1 pl-10">
+          {summary.missing.map((line) => (
+            <li>
+              {line.ingredientName ?? "nieznany składnik"} — {missingReasonLabel(line.reason)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </CardContent>
+</Card>

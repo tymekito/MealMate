@@ -1,0 +1,43 @@
+---
+import RecipeList from "@/components/recipes/RecipeList.astro";
+import Layout from "@/layouts/Layout.astro";
+import { listRecipes, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
+import { createClient } from "@/lib/supabase";
+import type { RecipeLibrary } from "@/types";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const rawQuery = Astro.url.searchParams.get("q");
+const query = rawQuery?.trim() ?? "";
+
+let library: RecipeLibrary;
+if (supabase === null) {
+  // Unreachable behind the middleware (it needs Supabase to resolve the user); kept for the types.
+  library = { kind: "error", query };
+} else {
+  try {
+    const recipes = await listRecipes(supabase, { query: rawQuery });
+    const photoUrls = await signRecipePhotoUrls(
+      supabase,
+      recipes.flatMap((recipe) => (recipe.photoPath === null ? [] : [recipe.photoPath])),
+    );
+    library = {
+      kind: "ready",
+      query,
+      entries: recipes.map((recipe) => ({
+        recipe,
+        photoUrl: recipe.photoPath === null ? null : (photoUrls.get(recipe.photoPath) ?? null),
+      })),
+    };
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log of a failed recipes query; the view shows the error state
+    console.error(error);
+    library = { kind: "error", query };
+  }
+}
+---
+
+<Layout title="Przepisy · MealMate" lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    <RecipeList library={library} />
+  </main>
+</Layout>

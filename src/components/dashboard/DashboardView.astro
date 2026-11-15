@@ -72,6 +72,9 @@ const { email, target } = Astro.props;
     <a href="/chat" class:list={cn(buttonVariants({ size: "lg" }), "h-11 w-full")}>
       Asystent
     </a>
+    <a href="/recipes" class:list={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 w-full")}>
+      Przepisy
+    </a>
     <form method="POST" action="/api/auth/signout">
       <button type="submit" class:list={cn(buttonVariants({ variant: "ghost" }), "h-11 w-full")}>
         Wyloguj się

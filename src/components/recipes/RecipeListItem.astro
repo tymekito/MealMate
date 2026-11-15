@@ -1,0 +1,40 @@
+---
+import { CookingPot } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { formatMacros } from "@/lib/services/recipes";
+import type { RecipeListEntry } from "@/types";
+
+/*
+ * One row of the recipe library: thumbnail (or a token placeholder), name, kcal per serving and an
+ * "incomplete data" badge. The whole row links to the recipe page.
+ */
+interface Props {
+  entry: RecipeListEntry;
+}
+
+const { recipe, photoUrl } = Astro.props.entry;
+const kcal = formatMacros(recipe.summary.perServing).kcal;
+---
+
+<li>
+  <a
+    href={`/recipes/${recipe.id}`}
+    class="bg-card text-card-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-4 rounded-xl border p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+  >
+    {photoUrl ? (
+      <img src={photoUrl} alt="" loading="lazy" class="size-16 shrink-0 rounded-lg object-cover" />
+    ) : (
+      <div
+        class="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-lg"
+        aria-hidden="true"
+      >
+        <CookingPot className="size-6" />
+      </div>
+    )}
+    <div class="flex min-w-0 flex-col gap-1">
+      <span class="truncate font-medium">{recipe.name}</span>
+      <span class="text-muted-foreground text-sm">{kcal} kcal / porcja</span>
+      {!recipe.summary.complete && <Badge variant="outline">niepełne dane</Badge>}
+    </div>
+  </a>
+</li>

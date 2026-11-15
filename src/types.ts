@@ -89,6 +89,16 @@ export interface RecipeDetail {
   updatedAt: string;
 }
 
+/** A recipe on the library list with its signed photo URL (`null` when it has no photo). */
+export interface RecipeListEntry {
+  recipe: RecipeListItem;
+  photoUrl: string | null;
+}
+
+/** The library page's view: the recipes matching `query` (`""` means no search), or a failed load. */
+export type RecipeLibrary =
+  { kind: "ready"; query: string; entries: RecipeListEntry[] } | { kind: "error"; query: string };
+
 /**
  * One validation problem in a `400 { error: "validation", issues }` response of the recipe API:
  * `path` is the dotted field path (`name`, `ingredients.0.quantity`, `photo`, `payload`), `message`

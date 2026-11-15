@@ -1,0 +1,145 @@
+---
+import { CircleAlert } from "lucide-react";
+import DeleteRecipeButton from "@/components/recipes/DeleteRecipeButton";
+import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Layout from "@/layouts/Layout.astro";
+import { stepsToList, unitLabel } from "@/lib/services/recipes";
+import { getRecipe, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
+import { createClient } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+import type { RecipeDetail } from "@/types";
+
+const supabase = createClient(Astro.request.headers, Astro.cookies);
+const id = Astro.params.id ?? "";
+
+// A missing recipe and another member's recipe are the same 404; a failed query shows an error state.
+let recipe: RecipeDetail | null = null;
+let photoUrl: string | null = null;
+let loadFailed = supabase === null;
+if (supabase !== null) {
+  try {
+    recipe = await getRecipe(supabase, id);
+    if (recipe?.photoPath) {
+      const urls = await signRecipePhotoUrls(supabase, [recipe.photoPath]);
+      photoUrl = urls.get(recipe.photoPath) ?? null;
+    }
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log of a failed recipe query; the page shows a message
+    console.error(error);
+    loadFailed = true;
+  }
+}
+
+if (!loadFailed && recipe === null) {
+  Astro.response.status = 404;
+}
+
+const quantityFormat = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2, useGrouping: false });
+const steps = recipe ? stepsToList(recipe.steps) : [];
+const backLinkClass = cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11 self-start");
+---
+
+<Layout title={recipe ? `${recipe.name} · MealMate` : "Przepis · MealMate"} lang="pl">
+  <main class="bg-cosmic flex min-h-dvh justify-center px-4 py-8">
+    <div class="flex w-full max-w-2xl flex-col gap-6">
+      <a href="/recipes" class:list={backLinkClass}>
+        ← Przepisy
+      </a>
+
+      {loadFailed && (
+        <Card className="backdrop-blur-xl">
+          <CardContent className="flex flex-col items-start gap-3">
+            <p role="alert" class="text-destructive flex items-start gap-2">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              Nie udało się wczytać przepisu.
+            </p>
+            <a
+              href={`/recipes/${encodeURIComponent(id)}`}
+              class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}
+            >
+              Spróbuj ponownie
+            </a>
+          </CardContent>
+        </Card>
+      )}
+
+      {!loadFailed && recipe === null && (
+        <Card className="backdrop-blur-xl">
+          <CardHeader>
+            <CardTitle>
+              <h1 class="text-xl">Nie znaleziono przepisu</h1>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-3">
+            <p class="text-muted-foreground">Ten przepis nie istnieje albo nie należy do Ciebie.</p>
+            <a href="/recipes" class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+              Wróć do listy przepisów
+            </a>
+          </CardContent>
+        </Card>
+      )}
+
+      {recipe && (
+        <article class="flex flex-col gap-6">
+          {photoUrl && <img src={photoUrl} alt={recipe.name} class="aspect-video w-full rounded-xl object-cover" />}
+
+          <header class="flex flex-col gap-3">
+            <h1 class="text-foreground text-3xl font-semibold break-words">{recipe.name}</h1>
+            <p class="text-muted-foreground">
+              Liczba porcji: <span class="text-foreground font-medium">{recipe.servings}</span>
+            </p>
+            <div class="flex flex-wrap items-start gap-3">
+              <a href={`/recipes/${recipe.id}/edit`} class:list={cn(buttonVariants({ variant: "outline" }), "h-11")}>
+                Edytuj
+              </a>
+              <DeleteRecipeButton recipeId={recipe.id} recipeName={recipe.name} client:load />
+            </div>
+          </header>
+
+          <RecipeMacros summary={recipe.summary} />
+
+          <Card className="backdrop-blur-xl">
+            <CardHeader>
+              <CardTitle>
+                <h2>Składniki</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul class="flex flex-col gap-2">
+                {recipe.ingredients.map((line) => (
+                  <li>
+                    <span class="font-medium tabular-nums">
+                      {quantityFormat.format(line.quantity)} {unitLabel(line.unit)}
+                    </span>{" "}
+                    {line.ingredientName}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card className="backdrop-blur-xl">
+            <CardHeader>
+              <CardTitle>
+                <h2>Przygotowanie</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {steps.length > 0 ? (
+                <ol class="flex list-decimal flex-col gap-2 pl-5">
+                  {steps.map((step) => (
+                    <li class="break-words">{step}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p class="text-muted-foreground">Brak kroków przygotowania.</p>
+              )}
+            </CardContent>
+          </Card>
+        </article>
+      )}
+    </div>
+  </main>
+</Layout>

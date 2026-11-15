@@ -623,37 +623,37 @@ Wyspa React do tworzenia i edycji przepisu (dynamiczne wiersze składników z po
 
 #### Automated
 
-- [x] 3.1 Testy przechodzą: `npm test`
-- [x] 3.2 Lint przechodzi: `npm run lint`
-- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.1 Testy przechodzą: `npm test` — ef3e649
+- [x] 3.2 Lint przechodzi: `npm run lint` — ef3e649
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check` — ef3e649
+- [x] 3.4 Build przechodzi: `npm run build` — ef3e649
 
 #### Manual
 
-- [x] 3.5 Z zalogowanej sesji (`fetch` z konsoli przeglądarki na `npm run dev`): `POST /api/recipes` z poprawnym `payload` zwraca 201 i przepis jest w bazie; pusta nazwa albo zero składników zwraca 400 z polskimi komunikatami; bez sesji zwraca 401
-- [x] 3.6 `POST` ze zdjęciem 1 MB zapisuje plik pod `recipe-photos/<uid>/<recipe_id>/…` i ustawia `photo_path`; plik PDF albo zdjęcie > 5 MB zwraca 400, a przepis nie powstaje
-- [x] 3.7 `PUT` z nowym zdjęciem podmienia `photo_path` i usuwa stary plik z bucketu; `PUT` z `removePhoto=1` czyści ścieżkę i usuwa plik; `PUT` i `DELETE` dla id przepisu innego członka zwracają 404
-- [x] 3.8 `DELETE` usuwa przepis, jego linie i plik zdjęcia
+- [x] 3.5 Z zalogowanej sesji (`fetch` z konsoli przeglądarki na `npm run dev`): `POST /api/recipes` z poprawnym `payload` zwraca 201 i przepis jest w bazie; pusta nazwa albo zero składników zwraca 400 z polskimi komunikatami; bez sesji zwraca 401 — ef3e649
+- [x] 3.6 `POST` ze zdjęciem 1 MB zapisuje plik pod `recipe-photos/<uid>/<recipe_id>/…` i ustawia `photo_path`; plik PDF albo zdjęcie > 5 MB zwraca 400, a przepis nie powstaje — ef3e649
+- [x] 3.7 `PUT` z nowym zdjęciem podmienia `photo_path` i usuwa stary plik z bucketu; `PUT` z `removePhoto=1` czyści ścieżkę i usuwa plik; `PUT` i `DELETE` dla id przepisu innego członka zwracają 404 — ef3e649
+- [x] 3.8 `DELETE` usuwa przepis, jego linie i plik zdjęcia — ef3e649
 
 ### Phase 4: Biblioteka i widok przepisu
 
 #### Automated
 
-- [ ] 4.1 Testy przechodzą: `npm test`
-- [ ] 4.2 Lint przechodzi: `npm run lint`
-- [ ] 4.3 Kontrola tokenów obejmuje widoki przepisów i przechodzi: `npm run lint:ui`
-- [ ] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 4.5 Build przechodzi: `npm run build`
-- [ ] 4.6 Smoke test (w tym przekierowanie z `/recipes`) przechodzi na lokalnym preview: `npm run smoke`
+- [x] 4.1 Testy przechodzą: `npm test`
+- [x] 4.2 Lint przechodzi: `npm run lint`
+- [x] 4.3 Kontrola tokenów obejmuje widoki przepisów i przechodzi: `npm run lint:ui`
+- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 4.5 Build przechodzi: `npm run build`
+- [x] 4.6 Smoke test (w tym przekierowanie z `/recipes`) przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 4.7 W widoku mobilnym: dashboard ma przycisk „Przepisy”; `/recipes` bez logowania przekierowuje do logowania; bez przepisów widać stan pusty z przyciskiem „Dodaj przepis”
-- [ ] 4.8 Przepis wstawiony przez API z fazy 3 (2 szt. jajko + 100 g mąka pszenna, 2 porcje) pokazuje kcal/B/T/W całości i porcji zgodne z ręcznym wyliczeniem z wartości w `supabase/seed.sql`, bez etykiety „niepełne”
-- [ ] 4.9 Przepis z „1 szt. awokado” i „1 łyżeczka przyprawa domowa” pokazuje częściowe sumy, etykietę „Niepełne” i oba składniki z polskim powodem; na liście ma oznaczenie „niepełne dane”
-- [ ] 4.10 Wyszukiwanie „JAJ” znajduje przepis z „jajko” w nazwie; „%” nie zwraca wszystkich przepisów; drugi członek nie widzi przepisów pierwszego ani na liście, ani pod bezpośrednim adresem (404)
-- [ ] 4.11 Usunięcie z potwierdzeniem wraca do listy, a przepis i plik zdjęcia znikają; anulowanie potwierdzenia niczego nie zmienia
-- [ ] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Przepisy” czytelnie w ciemnym motywie
+- [x] 4.7 W widoku mobilnym: dashboard ma przycisk „Przepisy”; `/recipes` bez logowania przekierowuje do logowania; bez przepisów widać stan pusty z przyciskiem „Dodaj przepis”
+- [x] 4.8 Przepis wstawiony przez API z fazy 3 (2 szt. jajko + 100 g mąka pszenna, 2 porcje) pokazuje kcal/B/T/W całości i porcji zgodne z ręcznym wyliczeniem z wartości w `supabase/seed.sql`, bez etykiety „niepełne”
+- [x] 4.9 Przepis z „1 szt. awokado” i „1 łyżeczka przyprawa domowa” pokazuje częściowe sumy, etykietę „Niepełne” i oba składniki z polskim powodem; na liście ma oznaczenie „niepełne dane”
+- [x] 4.10 Wyszukiwanie „JAJ” znajduje przepis z „jajko” w nazwie; „%” nie zwraca wszystkich przepisów; drugi członek nie widzi przepisów pierwszego ani na liście, ani pod bezpośrednim adresem (404)
+- [x] 4.11 Usunięcie z potwierdzeniem wraca do listy, a przepis i plik zdjęcia znikają; anulowanie potwierdzenia niczego nie zmienia
+- [x] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Przepisy” czytelnie w ciemnym motywie
 
 ### Phase 5: Formularz dodawania i edycji
 
