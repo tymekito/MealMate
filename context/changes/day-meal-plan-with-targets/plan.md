@@ -571,26 +571,26 @@ API dodawania i strona wyboru przepisu z wyszukiwarką i porcjami, karta „Dzi�
 - [x] 3.9 Z celem 2000 kcal dzień pokazuje pasek i „Zostało …”; po dodaniu SQL-em posiłków ponad cel — „Przekroczono o …”; dzień sprzed pierwszego ustawienia celu pokazuje same sumy i link „Ustaw cel” — bc73644
 - [x] 3.10 Posiłek z przepisu z „1 szt. awokado” daje etykietę „niepełne” z powodem; po usunięciu przepisu z biblioteki posiłek zostaje z nazwą i etykietą „przepis usunięty”, a dzień jest „niepełny” — bc73644
 - [x] 3.11 „Usuń” przy posiłku z minionego dnia usuwa go i wraca na ten dzień z komunikatem; drugi członek nie widzi posiłków pierwszego; ponowne wysłanie formularza usuwania daje komunikat „Ten posiłek został już usunięty” — bc73644
-- [ ] 3.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Plan dnia” czytelnie w ciemnym motywie
+- [x] 3.12 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Plan dnia” czytelnie w ciemnym motywie — bc73644
 
 ### Phase 4: Dodawanie posiłku i dashboard
 
 #### Automated
 
-- [x] 4.1 Testy przechodzą: `npm test`
-- [x] 4.2 Lint przechodzi: `npm run lint`
-- [x] 4.3 Kontrola tokenów przechodzi: `npm run lint:ui`
-- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 4.5 Build przechodzi: `npm run build`
-- [x] 4.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 4.1 Testy przechodzą: `npm test` — 0cc2af2
+- [x] 4.2 Lint przechodzi: `npm run lint` — 0cc2af2
+- [x] 4.3 Kontrola tokenów przechodzi: `npm run lint:ui` — 0cc2af2
+- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check` — 0cc2af2
+- [x] 4.5 Build przechodzi: `npm run build` — 0cc2af2
+- [x] 4.6 Smoke test przechodzi na lokalnym preview: `npm run smoke` — 0cc2af2
 
 #### Manual
 
-- [x] 4.7 W widoku mobilnym: „Dodaj posiłek” → wyszukanie „JAJ” → ustawienie „1,5” porcji → „Dodaj” wraca na dzień z komunikatem, a posiłek ma „1,5 porcji” i kcal = 1,5 × wartość na porcję
-- [x] 4.8 Dodanie trzech posiłków do jutra i dwóch do pojutrza: każdy dzień pokazuje tylko swoje posiłki w kolejności dodania i własną sumę względem celu
-- [x] 4.9 Porcje „0”, „0,25” i „21” (wysłane z ominięciem walidacji przeglądarki, np. przez zmianę `min` w devtools) dają komunikat o porcjach na stronie dodawania; `recipeId` przepisu drugiego członka daje „Nie znaleziono przepisu”
-- [x] 4.10 Pusta biblioteka pokazuje link „Dodaj przepis”; fraza bez wyników pokazuje „Wyczyść”
-- [x] 4.11 Dashboard pokazuje kartę „Dziś” zgodną z planem na dziś i przycisk „Plan dnia”; z pustym planem — „Brak posiłków w planie na dziś”
-- [x] 4.12 Edycja przepisu (zmiana ilości składnika) zmienia sumę w każdym dniu, w którym jest zaplanowany, także minionym
-- [ ] 4.13 `/dev/kitchen-sink` pokazuje wszystkie nowe stany czytelnie w ciemnym motywie
-- [ ] 4.14 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona; dodanie posiłku do dziś i usunięcie go działa na wdrożonym adresie z telefonu
+- [x] 4.7 W widoku mobilnym: „Dodaj posiłek” → wyszukanie „JAJ” → ustawienie „1,5” porcji → „Dodaj” wraca na dzień z komunikatem, a posiłek ma „1,5 porcji” i kcal = 1,5 × wartość na porcję — 0cc2af2
+- [x] 4.8 Dodanie trzech posiłków do jutra i dwóch do pojutrza: każdy dzień pokazuje tylko swoje posiłki w kolejności dodania i własną sumę względem celu — 0cc2af2
+- [x] 4.9 Porcje „0”, „0,25” i „21” (wysłane z ominięciem walidacji przeglądarki, np. przez zmianę `min` w devtools) dają komunikat o porcjach na stronie dodawania; `recipeId` przepisu drugiego członka daje „Nie znaleziono przepisu” — 0cc2af2
+- [x] 4.10 Pusta biblioteka pokazuje link „Dodaj przepis”; fraza bez wyników pokazuje „Wyczyść” — 0cc2af2
+- [x] 4.11 Dashboard pokazuje kartę „Dziś” zgodną z planem na dziś i przycisk „Plan dnia”; z pustym planem — „Brak posiłków w planie na dziś” — 0cc2af2
+- [x] 4.12 Edycja przepisu (zmiana ilości składnika) zmienia sumę w każdym dniu, w którym jest zaplanowany, także minionym — 0cc2af2
+- [x] 4.13 `/dev/kitchen-sink` pokazuje wszystkie nowe stany czytelnie w ciemnym motywie — 0cc2af2
+- [x] 4.14 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona; dodanie posiłku do dziś i usunięcie go działa na wdrożonym adresie z telefonu — 0cc2af2
