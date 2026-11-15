@@ -508,23 +508,23 @@ None. No schema changes. Local runs need `npx supabase db reset` so the seed is 
 
 #### Automated
 
-- [x] 4.1 Integration tests pass: `npx supabase db reset && npm run test:integration`
-- [x] 4.2 Unit tests still pass: `npm test`
-- [x] 4.3 Linting passes: `npm run lint`
-- [x] 4.4 Type checking passes: `npx astro check`
+- [x] 4.1 Integration tests pass: `npx supabase db reset && npm run test:integration` — df9b741
+- [x] 4.2 Unit tests still pass: `npm test` — df9b741
+- [x] 4.3 Linting passes: `npm run lint` — df9b741
+- [x] 4.4 Type checking passes: `npx astro check` — df9b741
 
 #### Manual
 
-- [x] 4.5 Dropping a `missing` push in `computeNutrition` makes the incomplete cases fail (reverted)
-- [x] 4.6 Recipe detail for the new-ingredient case shows "Niepełne — nie policzono:" with the typed name
+- [x] 4.5 Dropping a `missing` push in `computeNutrition` makes the incomplete cases fail (reverted) — df9b741
+- [x] 4.6 Recipe detail for the new-ingredient case shows "Niepełne — nie policzono:" with the typed name — df9b741
 
 ### Phase 5: Cookbook and docs
 
 #### Automated
 
 - [ ] 5.1 Formatting passes for docs: `npx prettier --check context/foundation/test-plan.md CLAUDE.md`
-- [ ] 5.2 No `TBD — see §3 Phase 1` remains in test-plan §6
+- [x] 5.2 No `TBD — see §3 Phase 1` remains in test-plan §6
 
 #### Manual
 
-- [ ] 5.3 §6.1/§6.2 let someone add a new integration test without reading this plan
+- [x] 5.3 §6.1/§6.2 let someone add a new integration test without reading this plan
