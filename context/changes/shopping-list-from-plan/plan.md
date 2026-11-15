@@ -554,40 +554,40 @@ API odhaczania pozycji, wyspa React z hookiem, która odhacza optymistycznie i l
 
 #### Automated
 
-- [x] 3.1 Testy przechodzą: `npm test`
-- [x] 3.2 Lint przechodzi: `npm run lint`
-- [x] 3.3 Kontrola tokenów obejmuje widoki listy i przechodzi: `npm run lint:ui`
-- [x] 3.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 3.5 Build przechodzi: `npm run build`
-- [x] 3.6 Smoke test (w tym przekierowania z `/shopping`) przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.1 Testy przechodzą: `npm test` — f9a9a8d
+- [x] 3.2 Lint przechodzi: `npm run lint` — f9a9a8d
+- [x] 3.3 Kontrola tokenów obejmuje widoki listy i przechodzi: `npm run lint:ui` — f9a9a8d
+- [x] 3.4 Sprawdzenie typów przechodzi: `npx astro check` — f9a9a8d
+- [x] 3.5 Build przechodzi: `npm run build` — f9a9a8d
+- [x] 3.6 Smoke test (w tym przekierowania z `/shopping`) przechodzi na lokalnym preview: `npm run smoke` — f9a9a8d
 
 #### Manual
 
-- [x] 3.7 W widoku mobilnym dashboard ma przycisk „Lista zakupów”; `/shopping` bez logowania przekierowuje do logowania; bez listy widać „Nie masz jeszcze listy zakupów” i „Utwórz listę”
-- [x] 3.8 `/shopping/new` pokazuje 14 dni od dziś z etykietami „Dziś” i „Jutro” oraz liczbą posiłków zgodną z planem
-- [x] 3.9 Plan (dane z seeda; przepis A: 2 szt. jajko + 100 g mąka pszenna, 2 porcje; przepis B: 1 szt. awokado + 200 ml mleko 2%, 1 porcja): poniedziałek A × 1 porcja, wtorek A × 1,5 porcji i B × 1 porcja, środa posiłek z przepisu usuniętego po dodaniu. Lista na pon.–śr. pokazuje kolejno: „awokado — 1 szt.” z oznaczeniem „brak przelicznika”, „jajko — 2,5 szt. · ok. 150 g”, „mąka pszenna — 125 g”, „mleko 2% — 200 ml · ok. 200 g” oraz baner „Lista niepełna” z usuniętym posiłkiem ze środy
-- [x] 3.10 Zaznaczenie samych dni bez posiłków daje „W zaznaczonych dniach nie ma posiłków.” i lista nie powstaje; wysłanie formularza bez zaznaczenia daje „Zaznacz co najmniej jeden dzień.”
-- [x] 3.11 Przy istniejącej liście formularz pokazuje informację o zastąpieniu; utworzenie nowej listy z innymi dniami zastępuje poprzednią
-- [x] 3.12 Drugi członek nie widzi listy pierwszego
-- [x] 3.13 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Lista zakupów” czytelnie w ciemnym motywie
+- [x] 3.7 W widoku mobilnym dashboard ma przycisk „Lista zakupów”; `/shopping` bez logowania przekierowuje do logowania; bez listy widać „Nie masz jeszcze listy zakupów” i „Utwórz listę” — f9a9a8d
+- [x] 3.8 `/shopping/new` pokazuje 14 dni od dziś z etykietami „Dziś” i „Jutro” oraz liczbą posiłków zgodną z planem — f9a9a8d
+- [x] 3.9 Plan (dane z seeda; przepis A: 2 szt. jajko + 100 g mąka pszenna, 2 porcje; przepis B: 1 szt. awokado + 200 ml mleko 2%, 1 porcja): poniedziałek A × 1 porcja, wtorek A × 1,5 porcji i B × 1 porcja, środa posiłek z przepisu usuniętego po dodaniu. Lista na pon.–śr. pokazuje kolejno: „awokado — 1 szt.” z oznaczeniem „brak przelicznika”, „jajko — 2,5 szt. · ok. 150 g”, „mąka pszenna — 125 g”, „mleko 2% — 200 ml · ok. 200 g” oraz baner „Lista niepełna” z usuniętym posiłkiem ze środy — f9a9a8d
+- [x] 3.10 Zaznaczenie samych dni bez posiłków daje „W zaznaczonych dniach nie ma posiłków.” i lista nie powstaje; wysłanie formularza bez zaznaczenia daje „Zaznacz co najmniej jeden dzień.” — f9a9a8d
+- [x] 3.11 Przy istniejącej liście formularz pokazuje informację o zastąpieniu; utworzenie nowej listy z innymi dniami zastępuje poprzednią — f9a9a8d
+- [x] 3.12 Drugi członek nie widzi listy pierwszego — f9a9a8d
+- [x] 3.13 `/dev/kitchen-sink` pokazuje wszystkie stany sekcji „Lista zakupów” czytelnie w ciemnym motywie — f9a9a8d
 
 ### Phase 4: Odhaczanie i wdrożenie
 
 #### Automated
 
-- [ ] 4.1 Testy przechodzą: `npm test`
-- [ ] 4.2 Lint przechodzi: `npm run lint`
-- [ ] 4.3 Kontrola tokenów przechodzi: `npm run lint:ui`
-- [ ] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 4.5 Build przechodzi: `npm run build`
-- [ ] 4.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 4.1 Testy przechodzą: `npm test`
+- [x] 4.2 Lint przechodzi: `npm run lint`
+- [x] 4.3 Kontrola tokenów przechodzi: `npm run lint:ui`
+- [x] 4.4 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 4.5 Build przechodzi: `npm run build`
+- [x] 4.6 Smoke test przechodzi na lokalnym preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 4.7 W widoku mobilnym dotknięcie wiersza odhacza pozycję od razu (szarzeje, przekreślenie, licznik rośnie), a wiersz nie zmienia miejsca; ponowne dotknięcie cofa odhaczenie
-- [ ] 4.8 Po przeładowaniu strony i na drugim urządzeniu tego samego członka odhaczenia są zachowane
-- [ ] 4.9 Przy wyłączonej sieci (devtools offline) odhaczenie wraca do poprzedniego stanu z komunikatem w wierszu, a po włączeniu sieci kolejne dotknięcie zapisuje się poprawnie
-- [ ] 4.10 `PATCH` dla pozycji listy drugiego członka zwraca 404, a jej stan się nie zmienia
-- [ ] 4.11 Utworzenie nowej listy usuwa odhaczenia poprzedniej
-- [ ] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany wiersza czytelnie w ciemnym motywie
-- [ ] 4.13 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona; utworzenie listy na 3 dni i odhaczanie pozycji działa na wdrożonym adresie z telefonu, jedną ręką
+- [x] 4.7 W widoku mobilnym dotknięcie wiersza odhacza pozycję od razu (szarzeje, przekreślenie, licznik rośnie), a wiersz nie zmienia miejsca; ponowne dotknięcie cofa odhaczenie
+- [x] 4.8 Po przeładowaniu strony i na drugim urządzeniu tego samego członka odhaczenia są zachowane
+- [x] 4.9 Przy wyłączonej sieci (devtools offline) odhaczenie wraca do poprzedniego stanu z komunikatem w wierszu, a po włączeniu sieci kolejne dotknięcie zapisuje się poprawnie
+- [x] 4.10 `PATCH` dla pozycji listy drugiego członka zwraca 404, a jej stan się nie zmienia
+- [x] 4.11 Utworzenie nowej listy usuwa odhaczenia poprzedniej
+- [x] 4.12 `/dev/kitchen-sink` pokazuje wszystkie stany wiersza czytelnie w ciemnym motywie
+- [x] 4.13 Na produkcji: migracja wdrożona (`supabase db push --linked`), aplikacja wdrożona; utworzenie listy na 3 dni i odhaczanie pozycji działa na wdrożonym adresie z telefonu, jedną ręką

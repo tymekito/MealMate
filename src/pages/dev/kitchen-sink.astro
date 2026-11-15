@@ -11,6 +11,7 @@ import RecipeForm from "@/components/recipes/RecipeForm";
 import RecipeList from "@/components/recipes/RecipeList.astro";
 import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
 import NewShoppingListView from "@/components/shopping/NewShoppingListView.astro";
+import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
 import ShoppingListView from "@/components/shopping/ShoppingListView.astro";
 import Layout from "@/layouts/Layout.astro";
 import {
@@ -24,7 +25,7 @@ import {
   type RecipeFormValues,
 } from "@/lib/services/recipe-form";
 import { planErrorMessage, summarizeDay, toDashboardToday } from "@/lib/services/meal-plan";
-import { dayOptions, shoppingErrorMessage } from "@/lib/services/shopping-list";
+import { dayOptions, formatShoppingItem, shoppingErrorMessage } from "@/lib/services/shopping-list";
 import type {
   DailyTarget,
   DashboardTarget,
@@ -37,6 +38,7 @@ import type {
   ShoppingAmount,
   ShoppingDayOption,
   ShoppingItem,
+  ShoppingItemView,
   ShoppingList,
   ShoppingUnit,
 } from "@/types";
@@ -507,6 +509,34 @@ const incompleteItems: ShoppingItem[] = [
 ];
 const deletedGap = { date: "2026-11-18", name: "Placki ziemniaczane" };
 
+// Ticking-off states of one row, with fixed props (no island, so the checkbox is read-only).
+const rowItem = formatShoppingItem(fullItems[0]);
+const rowStates: {
+  id: string;
+  label: string;
+  item: ShoppingItemView;
+  checked: boolean;
+  status: "idle" | "saving" | "error";
+}[] = [
+  { id: "shopping-row-unchecked", label: "nieodhaczony", item: rowItem, checked: false, status: "idle" },
+  { id: "shopping-row-checked", label: "odhaczony", item: rowItem, checked: true, status: "idle" },
+  { id: "shopping-row-saving", label: "zapis w toku", item: rowItem, checked: true, status: "saving" },
+  {
+    id: "shopping-row-error",
+    label: "błąd zapisu (odhaczenie wycofane)",
+    item: rowItem,
+    checked: false,
+    status: "error",
+  },
+  {
+    id: "shopping-row-gap",
+    label: "z oznaczeniem „brak przelicznika”",
+    item: formatShoppingItem(incompleteItems[0]),
+    checked: false,
+    status: "idle",
+  },
+];
+
 const shoppingStates: {
   id: string;
   label: string;
@@ -798,6 +828,24 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
           </div>
         </section>
       ))}
+
+      <section aria-labelledby="state-shopping-rows" class="flex flex-col gap-3">
+        <h3 id="state-shopping-rows" class="text-lg font-semibold">
+          wiersz listy — stany odhaczania
+        </h3>
+        <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+          <ul class="flex w-full max-w-2xl flex-col gap-4">
+            {rowStates.map(({ id, label, item, checked, status }) => (
+              <li class="flex flex-col gap-2">
+                <p id={id} class="text-muted-foreground text-sm">
+                  {label}
+                </p>
+                <ShoppingItemRow item={item} checked={checked} status={status} disabled={status === "saving"} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {newShoppingStates.map(({ id, label, state, error }) => (
         <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">

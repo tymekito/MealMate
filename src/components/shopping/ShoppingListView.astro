@@ -1,17 +1,18 @@
 ---
 import { CircleAlert, CircleCheck } from "lucide-react";
 import ShoppingGapsBanner from "@/components/shopping/ShoppingGapsBanner.astro";
-import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
+import ShoppingChecklist from "@/components/shopping/ShoppingChecklist";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { checkedProgress, formatShoppingItem, formatShortDate } from "@/lib/services/shopping-list";
+import { formatShoppingItem, formatShortDate } from "@/lib/services/shopping-list";
 import { cn } from "@/lib/utils";
 import type { ShoppingList } from "@/types";
 
 /*
  * Presentational shopping list: the list's days, what is missing, the items with how many are
  * bought, and "Nowa lista". No data access, driven by props, so the page and the kitchen sink render
- * the same markup. Rows render as static HTML (checkbox disabled) until ticking off gets an island.
+ * the same markup. The items with the bought counter are the `ShoppingChecklist` island, fed with
+ * rows formatted here on the server; a list without items shows no island.
  * Every action uses `h-11` (44 px) for a consistent touch target.
  */
 interface Props {
@@ -22,9 +23,8 @@ interface Props {
 
 const { state, notice } = Astro.props;
 const list = state.kind === "loaded" ? state.list : null;
-const rows = list?.items.map((item) => ({ id: item.id, checked: item.checked, view: formatShoppingItem(item) })) ?? [];
-const progress = checkedProgress(rows);
-const missingCount = rows.filter((row) => row.view.hasGap).length;
+const rows = list?.items.map((item) => ({ ...formatShoppingItem(item), id: item.id, checked: item.checked })) ?? [];
+const missingCount = rows.filter((row) => row.hasGap).length;
 ---
 
 <div class="flex w-full max-w-2xl flex-col gap-6">
@@ -84,23 +84,7 @@ const missingCount = rows.filter((row) => row.view.hasGap).length;
           </CardContent>
         </Card>
       ) : (
-        <section aria-labelledby="shopping-items" class="flex flex-col gap-3">
-          <div class="flex items-baseline justify-between gap-3">
-            <h2 id="shopping-items" class="text-foreground text-lg font-semibold">
-              Składniki
-            </h2>
-            <p class="text-muted-foreground text-sm tabular-nums">
-              Kupione {progress.checked} / {progress.total}
-            </p>
-          </div>
-          <ul class="flex flex-col gap-2">
-            {rows.map((row) => (
-              <li>
-                <ShoppingItemRow item={row.view} checked={row.checked} status="idle" disabled />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ShoppingChecklist items={rows} client:load />
       )}
 
       <a href="/shopping/new" class:list={cn(buttonVariants({ variant: "outline" }), "h-11 self-start")}>
