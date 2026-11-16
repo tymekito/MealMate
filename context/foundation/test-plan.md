@@ -59,12 +59,12 @@ Each row is a discrete rollout phase that will open its own change folder
 via `/10x-new`. Status moves left-to-right through the values below; the
 orchestrator updates Status as artifacts appear on disk.
 
-| #   | Phase name                        | Goal (one line)                                                                                    | Risks covered     | Test types                                        | Status        | Change folder                                  |
-| --- | --------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------- | ------------- | ---------------------------------------------- |
-| 1   | Critical-path numbers             | Udowodnić, że przepis → makro → plan → lista nie gubi i nie dubluje składników, a luki są widoczne | #1, #2            | unit + integration (local Supabase)               | change opened | context/changes/testing-critical-path-numbers/ |
-| 2   | Forms and API routes              | Błędne dane dają 4xx, zapis jest atomowy, zapisane = wpisane                                       | #3                | integration (API routes) + component where needed | not started   | —                                              |
-| 3   | Data isolation and draft approval | Brak dostępu do cudzych danych i brak zapisu bez zatwierdzenia — przed S-05–S-08                   | #4, #5            | integration (two users, draft lifecycle)          | not started   | —                                              |
-| 4   | AI cost cap and quality gates     | Limit kosztu chroni budżet; testy integracyjne wymagane w CI; lokalny hook po edycji               | #6, cross-cutting | unit + integration, CI gate, post-edit hook       | not started   | —                                              |
+| #   | Phase name                        | Goal (one line)                                                                                    | Risks covered     | Test types                                        | Status        | Change folder                                             |
+| --- | --------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------- | ------------- | --------------------------------------------------------- |
+| 1   | Critical-path numbers             | Udowodnić, że przepis → makro → plan → lista nie gubi i nie dubluje składników, a luki są widoczne | #1, #2            | unit + integration (local Supabase)               | complete      | context/archive/2026-11-15-testing-critical-path-numbers/ |
+| 2   | Forms and API routes              | Błędne dane dają 4xx, zapis jest atomowy, zapisane = wpisane                                       | #3                | integration (API routes) + component where needed | change opened | context/changes/testing-forms-and-api-routes/             |
+| 3   | Data isolation and draft approval | Brak dostępu do cudzych danych i brak zapisu bez zatwierdzenia — przed S-05–S-08                   | #4, #5            | integration (two users, draft lifecycle)          | not started   | —                                                         |
+| 4   | AI cost cap and quality gates     | Limit kosztu chroni budżet; testy integracyjne wymagane w CI; lokalny hook po edycji               | #6, cross-cutting | unit + integration, CI gate, post-edit hook       | not started   | —                                                         |
 
 ## 4. Stack
 
@@ -73,15 +73,15 @@ The classic test base for this project. AI-native tools (if any) carry a
 
 Profil bazy testów: **sparse** — Vitest skonfigurowany, 14 plików testowych, wszystkie w `src/lib/` (czysta logika); trasy API, polityki dostępu, funkcje SQL i UI bez testów.
 
-| Layer                  | Tool                                                            | Version | Notes                                                                                                                                                   |
-| ---------------------- | --------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| unit                   | Vitest                                                          | 5.1     | Istnieje; środowisko node, testy obok kodu (`src/**/*.test.ts`).                                                                                        |
-| integration (DB + API) | Vitest + lokalny Supabase (CLI)                                 | 2.122.0 | none yet — see Phase 1 (baza), Phase 2 (trasy API).                                                                                                     |
-| component              | none yet                                                        | —       | see Phase 2; tylko gdy logika formularza żyje po stronie klienta.                                                                                       |
-| model gateway          | atrapa klienta w testach                                        | —       | Istniejące podejście z testów asystenta; bez prawdziwych wywołań w CI (Phase 4).                                                                        |
-| smoke                  | `scripts/smoke.mjs`                                             | —       | Istnieje; przepływ auth na produkcyjnym podglądzie.                                                                                                     |
-| e2e                    | none                                                            | —       | Celowo nieplanowane — żadne ryzyko nie wymaga pełnej przeglądarki taniej niż integracja.                                                                |
-| (optional) AI-native   | LLM-as-judge dla szkiców przepisu z linku — checked: 2026-11-15 | n/a     | Rozważyć dopiero po S-06. When NOT to use: wszystko, co da się sprawdzić deterministycznie (pola, ilości, makra), oraz każdy przebieg w CI bez budżetu. |
+| Layer                  | Tool                                                              | Version | Notes                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| unit                   | Vitest                                                            | 5.1     | Istnieje; środowisko node, testy obok kodu (`src/**/*.test.ts`).                                                                                        |
+| integration (DB + API) | Vitest + lokalny Supabase (CLI)                                   | 2.122.0 | none yet — see Phase 1 (baza), Phase 2 (trasy API).                                                                                                     |
+| component              | none — deliberately (Phase 2): logic in pure helpers, unit-tested | —       | Zob. §7; wracamy, gdy logika formularza przeniesie się z czystych helperów.                                                                             |
+| model gateway          | atrapa klienta w testach                                          | —       | Istniejące podejście z testów asystenta; bez prawdziwych wywołań w CI (Phase 4).                                                                        |
+| smoke                  | `scripts/smoke.mjs`                                               | —       | Istnieje; przepływ auth na produkcyjnym podglądzie.                                                                                                     |
+| e2e                    | none                                                              | —       | Celowo nieplanowane — żadne ryzyko nie wymaga pełnej przeglądarki taniej niż integracja.                                                                |
+| (optional) AI-native   | LLM-as-judge dla szkiców przepisu z linku — checked: 2026-11-15   | n/a     | Rozważyć dopiero po S-06. When NOT to use: wszystko, co da się sprawdzić deterministycznie (pola, ilości, makra), oraz każdy przebieg w CI bez budżetu. |
 
 **Stack grounding tools (current session):**
 
@@ -136,7 +136,27 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.3 Adding a test for an API route / form
 
-- TBD — see §3 Phase 2 (błędne dane → 4xx, atomowy zapis, zapisane = wpisane).
+- **Location**: `src/test/api/<area>.integration.test.ts` — nigdy pod `src/pages/` (Astro routuje tam każdy `.ts` jako endpoint); wzorzec `src/**/*.integration.test.ts` projektu `integration` je łapie.
+- **Run locally**: jak w §6.2 — `npx supabase start` → `npx supabase db reset` → `npm run test:integration` (jeden plik: `npm run test:integration -- src/test/api/<area>.integration.test.ts`).
+- **Helpers** (`src/test/integration/route-context.ts`, obok helperów z §6.2):
+  - `routeContext({ request, userId, params? })` — minimalny `APIContext` dla handlera (`locals.user`, `params`, `cookies`, `redirect` ze statusem domyślnym 302); brak `userId` = niezalogowany;
+  - `formRequest(path, fields)` — natywny formularz (`application/x-www-form-urlencoded`); `multipartRequest(path, method, fields)` — wyspa przepisu (`FormData`); `jsonRequest(path, method, body)` — przypadek „to nie formularz”;
+  - `redirectTarget(response)` — `{ status, pathname, searchParams }` z `Location`.
+- **Mock klienta** (w każdym pliku testowym, bo `vi.mock` jest hoistowany; klient trzymany w `vi.hoisted`, wypełniany w `beforeAll`). Powód: `@/lib/supabase` importuje `astro:env/server`, którego Vitest nie rozwiązuje — podmieniamy tylko fabrykę klienta, baza, RLS i repozytoria zostają prawdziwe:
+
+  ```ts
+  const holder = vi.hoisted(() => ({ client: null as SupabaseClient<Database> | null }));
+  vi.mock("@/lib/supabase", () => ({ createClient: () => holder.client }));
+  // beforeAll: ({ supabase, userId } = await createSignedInClient()); holder.client = supabase;
+  // test: await POST(routeContext({ request: formRequest("/api/…", fields), userId }));
+  ```
+
+- **Zasady**:
+  - asercja kontraktu odpowiedzi: trasy wysp (przepisy) — status + JSON (`400 {error:"validation", issues:[{path,message}]}`, `201/200 {id}`, `204`, `404`); trasy formularzy (plan, cel) — status + ścieżka `Location` + parametr `error` (klucz błędu planu lub czytelny komunikat), a dla kluczy dodatkowo niepusty `planErrorMessage(key)`;
+  - „nic nie zapisano” sprawdzaj odczytem z bazy w każdym przypadku błędu (brak przepisu o tej nazwie, pusty dzień, niezmieniony cel, brak nowego składnika w katalogu po cofniętym zapisie);
+  - „zapisane = wpisane” sprawdzaj odczytem (`getRecipe`, `getDayPlan`, `getTargetForDate`), nie odpowiedzią trasy; oczekiwane wartości wyprowadzaj z wejścia i reguł schematu/PRD (§6.1), nie z przebiegu;
+  - nigdy nie mockuj bazy ani repozytoriów; stan z tego samego dnia (cel) — każdy `it` zapisuje własny punkt odniesienia; plan — własna data na `it`.
+- **Reference test**: `src/test/api/recipes.integration.test.ts` (atomowość zapisu, 4xx zamiast 500) oraz `src/test/api/preferences.integration.test.ts` (przekierowanie formularza); `src/test/api/plan-meals.integration.test.ts` (klucze błędów planu). Ryzyko #3.
 
 ### 6.4 Adding a data-isolation test
 
@@ -157,11 +177,21 @@ the relevant rollout phase ships; before that, the sub-section reads
 - Użytkownicy testowi i składniki dodane po nazwie zostają w lokalnej bazie do `npx supabase db reset`; każdy przebieg robi N+1 rejestracji (N plików + global setup) przy limicie 30 / 5 min.
 - Poza zakresem: etykieta „brak przelicznika” dla `unknown_ingredient` na liście (stan praktycznie nieosiągalny przez ograniczenia bazy) oraz „Zostało X kcal” z częściowej sumy w DayTotals (sygnał „niepełne” jest obecny).
 
+**Phase 2 — Forms and API routes** (`context/changes/testing-forms-and-api-routes/`):
+
+- Dwie poprawki produkcyjne wyszły z badania: (1) `POST /api/preferences` łapie błąd `formData()` i przekierowuje na `/settings?error=…` zamiast rzucać 500 (jak trasy planu); (2) nieznany `ingredientId` w `POST`/`PUT /api/recipes` daje `400` z błędem na `ingredients.<i>.ingredientId` (`UnknownIngredientError` w `saveRecipe`) zamiast 500 `save_failed`. Błąd FK z `save_recipe` niesie w `message` nazwę ograniczenia, a nie UUID składnika w `details`, więc wiersz z błędem znajdujemy wyszukaniem w katalogu, nie parsowaniem błędu.
+- Pinezki parsowania ilości (unit): polskie `"1,000"` = 1 (przecinek dziesiętny) — decyzja planu, nie błąd; `"1.000,5"` i inne wielokrotne separatory nie przechodzą walidacji; serwer nie normalizuje przecinków (robi to klient, `normalizeQuantity`).
+- Poza zakresem: okablowanie cookie → sesja w `src/lib/supabase.ts` (pokrywa `npm run smoke`); ścieżki zdjęć przepisu (upload, wymiana, `removePhoto`; wymagają bucketu i wymuszonych awarii storage); izolacja danych (cudze id) — §3 Phase 3.
+- Cel dzienny zapisuje na wierszu `(użytkownik, dziś)`, a „dziś” liczone jest w czasie asercji (`todayInAppTimeZone()`); przebieg przekraczający północ Europe/Warsaw może zrobić flake — zaakceptowane, wystarczy powtórzyć.
+
 ## 7. What We Deliberately Don't Test
 
 - **Wygląd i tokeny designu** — wystarczą `npm run lint:ui` i podgląd w `/dev/kitchen-sink`. Re-evaluate if pojawi się regresja wizualna, której oba nie wykryją. (Source: Phase 2 interview Q5.)
 - **Scalanie wariantów nazw składników (jajko/jajka)** — składniki są scalane po id, więc warianty nazw dają osobne wiersze listy; to zaakceptowany limit v1, przypięty testem charakteryzującym (nie testujemy scalania, którego nie ma). Re-evaluate if scalanie wariantów nazw trafi na roadmapę albo członek zgłosi zdublowaną pozycję na liście. (Source: archive S-02 `2026-11-15-recipe-library-with-macros`, §3 Phase 1 plan.)
 - **Sama platforma Supabase / Cloudflare** — wnętrze auth i storage Supabase, runtime workerd, deploy. Testy integracyjne na lokalnym Supabase zostają, bo sprawdzają _nasze_ polityki, funkcje i zapis; przepływ auth na podglądzie pokrywa istniejący smoke. Re-evaluate if błąd specyficzny dla runtime trafi na produkcję. (Source: Phase 3 brief edit.)
+
+- **Utrata wpisanych wartości po błędzie w formularzach planu i celu** — po błędzie formularza dodawania posiłku (porcje, wyszukiwanie) i ustawień (pola wracają z zapisanego celu) wpisane wartości się resetują; trasy zwracają czytelny komunikat (to sprawdzają testy), ale zachowania pól nie testujemy. Zaakceptowany UX v1. Re-evaluate if członek zgłosi ponowne wpisywanie albo formularz urośnie powyżej dwóch pól. (Source: Phase 2 plan `testing-forms-and-api-routes`, risk #3.)
+- **Testy komponentów formularza przepisu** — brak jsdom i Testing Library; logika klienta (`normalizeQuantity`, `buildRecipePayload`, `issuesToFieldErrors`, `saveErrorMessage`) jest w czystych helperach pokrytych unitami, a „hook zachowuje stan po błędzie” nie warte nowej zależności. Re-evaluate if logika formularza przeniesie się z czystych helperów do komponentów lub hooków. (Source: Phase 2 plan `testing-forms-and-api-routes`.)
 
 ## 8. Freshness Ledger
 

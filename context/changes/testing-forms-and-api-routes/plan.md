@@ -331,22 +331,22 @@ None — no schema change. Users and ingredients created by tests stay in the lo
 
 #### Automated
 
-- [x] 3.1 Plan meal route tests pass: `npm run test:integration -- src/test/api/plan-meals.integration.test.ts`
-- [x] 3.2 Full integration suite passes together (parallel files, one user each): `npm run test:integration`
-- [x] 3.3 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 3.1 Plan meal route tests pass: `npm run test:integration -- src/test/api/plan-meals.integration.test.ts` — 69e2a17
+- [x] 3.2 Full integration suite passes together (parallel files, one user each): `npm run test:integration` — 69e2a17
+- [x] 3.3 Lint and type check pass: `npm run lint` and `npx astro check` — 69e2a17
 
 #### Manual
 
-- [x] 3.4 Adding a meal with `1,5` servings shows 1,5 porcji on the day page
+- [x] 3.4 Adding a meal with `1,5` servings shows 1,5 porcji on the day page — 69e2a17
 
 ### Phase 4: Cookbook and docs
 
 #### Automated
 
-- [ ] 4.1 No `TBD — see §3 Phase 2` remains: `grep -n "TBD — see §3 Phase 2" context/foundation/test-plan.md` returns nothing
-- [ ] 4.2 Every file path named in §6.3 exists
-- [ ] 4.3 Formatting check passes: `npx prettier --check context/foundation/test-plan.md`
+- [x] 4.1 No `TBD — see §3 Phase 2` remains: `grep -n "TBD — see §3 Phase 2" context/foundation/test-plan.md` returns nothing
+- [x] 4.2 Every file path named in §6.3 exists
+- [x] 4.3 Formatting check passes: `npx prettier --check context/foundation/test-plan.md`
 
 #### Manual
 
-- [ ] 4.4 A reader can add a route test for a new form using only §6.3 + the reference tests
+- [x] 4.4 A reader can add a route test for a new form using only §6.3 + the reference tests
