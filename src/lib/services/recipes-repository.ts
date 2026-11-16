@@ -36,6 +36,20 @@ export class RecipeNotFoundError extends Error {
   }
 }
 
+/** Postgres `foreign_key_violation`. */
+const FOREIGN_KEY_ERRCODE = "23503";
+
+/** A line names a catalog ingredient that does not exist; `lineIndex` is its row, `null` when unknown. */
+export class UnknownIngredientError extends Error {
+  readonly lineIndex: number | null;
+
+  constructor(lineIndex: number | null) {
+    super("A recipe line names an ingredient that does not exist");
+    this.name = "UnknownIngredientError";
+    this.lineIndex = lineIndex;
+  }
+}
+
 function toQuantityLine(row: Pick<RecipeLineRow, "ingredient_id" | "quantity" | "unit">): QuantityLine {
   return { ingredientId: row.ingredient_id, quantity: row.quantity, unit: row.unit };
 }
@@ -162,9 +176,32 @@ export async function getRecipePhotoPath(
 }
 
 /**
+ * The index of the first line whose `ingredientId` is not in the catalog, `null` when none is found.
+ * The database error does not carry the offending key (PostgREST omits it from `details`), so the
+ * catalog is asked instead.
+ */
+async function findUnknownIngredientLine(
+  supabase: SupabaseClient<Database>,
+  input: RecipeInput,
+): Promise<number | null> {
+  const ids = input.ingredients.flatMap((line) => (line.ingredientId === undefined ? [] : [line.ingredientId]));
+  if (ids.length === 0) {
+    return null;
+  }
+  const { data, error } = await supabase.from("ingredients").select("id").in("id", ids);
+  if (error) {
+    return null;
+  }
+  const known = new Set(data.map((row) => row.id));
+  const index = input.ingredients.findIndex((line) => line.ingredientId !== undefined && !known.has(line.ingredientId));
+  return index === -1 ? null : index;
+}
+
+/**
  * Creates (`recipeId = null`) or updates the member's recipe with all its lines in one transaction,
  * adding new ingredients by name. Returns the recipe id.
- * Throws `RecipeNotFoundError` when updating a recipe that does not exist or is not the member's.
+ * Throws `RecipeNotFoundError` when updating a recipe that does not exist or is not the member's,
+ * and `UnknownIngredientError` when a line names a catalog ingredient that does not exist.
  */
 export async function saveRecipe(
   supabase: SupabaseClient<Database>,
@@ -187,6 +224,9 @@ export async function saveRecipe(
   if (error) {
     if (recipeId !== null && error.code === NOT_FOUND_ERRCODE) {
       throw new RecipeNotFoundError(recipeId);
+    }
+    if (error.code === FOREIGN_KEY_ERRCODE && `${error.message} ${error.details}`.includes("ingredient_id")) {
+      throw new UnknownIngredientError(await findUnknownIngredientLine(supabase, input));
     }
     throw new Error(`Failed to save recipe: ${error.message}`);
   }

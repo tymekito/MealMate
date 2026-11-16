@@ -41,6 +41,12 @@ describe("normalizeQuantity / isBlankRow", () => {
     expect(normalizeQuantity("2")).toBe("2");
   });
 
+  it("turns every comma into a dot, so a thousands separator becomes a second dot", () => {
+    expect(normalizeQuantity("1,5")).toBe("1.5");
+    expect(normalizeQuantity("1,000")).toBe("1.000");
+    expect(normalizeQuantity("1.000,5")).toBe("1.000.5");
+  });
+
   it("treats a row without ingredient and quantity as blank", () => {
     expect(isBlankRow({ ingredientText: " ", quantity: "" })).toBe(true);
     expect(isBlankRow({ ingredientText: "", quantity: "1" })).toBe(false);

@@ -304,28 +304,28 @@ None — no schema change. Users and ingredients created by tests stay in the lo
 
 #### Automated
 
-- [x] 1.1 Daily-target route tests pass: `npm run test:integration -- src/test/api/preferences.integration.test.ts`
-- [x] 1.2 The non-form-body test fails when the Phase 1 guard is reverted (checked once by temporarily reverting, then restored)
-- [x] 1.3 Unit tests still pass: `npm test`
-- [x] 1.4 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 1.1 Daily-target route tests pass: `npm run test:integration -- src/test/api/preferences.integration.test.ts` — 3f4e738
+- [x] 1.2 The non-form-body test fails when the Phase 1 guard is reverted (checked once by temporarily reverting, then restored) — 3f4e738
+- [x] 1.3 Unit tests still pass: `npm test` — 3f4e738
+- [x] 1.4 Lint and type check pass: `npm run lint` and `npx astro check` — 3f4e738
 
 #### Manual
 
-- [x] 1.5 On `/settings`, submitting `799` shows the range message and the saved target is unchanged after reload
+- [x] 1.5 On `/settings`, submitting `799` shows the range message and the saved target is unchanged after reload — 3f4e738
 
 ### Phase 2: Recipe routes
 
 #### Automated
 
-- [ ] 2.1 Recipe route tests pass: `npm run test:integration -- src/test/api/recipes.integration.test.ts`
-- [ ] 2.2 The two rollback tests and the unknown-ingredient test fail when the `UnknownIngredientError` mapping is reverted (expect 500) — checked once, then restored
-- [ ] 2.3 Existing recipe integration tests still pass: `npm run test:integration -- src/lib/services/recipes.integration.test.ts`
-- [ ] 2.4 Unit tests pass, including the new quantity pins: `npm test`
-- [ ] 2.5 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 2.1 Recipe route tests pass: `npm run test:integration -- src/test/api/recipes.integration.test.ts`
+- [x] 2.2 The two rollback tests and the unknown-ingredient test fail when the `UnknownIngredientError` mapping is reverted (expect 500) — checked once, then restored
+- [x] 2.3 Existing recipe integration tests still pass: `npm run test:integration -- src/lib/services/recipes.integration.test.ts`
+- [x] 2.4 Unit tests pass, including the new quantity pins: `npm test`
+- [x] 2.5 Lint and type check pass: `npm run lint` and `npx astro check`
 
 #### Manual
 
-- [ ] 2.6 In the recipe form, an ingredient that disappears from the catalog after page load shows the message on that row and keeps all typed values
+- [x] 2.6 In the recipe form, an ingredient that disappears from the catalog after page load shows the message on that row and keeps all typed values
 
 ### Phase 3: Plan meal routes
 

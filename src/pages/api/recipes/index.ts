@@ -1,6 +1,11 @@
 import type { APIRoute } from "astro";
-import { attachRecipePhoto, readRecipeForm, validationErrorResponse } from "@/lib/services/recipe-request";
-import { saveRecipe } from "@/lib/services/recipes-repository";
+import {
+  attachRecipePhoto,
+  readRecipeForm,
+  unknownIngredientResponse,
+  validationErrorResponse,
+} from "@/lib/services/recipe-request";
+import { UnknownIngredientError, saveRecipe } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
 
 export const prerender = false;
@@ -30,6 +35,9 @@ export const POST: APIRoute = async (context) => {
   try {
     id = await saveRecipe(supabase, null, form.input);
   } catch (error) {
+    if (error instanceof UnknownIngredientError) {
+      return unknownIngredientResponse(error);
+    }
     // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
     console.error("Creating a recipe failed", error);
     return Response.json({ error: "save_failed" }, { status: 500 });

@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
 import { photoPathFor, recipeInputSchema, validatePhoto, type RecipeInput } from "@/lib/services/recipes";
-import { removeRecipePhotos, setRecipePhotoPath, uploadRecipePhoto } from "@/lib/services/recipes-repository";
+import {
+  removeRecipePhotos,
+  setRecipePhotoPath,
+  uploadRecipePhoto,
+  type UnknownIngredientError,
+} from "@/lib/services/recipes-repository";
 import type { RecipeValidationIssue } from "@/types";
 
 /*
@@ -107,6 +112,16 @@ export async function readRecipeForm(request: Request): Promise<RecipeFormResult
 /** The `400` response for a recipe form that failed validation. */
 export function validationErrorResponse(issues: RecipeValidationIssue[]): Response {
   return Response.json({ error: "validation", issues }, { status: 400 });
+}
+
+/** The `400` for a line that names an ingredient missing from the catalog, on that line's ingredient field. */
+export function unknownIngredientResponse(error: UnknownIngredientError): Response {
+  return validationErrorResponse([
+    {
+      path: error.lineIndex === null ? "ingredients" : `ingredients.${String(error.lineIndex)}.ingredientId`,
+      message: "Nie ma takiego składnika w katalogu — wybierz go ponownie.",
+    },
+  ]);
 }
 
 /**

@@ -103,6 +103,30 @@ describe("recipeInputSchema", () => {
     });
   });
 
+  it("pins the Polish quantity contract for strings the client sends after normalizeQuantity", () => {
+    const parseQuantity = (quantity: string) =>
+      recipeInputSchema.safeParse({
+        ...validInput,
+        ingredients: [{ ingredientId: OATS_ID, quantity, unit: "g" }],
+      });
+
+    expect(parseQuantity("1.5").data?.ingredients[0]?.quantity).toBe(1.5);
+    // Polish decimal "1,000" (normalized to "1.000") is one, not a thousand (decided in the plan).
+    expect(parseQuantity("1.000").data?.ingredients[0]?.quantity).toBe(1);
+
+    const multiSeparator = parseQuantity("1.000.5");
+    expect(multiSeparator.success).toBe(false);
+    const issue = multiSeparator.error?.issues.find((i) => i.path.join(".") === "ingredients.0.quantity");
+    expect(issue?.message).toBe("Ilość musi być liczbą.");
+
+    // The server does not normalize commas: a raw "1,5" that bypasses the client is rejected.
+    const rawComma = parseQuantity("1,5");
+    expect(rawComma.success).toBe(false);
+    expect(rawComma.error?.issues.find((i) => i.path.join(".") === "ingredients.0.quantity")?.message).toBe(
+      "Ilość musi być liczbą.",
+    );
+  });
+
   it("requires exactly one of ingredientId and newName", () => {
     expect(
       errorFor(withLine({ ingredientId: OATS_ID, newName: "Płatki", quantity: 80, unit: "g" }), "ingredients.0"),

@@ -1,8 +1,14 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { attachRecipePhoto, readRecipeForm, validationErrorResponse } from "@/lib/services/recipe-request";
+import {
+  attachRecipePhoto,
+  readRecipeForm,
+  unknownIngredientResponse,
+  validationErrorResponse,
+} from "@/lib/services/recipe-request";
 import {
   RecipeNotFoundError,
+  UnknownIngredientError,
   deleteRecipe,
   getRecipePhotoPath,
   removeRecipePhotos,
@@ -55,6 +61,9 @@ export const PUT: APIRoute = async (context) => {
   } catch (error) {
     if (error instanceof RecipeNotFoundError) {
       return notFound();
+    }
+    if (error instanceof UnknownIngredientError) {
+      return unknownIngredientResponse(error);
     }
     // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
     console.error("Updating a recipe failed", error);
