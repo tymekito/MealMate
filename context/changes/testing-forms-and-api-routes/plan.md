@@ -317,27 +317,27 @@ None — no schema change. Users and ingredients created by tests stay in the lo
 
 #### Automated
 
-- [x] 2.1 Recipe route tests pass: `npm run test:integration -- src/test/api/recipes.integration.test.ts`
-- [x] 2.2 The two rollback tests and the unknown-ingredient test fail when the `UnknownIngredientError` mapping is reverted (expect 500) — checked once, then restored
-- [x] 2.3 Existing recipe integration tests still pass: `npm run test:integration -- src/lib/services/recipes.integration.test.ts`
-- [x] 2.4 Unit tests pass, including the new quantity pins: `npm test`
-- [x] 2.5 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 2.1 Recipe route tests pass: `npm run test:integration -- src/test/api/recipes.integration.test.ts` — 64c707e
+- [x] 2.2 The two rollback tests and the unknown-ingredient test fail when the `UnknownIngredientError` mapping is reverted (expect 500) — checked once, then restored — 64c707e
+- [x] 2.3 Existing recipe integration tests still pass: `npm run test:integration -- src/lib/services/recipes.integration.test.ts` — 64c707e
+- [x] 2.4 Unit tests pass, including the new quantity pins: `npm test` — 64c707e
+- [x] 2.5 Lint and type check pass: `npm run lint` and `npx astro check` — 64c707e
 
 #### Manual
 
-- [x] 2.6 In the recipe form, an ingredient that disappears from the catalog after page load shows the message on that row and keeps all typed values
+- [x] 2.6 In the recipe form, an ingredient that disappears from the catalog after page load shows the message on that row and keeps all typed values — 64c707e
 
 ### Phase 3: Plan meal routes
 
 #### Automated
 
-- [ ] 3.1 Plan meal route tests pass: `npm run test:integration -- src/test/api/plan-meals.integration.test.ts`
-- [ ] 3.2 Full integration suite passes together (parallel files, one user each): `npm run test:integration`
-- [ ] 3.3 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 3.1 Plan meal route tests pass: `npm run test:integration -- src/test/api/plan-meals.integration.test.ts`
+- [x] 3.2 Full integration suite passes together (parallel files, one user each): `npm run test:integration`
+- [x] 3.3 Lint and type check pass: `npm run lint` and `npx astro check`
 
 #### Manual
 
-- [ ] 3.4 Adding a meal with `1,5` servings shows 1,5 porcji on the day page
+- [x] 3.4 Adding a meal with `1,5` servings shows 1,5 porcji on the day page
 
 ### Phase 4: Cookbook and docs
 
