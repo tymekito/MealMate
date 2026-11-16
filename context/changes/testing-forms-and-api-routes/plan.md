@@ -343,10 +343,10 @@ None — no schema change. Users and ingredients created by tests stay in the lo
 
 #### Automated
 
-- [x] 4.1 No `TBD — see §3 Phase 2` remains: `grep -n "TBD — see §3 Phase 2" context/foundation/test-plan.md` returns nothing
-- [x] 4.2 Every file path named in §6.3 exists
-- [x] 4.3 Formatting check passes: `npx prettier --check context/foundation/test-plan.md`
+- [x] 4.1 No `TBD — see §3 Phase 2` remains: `grep -n "TBD — see §3 Phase 2" context/foundation/test-plan.md` returns nothing — b8421e9
+- [x] 4.2 Every file path named in §6.3 exists — b8421e9
+- [x] 4.3 Formatting check passes: `npx prettier --check context/foundation/test-plan.md` — b8421e9
 
 #### Manual
 
-- [x] 4.4 A reader can add a route test for a new form using only §6.3 + the reference tests
+- [x] 4.4 A reader can add a route test for a new form using only §6.3 + the reference tests — b8421e9
