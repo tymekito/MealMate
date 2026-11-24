@@ -12,14 +12,14 @@ MealMate — a meal app with AI, built on the 10x Astro Starter (Astro 7 SSR + R
 - `npm run build` — production build (SSR via `@astrojs/cloudflare`)
 - `npm run preview` — preview production build
 - `npm run lint` / `npm run lint:fix` — ESLint (type-checked rules)
-- `npm run lint:ui` — dependency-free check (`scripts/check-ui-literals.mjs`) that fails on literal colours, Tailwind palette classes and arbitrary `px`/`rem` values in the token-guarded views; also runs in pre-commit on staged `.astro` files and in CI.
+- `npm run lint:ui` — dependency-free check (`scripts/check-ui-literals.mjs`) that fails on literal colours, Tailwind palette classes and arbitrary `px`/`rem` values in the token-guarded views; also runs in pre-commit on staged `.astro`/`.ts`/`.tsx`/`.css` files and in CI.
 - `npm run format` — Prettier (includes prettier-plugin-astro + prettier-plugin-tailwindcss)
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server; `BASE_URL` env, default `http://localhost:4321`. Run after dependency upgrades.
 - `npm test` — Vitest unit project only (`src/**/*.test.ts` minus `*.integration.test.ts`, colocated with the code under test)
 - `npm run test:integration` — Vitest integration project (`src/**/*.integration.test.ts`) against local Supabase; needs `npx supabase start` + `npx supabase db reset` (seed). Refuses any host other than localhost/127.0.0.1 and never reads `SUPABASE_URL` from `.env`.
 - `npm run db:types` — regenerate `src/db/database.types.ts` from the local Supabase schema (requires `npx supabase start`)
 
-Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.
+Pre-commit hooks: husky (installed by `npm install` via the `prepare` script) + lint-staged (`lint-staged.config.js`) on staged files only — `eslint --fix` then `vitest related --project unit` on `*.{ts,tsx,js,jsx,mjs,cjs,astro}`, `lint:ui` on `*.{astro,ts,tsx,css}`, `prettier --write` on `*.{json,css,md}`, and the agent-hook test when `.claude/hooks/` or `.claude/settings.json` is staged. A failure blocks the commit; never bypass it with `--no-verify`.
 
 Tests: Vitest covers pure logic (unit tests in `src/**/*.test.ts`, node environment, no database) and repository/DB wiring (integration tests in `src/**/*.integration.test.ts`, local Supabase); shared test code lives in `src/test/` (`fixtures/seed-catalog.ts` mirrors `supabase/seed.sql`, `integration/` holds the harness). How to add either kind: `context/foundation/test-plan.md` §6. `npm run smoke` covers the auth flow against a running server.
 

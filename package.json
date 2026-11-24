@@ -15,7 +15,8 @@
     "smoke": "node scripts/smoke.mjs",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "db:types": "supabase gen types typescript --local > src/db/database.types.ts"
+    "db:types": "supabase gen types typescript --local > src/db/database.types.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
@@ -63,17 +64,6 @@
     "typescript-eslint": "^8.72.1",
     "vitest": "^5.1.0",
     "wrangler": "^4.156.0"
-  },
-  "lint-staged": {
-    "*.{ts,tsx,astro}": [
-      "eslint --fix"
-    ],
-    "*.{astro,ts,tsx}": [
-      "node scripts/check-ui-literals.mjs"
-    ],
-    "*.{json,css,md}": [
-      "prettier --write"
-    ]
   },
   "overrides": {
     "eslint-plugin-react": {
