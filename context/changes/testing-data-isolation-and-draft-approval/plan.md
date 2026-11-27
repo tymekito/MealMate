@@ -336,24 +336,24 @@ None — no schema or data changes. Test users and rows stay in the local DB unt
 
 #### Automated
 
-- [x] 5.1 New file passes: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts`
-- [x] 5.2 Full integration suite passes: `npm run test:integration`
-- [x] 5.3 Lint passes: `npm run lint`
+- [x] 5.1 New file passes: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts` — d323b11
+- [x] 5.2 Full integration suite passes: `npm run test:integration` — d323b11
+- [x] 5.3 Lint passes: `npm run lint` — d323b11
 
 #### Manual
 
-- [x] 5.4 Mutation check: change the 409/404 mapping in `approve.ts` locally, confirm the double-approval case fails, then revert
+- [x] 5.4 Mutation check: change the 409/404 mapping in `approve.ts` locally, confirm the double-approval case fails, then revert — d323b11
 
 ### Phase 6: Cookbook patterns and status
 
 #### Automated
 
-- [ ] 6.1 Full integration suite passes: `npm run test:integration`
-- [ ] 6.2 Unit suite passes: `npm test`
-- [ ] 6.3 Lint and type check pass: `npm run lint` and `npx astro check`
-- [ ] 6.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md`
+- [x] 6.1 Full integration suite passes: `npm run test:integration`
+- [x] 6.2 Unit suite passes: `npm test`
+- [x] 6.3 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 6.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md`
 
 #### Manual
 
-- [ ] 6.5 A reader unfamiliar with the change can add a new isolation test from §6.4 alone
-- [ ] 6.6 The §3 Phase 3 row status is `complete` and the pinned-gap follow-up is visible in §6.6
+- [x] 6.5 A reader unfamiliar with the change can add a new isolation test from §6.4 alone
+- [x] 6.6 The §3 Phase 3 row status is `complete` and the pinned-gap follow-up is visible in §6.6

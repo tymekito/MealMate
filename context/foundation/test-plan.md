@@ -59,12 +59,12 @@ Each row is a discrete rollout phase that will open its own change folder
 via `/10x-new`. Status moves left-to-right through the values below; the
 orchestrator updates Status as artifacts appear on disk.
 
-| #   | Phase name                        | Goal (one line)                                                                                    | Risks covered     | Test types                                        | Status        | Change folder                                             |
-| --- | --------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------- | ------------- | --------------------------------------------------------- |
-| 1   | Critical-path numbers             | Udowodnić, że przepis → makro → plan → lista nie gubi i nie dubluje składników, a luki są widoczne | #1, #2            | unit + integration (local Supabase)               | complete      | context/archive/2026-11-15-testing-critical-path-numbers/ |
-| 2   | Forms and API routes              | Błędne dane dają 4xx, zapis jest atomowy, zapisane = wpisane                                       | #3                | integration (API routes) + component where needed | change opened | context/changes/testing-forms-and-api-routes/             |
-| 3   | Data isolation and draft approval | Brak dostępu do cudzych danych i brak zapisu bez zatwierdzenia — przed S-05–S-08                   | #4, #5            | integration (two users, draft lifecycle)          | not started   | —                                                         |
-| 4   | AI cost cap and quality gates     | Limit kosztu chroni budżet; testy integracyjne wymagane w CI; lokalny hook po edycji               | #6, cross-cutting | unit + integration, CI gate, post-edit hook       | not started   | —                                                         |
+| #   | Phase name                        | Goal (one line)                                                                                    | Risks covered     | Test types                                        | Status      | Change folder                                              |
+| --- | --------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------- | ----------- | ---------------------------------------------------------- |
+| 1   | Critical-path numbers             | Udowodnić, że przepis → makro → plan → lista nie gubi i nie dubluje składników, a luki są widoczne | #1, #2            | unit + integration (local Supabase)               | complete    | context/archive/2026-11-15-testing-critical-path-numbers/  |
+| 2   | Forms and API routes              | Błędne dane dają 4xx, zapis jest atomowy, zapisane = wpisane                                       | #3                | integration (API routes) + component where needed | complete    | context/archive/2026-11-15-testing-forms-and-api-routes/   |
+| 3   | Data isolation and draft approval | Brak dostępu do cudzych danych i brak zapisu bez zatwierdzenia — przed S-05–S-08                   | #4, #5            | integration (two users, draft lifecycle)          | complete    | context/changes/testing-data-isolation-and-draft-approval/ |
+| 4   | AI cost cap and quality gates     | Limit kosztu chroni budżet; testy integracyjne wymagane w CI; lokalny hook po edycji               | #6, cross-cutting | unit + integration, CI gate, post-edit hook       | not started | —                                                          |
 
 ## 4. Stack
 
@@ -129,7 +129,7 @@ the relevant rollout phase ships; before that, the sub-section reads
   - `seedIngredientIds(supabase, names)` — prawdziwe id składników z seeda.
 - **Zasady**:
   - harness łączy się tylko z `SUPABASE_TEST_URL`/`SUPABASE_TEST_ANON_KEY` albo `npx supabase status -o env` i odrzuca każdy host inny niż `localhost`/`127.0.0.1` — `SUPABASE_URL` z `.env` nigdy nie jest czytany;
-  - jeden użytkownik na plik (pliki biegną równolegle, a `shopping_lists` ma `unique(user_id)`);
+  - jeden użytkownik na plik (pliki biegną równolegle, a `shopping_lists` ma `unique(user_id)`); dwóch tylko w testach izolacji i szkiców — §6.4, §6.5;
   - każdy `it` tworzy własne przepisy i używa własnych dat — bez zależności od kolejności;
   - asercje na tym, co zwraca odczyt z bazy (np. zapisana migawka listy), nie na ponownym przeliczeniu.
 - **Reference test**: `src/lib/services/shopping-list.integration.test.ts` (ryzyko #1); `src/lib/services/recipes.integration.test.ts` (ryzyko #2).
@@ -160,11 +160,36 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.4 Adding a data-isolation test
 
-- TBD — see §3 Phase 3 (dwóch użytkowników, cudze id przez API i REST bazy).
+- **Location**: REST/RPC i storage — `src/test/isolation/<area>.integration.test.ts`; trasy API — `src/test/api/isolation.integration.test.ts` (nigdy pod `src/pages/`, jak w §6.3).
+- **Run locally**: jak w §6.2 (jeden plik: `npm run test:integration -- src/test/isolation/<area>.integration.test.ts`).
+- **Helpers** (`src/test/integration/supabase.ts`): `createUserPair()` — dwóch niezależnych użytkowników (`{ a, b }`, dwie rejestracje); `createAnonClient()` — klient z kluczem anon, bez sesji (ta sama gwardia hosta co `createSignedInClient()`). Testy tras: `holder` z §6.3 plus mały helper przełączający `holder.client` i `userId` na czas jednego wywołania (`asUser` w `src/test/api/isolation.integration.test.ts`).
+- **Kształt każdego przypadku**: A tworzy dane własnym klientem i prawdziwymi repozytoriami → kontrola pozytywna (to samo zapytanie działa dla A) → B próbuje → asercja na wyniku B **i** na danych A odczytanych jeszcze raz przez klienta A (pełna migawka wiersza; w storage — bajty obiektu). Brak klienta service-role, więc „dane A nietknięte” zawsze znaczy „A czyta je ponownie”. Pusty wynik B bez kontroli pozytywnej niczego nie dowodzi.
+- **Zasady**:
+  - UPDATE/DELETE na wierszu ukrytym przez RLS **nie jest błędem**: zapytanie się udaje i trafia 0 wierszy — asercja na pustym wyniku i na stanie bazy, nie na statusie. Dotyczy też tabel bez polityki danego czasownika (tabele tylko-do-dopisywania);
+  - wstawienie z `user_id = A`, wiersz podpięty pod obcego rodzica (FK nie podlega RLS: `recipe_ingredients`, `meal_plan_entries`, `shopping_list_items`), „przenieś mój wiersz do A” i `upsert` na id A kończą się `42501`; ta sama reguła dla zmiany kolumn poza `update (checked)` w `shopping_list_items` (uprawnienie kolumnowe) i dla funkcji wywołanych przez `anon`; `save_recipe` z obcym id → `P0002`;
+  - `anon`: select zwraca pustą tablicę (bez błędu), insert → `42501`, update/delete → 0 wierszy; katalog (`ingredients`, `unit_conversions`) jest czytelny dla każdego i niezapisywalny — to zamierzony wyjątek;
+  - trasy: JSON (`PUT`/`DELETE` przepisu, `PATCH` pozycji listy, `approve`/`reject` szkicu) → `404 {error:"not_found"}`; trasy formularzy planu → `303` + `error=recipe_not_found|not_found` (`redirectTarget`). Obcy id musi dawać dokładnie tę samą odpowiedź co losowy UUID (brak wyroczni istnienia);
+  - storage (`recipe-photos`): odczyt cudzego obiektu (`download`, `createSignedUrl`) → `404`, `list` i `remove` → pusty wynik bez błędu, zapis (`upload`, `update`) → `403`; klucz `<B>/../<A>/…` nie nadpisuje obiektu A; „B ustawia własne `recipes.photo_path` na ścieżkę A” nie daje dostępu przez `signRecipePhotoUrls`/`removeRecipePhotos`;
+  - każdy `it` ma własne dane i daty; `shopping_lists` ma `unique(user_id)`, więc test listy buduje ją od nowa (`createShoppingList` zastępuje listę użytkownika); plik = dwie rejestracje (limit 30 / 5 min; pełny przebieg ma dziś 17).
+- **Sprawdzenie niepustości testu** (po każdej fazie izolacji): poluzuj politykę lokalnie (`docker exec -i supabase_db_<projekt> psql -U postgres -d postgres`), uruchom plik, zobacz czerwony test, przywróć `npx supabase db reset`. Postgres stosuje politykę SELECT także do UPDATE/DELETE, więc poluzowanie samej polityki UPDATE nic nie zmienia, dopóki SELECT ukrywa wiersz — luzuj SELECT + UPDATE + DELETE razem, żeby zobaczyć testy zapisu.
+- **Reference test**: `src/test/isolation/rest-isolation.integration.test.ts` (tabele, RPC, anon), `src/test/api/isolation.integration.test.ts` (trasy), `src/test/isolation/storage-isolation.integration.test.ts` (bucket). Ryzyko #4.
 
 ### 6.5 Adding a test for a chat action / draft
 
-- TBD — see §3 Phase 3 (brak zapisu bez zatwierdzenia, podwójne zatwierdzenie, zmieniony payload); limit kosztu — see §3 Phase 4.
+- **Location**: poziom repozytorium — `src/lib/assistant/drafts.integration.test.ts`; trasy — `src/test/api/assistant-drafts.integration.test.ts`.
+- **Run locally**: jak w §6.2.
+- **Rejestr akcji jest pusty** (`assistantActions = []`, `src/lib/assistant/registry.ts`), więc nie ma jeszcze prawdziwego zapisu do chronienia. Test używa **akcji testowej** `create_test_recipe` (ścisły schemat `{ name, servings }`, `summarize` podaje oba pola, `execute` wywołuje prawdziwy `saveRecipe` jako zatwierdzający), dzięki czemu „baza się zmieniła” to po prostu przepis o unikalnej nazwie odczytany przez klienta właściciela:
+  - poziom repozytorium: akcja wstrzyknięta przez `ApproveDraftDeps.actions` / zależność `actions` w `runAssistantTurn`; szkice przez prawdziwe `createAssistantRepository(client)`; model to atrapa `createMessage` (jak w `chat.test.ts`); `recordUsage` to `vi.fn` (`ai_usage` poza zakresem);
+  - poziom tras: `vi.mock("@/lib/assistant/registry", …)` z asynchroniczną fabryką i dynamicznymi importami (`zod`, `saveRecipe`, `findActionIn`), bo fabryka jest hoistowana; `holder.executed` zlicza wykonania akcji; szkice tworzone jako właściciel przez `createDraft`.
+- **Zasady**:
+  - asercje na stanie bazy (liczba przepisów o tej nazwie, wiersz szkicu odczytany ponownie), nie tylko na wartości zwróconej przez `approveDraft` / trasę;
+  - nigdy tylko „idealny szkic od modelu”: nieprawidłowe dane, nieznane narzędzie, urwane wywołanie (`stop_reason: "max_tokens"`) i dodatkowy klucz nie tworzą szkicu ani przepisu;
+  - „raz” sprawdzaj kolejnym zatwierdzeniem (`not_pending`) **i** współbieżnym `Promise.all` 5 zatwierdzeń: dokładnie jedno `ok`, jedno wykonanie, jeden przepis;
+  - cudzy szkic: `approveDraft`/`rejectDraft`/trasy → `not_found` / `404`, szkic A nadal `pending`, brak przepisu, `listPendingDrafts` B go nie zawiera, a REST select/update B trafia 0 wierszy;
+  - kontrakt tras: `401 {error:"unauthorized"}` (klient z ważną sesją, ale bez `locals.user` — zatrzymuje tylko własna kontrola trasy), nie-UUID i obcy id → `404`, ponowne zatwierdzenie i mieszanka reject/approve → `409 {error:"not_pending"}`, `200` z DTO szkicu **bez** klucza `payload`;
+  - przypadki przypinające obecne zachowanie (a nie wymaganie) mają w nazwie `describe` jawną etykietę „characterization (pins current behaviour, not a requirement; see follow-up in test-plan §6.6)” — zmiana zachowania ma je aktualizować świadomie.
+- **Sprawdzenie niepustości testu**: usuń `.eq("status", from)` w `repository.ts` (czerwone: podwójne i współbieżne zatwierdzenie), pomiń `safeParse` w `runAction` w `drafts.ts` (czerwony: zmieniony, nieprawidłowy payload), wywołaj `execute` w `proposeDraft` (czerwone: brak zapisu bez zatwierdzenia), zmień mapowanie 404/409 lub kontrolę 401 w `approve.ts` (czerwone: testy tras); po każdym `git checkout --` zmienionego pliku.
+- **Reference test**: oba pliki powyżej. Ryzyko #5; limit kosztu — see §3 Phase 4.
 
 ### 6.6 Per-rollout-phase notes
 
@@ -183,6 +208,17 @@ the relevant rollout phase ships; before that, the sub-section reads
 - Pinezki parsowania ilości (unit): polskie `"1,000"` = 1 (przecinek dziesiętny) — decyzja planu, nie błąd; `"1.000,5"` i inne wielokrotne separatory nie przechodzą walidacji; serwer nie normalizuje przecinków (robi to klient, `normalizeQuantity`).
 - Poza zakresem: okablowanie cookie → sesja w `src/lib/supabase.ts` (pokrywa `npm run smoke`); ścieżki zdjęć przepisu (upload, wymiana, `removePhoto`; wymagają bucketu i wymuszonych awarii storage); izolacja danych (cudze id) — §3 Phase 3.
 - Cel dzienny zapisuje na wierszu `(użytkownik, dziś)`, a „dziś” liczone jest w czasie asercji (`todayInAppTimeZone()`); przebieg przekraczający północ Europe/Warsaw może zrobić flake — zaakceptowane, wystarczy powtórzyć.
+
+**Phase 3 — Data isolation and draft approval** (`context/changes/testing-data-isolation-and-draft-approval/`):
+
+- Bez zmian w kodzie produkcyjnym i polityk; żadna próba B nie dotknęła danych A, a wszystko, co badanie odczytało statycznie (0 wierszy zamiast błędu, `42501`, `P0002`, kształty odpowiedzi Storage), potwierdziło się na pierwszym żywym przebiegu. Kontrakt „nie twoje” to 404 dla tras JSON, ale `303 ?error=` dla tras formularzy planu (dodanie i usunięcie posiłku) — odpowiedź na obcy id jest identyczna jak na losowy UUID.
+- **Przypięta luka (ryzyko #5): „zmieniony payload jest odrzucany” nie jest zaimplementowane.** Polityki `assistant_drafts` sprawdzają tylko `user_id = auth.uid()` (bez ograniczeń kolumn), więc właściciel może przez REST zmienić `payload`, `summary`, `action` i `status` własnego szkicu. Testy z etykietą „characterization” przypinają skutki: nieprawidłowy payload → `failed` bez wykonania; inny, wciąż poprawny payload → wykonuje się z podmienionymi danymi, a zapisane `summary` pokazuje stare; reset `applied → pending` → ponowne wykonanie (drugi przepis); szkic wymuszony na `applying` nigdy się nie odzyskuje (`not_pending`); luźny schemat zapisuje surowy payload z dodatkowym kluczem, a `summary` powstaje z danych po parsowaniu; brak limitu rozmiaru payloadu i `summary`.
+- **Follow-up** (do wzięcia przy S-05, gdy pierwsza prawdziwa akcja trafi do rejestru): niezmienność `payload`/`summary`/`action` po utworzeniu (trigger albo uprawnienia kolumnowe), jednokierunkowe przejścia statusu, skrót lub wersja payloadu sprawdzane przy zatwierdzeniu, odzyskiwanie ze statusu `applying`. Testy „characterization” wtedy świadomie zmienić na wymagania.
+- Test tras zatwierdzania wymaga `vi.mock` rejestru (pusty w produkcji); zwykły test akcji — wstrzyknięcia przez `ApproveDraftDeps.actions`. Po wejściu prawdziwego rejestru test tras nadal używa akcji testowej, żeby nie zależeć od treści akcji produkcyjnych.
+- `npm run lint` i Vitest nie sprawdzają typów: błąd `Uint8Array<ArrayBufferLike>` vs `Blob` w teście storage wyszedł dopiero w `astro check` — uruchamiaj `npx astro check` przy testach z `Blob`/`Uint8Array` (obejście: `new Blob([new Uint8Array(bytes)])`).
+- Użytkownicy testowi, szkice, przepisy i obiekty storage zostają w lokalnej bazie do `npx supabase db reset`; pełny przebieg `npm run test:integration` robi dziś 17 rejestracji (limit 30 / 5 min), więc kilka kolejnych przebiegów w ciągu pięciu minut trafi w limit.
+- Poza zakresem: wstawianie przez członka dowolnego `cost_usd` do `ai_usage` zawyża globalną sumę `ai_cost_this_month()` (insert wymaga tylko `cost_usd >= 0`) — §3 Phase 4 (ryzyko #6); okablowanie cookie → sesja i middleware (pokrywa `npm run smoke`); punkty końcowe GraphQL i S3; widoczność `ingredients.created_by` dla wszystkich członków (decyzja o współdzieleniu katalogu).
+- Poprawki do §2 z badania, **nie przeniesione** (do `/10x-test-plan --refresh`): sformułowanie #4 powinno dopuszczać `303` z kluczem błędu zamiast 404 dla tras planu; przesłanki #5 („zmieniony payload jest odrzucany”, „zapis odpowiada pokazanemu szkicowi”) opisują zachowanie, którego dziś nie ma, a prawdziwy zapis pojawi się dopiero z S-05+.
 
 ## 7. What We Deliberately Don't Test
 
