@@ -135,6 +135,7 @@ async function proposeViaModel(
       createDraft: (input) => repository.createDraft(input),
       recordUsage: vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve()),
       actions,
+      context: { supabase: user.supabase, userId: user.userId },
       model: MODEL,
     },
     [{ role: "user", content: "Dodaj przepis" }],

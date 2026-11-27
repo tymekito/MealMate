@@ -24,8 +24,12 @@ export interface AssistantAction<TInput = unknown> {
   description: string;
   /** Strict object schema; also the source of the tool's JSON Schema. */
   inputSchema: z.ZodType<TInput>;
-  /** One-line Polish summary shown on the draft card. */
-  summarize(input: TInput): string;
+  /**
+   * Polish summary shown on the draft card (may span several lines). It runs when the draft is
+   * proposed, before anything is saved, so it may read the member's data through `ctx` but must
+   * never write.
+   */
+  summarize(input: TInput, ctx: AssistantActionContext): string | Promise<string>;
   execute(ctx: AssistantActionContext, input: TInput): Promise<AssistantActionResult>;
 }
 

@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { findActionIn, toTools, type AssistantAction } from "@/lib/assistant/actions";
+import { findActionIn, toTools, type AssistantAction, type AssistantActionContext } from "@/lib/assistant/actions";
 import type { AssistantDraftDTO } from "@/types";
 
 /** Upper bound on model calls handling one member message. */
@@ -26,6 +26,8 @@ export interface AssistantTurnDeps {
   createDraft(input: CreateDraftInput): Promise<AssistantDraftDTO>;
   recordUsage(model: string, usage: Anthropic.Usage): Promise<void>;
   actions: AssistantAction[];
+  /** The member's session, handed to `summarize` so a draft's summary can read their data. */
+  context: AssistantActionContext;
   /** Model id as the chosen gateway names it. */
   model: string;
 }
@@ -61,11 +63,16 @@ async function proposeDraft(
     return toolError(toolUse, `Nieprawidłowe dane narzędzia:\n${z.prettifyError(parsed.error)}\nNie utworzono szkicu.`);
   }
 
-  const draft = await deps.createDraft({
-    action: action.name,
-    payload: toolUse.input,
-    summary: action.summarize(parsed.data),
-  });
+  let summary: string;
+  try {
+    summary = await action.summarize(parsed.data, deps.context);
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log; the model is told the draft was not created
+    console.error(`Failed to summarize a "${action.name}" draft`, error);
+    return toolError(toolUse, "Nie udało się przygotować szkicu. Nie utworzono szkicu.");
+  }
+
+  const draft = await deps.createDraft({ action: action.name, payload: toolUse.input, summary });
   drafts.push(draft);
   return {
     type: "tool_result",
