@@ -309,28 +309,28 @@ None — no schema or data changes. Test users and rows stay in the local DB unt
 
 #### Automated
 
-- [x] 3.1 New file passes: `npm run test:integration -- src/test/isolation/storage-isolation.integration.test.ts`
-- [x] 3.2 Full integration suite passes: `npm run test:integration`
-- [x] 3.3 Lint passes: `npm run lint`
+- [x] 3.1 New file passes: `npm run test:integration -- src/test/isolation/storage-isolation.integration.test.ts` — ae7c55f
+- [x] 3.2 Full integration suite passes: `npm run test:integration` — ae7c55f
+- [x] 3.3 Lint passes: `npm run lint` — ae7c55f
 
 #### Manual
 
-- [x] 3.4 Mutation check: loosen the `recipe_photos_select_authenticated` folder predicate locally, confirm B's download/list cases fail, restore with `npx supabase db reset`
-- [x] 3.5 Re-read Storage assertions against the first live run and tighten to observed behaviour, noting it in the file header
+- [x] 3.4 Mutation check: loosen the `recipe_photos_select_authenticated` folder predicate locally, confirm B's download/list cases fail, restore with `npx supabase db reset` — ae7c55f
+- [x] 3.5 Re-read Storage assertions against the first live run and tighten to observed behaviour, noting it in the file header — ae7c55f
 
 ### Phase 4: Draft lifecycle on the real database
 
 #### Automated
 
-- [ ] 4.1 New file passes: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
-- [ ] 4.2 Unit suite unchanged and green: `npm test`
-- [ ] 4.3 Full integration suite passes: `npm run test:integration`
-- [ ] 4.4 Lint passes: `npm run lint`
+- [x] 4.1 New file passes: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
+- [x] 4.2 Unit suite unchanged and green: `npm test`
+- [x] 4.3 Full integration suite passes: `npm run test:integration`
+- [x] 4.4 Lint passes: `npm run lint`
 
 #### Manual
 
-- [ ] 4.5 Mutation checks reverted afterwards: remove the status guard in `repository.ts`, skip re-validation in `runAction`, make `proposeDraft` call `execute`; each makes its named test fail
-- [ ] 4.6 Confirm the characterization tests are visibly labelled as pinned current behaviour
+- [x] 4.5 Mutation checks reverted afterwards: remove the status guard in `repository.ts`, skip re-validation in `runAction`, make `proposeDraft` call `execute`; each makes its named test fail
+- [x] 4.6 Confirm the characterization tests are visibly labelled as pinned current behaviour
 
 ### Phase 5: Draft approve/reject routes
 
