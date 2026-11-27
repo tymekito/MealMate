@@ -297,26 +297,26 @@ None — no schema or data changes. Test users and rows stay in the local DB unt
 
 #### Automated
 
-- [x] 2.1 New file passes: `npm run test:integration -- src/test/api/isolation.integration.test.ts`
-- [x] 2.2 Full integration suite passes: `npm run test:integration`
-- [x] 2.3 Lint passes: `npm run lint`
+- [x] 2.1 New file passes: `npm run test:integration -- src/test/api/isolation.integration.test.ts` — a2d7647
+- [x] 2.2 Full integration suite passes: `npm run test:integration` — a2d7647
+- [x] 2.3 Lint passes: `npm run lint` — a2d7647
 
 #### Manual
 
-- [x] 2.4 Mutation check: make `deleteRecipe` report success regardless of the row count (or drop the recipes delete policy locally), confirm the DELETE case fails, then revert
+- [x] 2.4 Mutation check: make `deleteRecipe` report success regardless of the row count (or drop the recipes delete policy locally), confirm the DELETE case fails, then revert — a2d7647
 
 ### Phase 3: Storage isolation
 
 #### Automated
 
-- [ ] 3.1 New file passes: `npm run test:integration -- src/test/isolation/storage-isolation.integration.test.ts`
-- [ ] 3.2 Full integration suite passes: `npm run test:integration`
-- [ ] 3.3 Lint passes: `npm run lint`
+- [x] 3.1 New file passes: `npm run test:integration -- src/test/isolation/storage-isolation.integration.test.ts`
+- [x] 3.2 Full integration suite passes: `npm run test:integration`
+- [x] 3.3 Lint passes: `npm run lint`
 
 #### Manual
 
-- [ ] 3.4 Mutation check: loosen the `recipe_photos_select_authenticated` folder predicate locally, confirm B's download/list cases fail, restore with `npx supabase db reset`
-- [ ] 3.5 Re-read Storage assertions against the first live run and tighten to observed behaviour, noting it in the file header
+- [x] 3.4 Mutation check: loosen the `recipe_photos_select_authenticated` folder predicate locally, confirm B's download/list cases fail, restore with `npx supabase db reset`
+- [x] 3.5 Re-read Storage assertions against the first live run and tighten to observed behaviour, noting it in the file header
 
 ### Phase 4: Draft lifecycle on the real database
 
