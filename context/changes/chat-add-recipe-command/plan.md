@@ -302,29 +302,29 @@ Sprawdzenie, że prawdziwy model przez prawdziwą bramkę przyjmuje narzędzie `
 
 #### Automated
 
-- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Testy integracyjne `add_recipe` przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test` — ce42806
+- [x] 2.2 Lint przechodzi: `npm run lint` — ce42806
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — ce42806
+- [x] 2.4 Build przechodzi: `npm run build` — ce42806
+- [x] 2.5 Testy integracyjne `add_recipe` przechodzą: `npm run test:integration` — ce42806
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.4 Build przechodzi: `npm run build`
-- [ ] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
-- [ ] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
 
 #### Manual
 
-- [ ] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`): prośba o przepis z pełnymi danymi daje kartę szkicu z nazwą, porcjami, składnikami, krokami i makro, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem przepisu nie ma w `/recipes`
-- [ ] 3.8 „Zatwierdź” pokazuje komunikat „Dodano przepis …”, a przepis w `/recipes` ma to samo makro co szkic; „Odrzuć” nie zapisuje niczego
-- [ ] 3.9 Prośba bez liczby porcji albo bez ilości składnika kończy się pytaniem asystenta, a nie szkicem
-- [ ] 3.10 Składnik spoza katalogu jest oznaczony w szkicu; po zatwierdzeniu widać go na przepisie jako pominięty w makro, a w podpowiedziach składników w formularzu
-- [ ] 3.11 Przepis o istniejącej nazwie ma w szkicu ostrzeżenie „Masz już przepis o tej nazwie.”
-- [ ] 3.12 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury jest rzędu ułamka centa (odnotuj wartość)
-- [ ] 3.13 Na produkcji po `npm run deploy`: to samo przejście z telefonu, jedną ręką
+- [x] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`): prośba o przepis z pełnymi danymi daje kartę szkicu z nazwą, porcjami, składnikami, krokami i makro, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem przepisu nie ma w `/recipes`
+- [x] 3.8 „Zatwierdź” pokazuje komunikat „Dodano przepis …”, a przepis w `/recipes` ma to samo makro co szkic; „Odrzuć” nie zapisuje niczego
+- [x] 3.9 Prośba bez liczby porcji albo bez ilości składnika kończy się pytaniem asystenta, a nie szkicem
+- [x] 3.10 Składnik spoza katalogu jest oznaczony w szkicu; po zatwierdzeniu widać go na przepisie jako pominięty w makro, a w podpowiedziach składników w formularzu
+- [x] 3.11 Przepis o istniejącej nazwie ma w szkicu ostrzeżenie „Masz już przepis o tej nazwie.”
+- [x] 3.12 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury jest rzędu ułamka centa (odnotuj wartość)
+- [x] 3.13 Na produkcji po `npm run deploy`: to samo przejście z telefonu, jedną ręką
