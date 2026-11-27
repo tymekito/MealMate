@@ -1,7 +1,7 @@
 ---
 change_id: draft-payload-integrity
 title: Protect assistant drafts from changes after the member has seen the summary
-status: implementing
+status: implemented
 created: 2026-11-27
 updated: 2026-11-27
 archived_at: null

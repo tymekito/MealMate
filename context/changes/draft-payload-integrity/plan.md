@@ -270,13 +270,13 @@ New migration `20261127220000_assistant_draft_guard.sql`: additive (`updated_at`
 
 #### Automated
 
-- [x] 3.1 Full integration suite passes: `npm run test:integration`
-- [x] 3.2 Unit suite passes: `npm test`
-- [x] 3.3 Lint and type check pass: `npm run lint` and `npx astro check`
-- [x] 3.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md`
+- [x] 3.1 Full integration suite passes: `npm run test:integration` — 4951cc2
+- [x] 3.2 Unit suite passes: `npm test` — 4951cc2
+- [x] 3.3 Lint and type check pass: `npm run lint` and `npx astro check` — 4951cc2
+- [x] 3.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md` — 4951cc2
 
 #### Manual
 
-- [x] 3.5 test-plan §6.5/§6.6 read correctly to someone new and no statement still claims the registry is empty or the payload gap is open
+- [x] 3.5 test-plan §6.5/§6.6 read correctly to someone new and no statement still claims the registry is empty or the payload gap is open — 4951cc2
 - [ ] 3.6 Before deploying the app: apply the migration to the hosted Supabase project and confirm the trigger exists
 - [ ] 3.7 After deploying: a normal draft approval and a chat reload work on the hosted app
