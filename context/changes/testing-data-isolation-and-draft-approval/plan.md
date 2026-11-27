@@ -322,27 +322,27 @@ None — no schema or data changes. Test users and rows stay in the local DB unt
 
 #### Automated
 
-- [x] 4.1 New file passes: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
-- [x] 4.2 Unit suite unchanged and green: `npm test`
-- [x] 4.3 Full integration suite passes: `npm run test:integration`
-- [x] 4.4 Lint passes: `npm run lint`
+- [x] 4.1 New file passes: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts` — 5b9badf
+- [x] 4.2 Unit suite unchanged and green: `npm test` — 5b9badf
+- [x] 4.3 Full integration suite passes: `npm run test:integration` — 5b9badf
+- [x] 4.4 Lint passes: `npm run lint` — 5b9badf
 
 #### Manual
 
-- [x] 4.5 Mutation checks reverted afterwards: remove the status guard in `repository.ts`, skip re-validation in `runAction`, make `proposeDraft` call `execute`; each makes its named test fail
-- [x] 4.6 Confirm the characterization tests are visibly labelled as pinned current behaviour
+- [x] 4.5 Mutation checks reverted afterwards: remove the status guard in `repository.ts`, skip re-validation in `runAction`, make `proposeDraft` call `execute`; each makes its named test fail — 5b9badf
+- [x] 4.6 Confirm the characterization tests are visibly labelled as pinned current behaviour — 5b9badf
 
 ### Phase 5: Draft approve/reject routes
 
 #### Automated
 
-- [ ] 5.1 New file passes: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts`
-- [ ] 5.2 Full integration suite passes: `npm run test:integration`
-- [ ] 5.3 Lint passes: `npm run lint`
+- [x] 5.1 New file passes: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts`
+- [x] 5.2 Full integration suite passes: `npm run test:integration`
+- [x] 5.3 Lint passes: `npm run lint`
 
 #### Manual
 
-- [ ] 5.4 Mutation check: change the 409/404 mapping in `approve.ts` locally, confirm the double-approval case fails, then revert
+- [x] 5.4 Mutation check: change the 409/404 mapping in `approve.ts` locally, confirm the double-approval case fails, then revert
 
 ### Phase 6: Cookbook patterns and status
 
