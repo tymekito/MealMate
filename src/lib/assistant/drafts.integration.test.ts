@@ -12,6 +12,7 @@ import {
   type ApproveDraftDeps,
 } from "@/lib/assistant/drafts";
 import { createAssistantRepository } from "@/lib/assistant/repository";
+import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { getRecipe, saveRecipe } from "@/lib/services/recipes-repository";
 import { draftRow, recipesNamed } from "@/test/integration/fixtures";
 import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/test/integration/supabase";
@@ -145,6 +146,7 @@ function proposeViaModel(
       recordUsage: vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve()),
       actions,
       context: { supabase: user.supabase, userId: user.userId },
+      today: todayInAppTimeZone(),
       model: MODEL,
     },
     [{ role: "user", content: "Dodaj przepis" }],

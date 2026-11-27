@@ -7,6 +7,7 @@ import { resolveAssistantGateway } from "@/lib/assistant/gateway";
 import { isBudgetExhausted } from "@/lib/assistant/pricing";
 import { assistantActions } from "@/lib/assistant/registry";
 import { createAssistantRepository } from "@/lib/assistant/repository";
+import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { createClient } from "@/lib/supabase";
 
 export const prerender = false;
@@ -69,6 +70,7 @@ export const POST: APIRoute = async (context) => {
         recordUsage: (model, usage) => repository.recordUsage(model, usage),
         actions: assistantActions,
         context: { supabase, userId: context.locals.user.id },
+        today: todayInAppTimeZone(),
         model: gateway.model,
       },
       // Shape outline validated above; block contents are validated by the API.

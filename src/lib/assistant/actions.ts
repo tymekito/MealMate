@@ -8,6 +8,18 @@ export interface AssistantActionContext {
   userId: string;
 }
 
+/**
+ * Thrown by `summarize` when a request cannot become a draft for a reason the member should hear
+ * about (for example, no planned meals on the chosen days). It is an expected outcome, not a failure:
+ * the message must be Polish and is handed to the model as the tool's error, so it can tell the member.
+ */
+export class DraftRejectedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DraftRejectedError";
+  }
+}
+
 export interface AssistantActionResult {
   /** Shown to the member after approval. */
   message: string;
@@ -31,7 +43,7 @@ export interface AssistantAction<TInput = unknown> {
   /**
    * Polish summary shown on the draft card (may span several lines). It runs when the draft is
    * proposed, before anything is saved, so it may read the member's data through `ctx` but must
-   * never write.
+   * never write. It may throw `DraftRejectedError` to refuse the proposal with a reason for the member.
    */
   summarize(input: TInput, ctx: AssistantActionContext): string | Promise<string>;
   execute(ctx: AssistantActionContext, input: TInput): Promise<AssistantActionResult>;

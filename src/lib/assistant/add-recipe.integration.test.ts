@@ -6,6 +6,7 @@ import { addRecipeAction } from "@/lib/assistant/add-recipe";
 import { runAssistantTurn } from "@/lib/assistant/chat";
 import { approveDraft, rejectDraft, type ApproveDraftDeps } from "@/lib/assistant/drafts";
 import { createAssistantRepository } from "@/lib/assistant/repository";
+import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { getRecipe, saveRecipe } from "@/lib/services/recipes-repository";
 import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
 
@@ -78,6 +79,7 @@ async function proposeViaModel(user: TestUser, input: unknown) {
       recordUsage: vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve()),
       actions: [addRecipeAction],
       context: { supabase: user.supabase, userId: user.userId },
+      today: todayInAppTimeZone(),
       model: MODEL,
     },
     [{ role: "user", content: "Dodaj przepis" }],

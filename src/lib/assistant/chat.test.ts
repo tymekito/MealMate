@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { AssistantAction, AssistantActionContext } from "@/lib/assistant/actions";
+import { DraftRejectedError, type AssistantAction, type AssistantActionContext } from "@/lib/assistant/actions";
 import { MAX_MODEL_CALLS_PER_TURN, runAssistantTurn, type CreateDraftInput } from "@/lib/assistant/chat";
 import type { AssistantDraftDTO } from "@/types";
 
@@ -91,6 +91,7 @@ function setup(responses: Anthropic.Message[]) {
     recordUsage,
     actions: [addItem] as AssistantAction[],
     context,
+    today: "2026-11-27",
     model: MODEL,
   };
   return { deps, createMessage, createDraft, recordUsage, execute, context };
@@ -136,6 +137,15 @@ describe("runAssistantTurn", () => {
     });
     expect(typeof params.system).toBe("string");
     expect(params.tools).toEqual([expect.objectContaining({ name: "add_shopping_item", strict: true })]);
+  });
+
+  it("tells the model today's date and weekday in the system prompt", async () => {
+    const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
+
+    await runAssistantTurn(deps, history);
+
+    const { system } = createMessage.mock.calls[0]?.[0] ?? {};
+    expect(system).toContain("Dzisiaj jest piątek, 27 listopada 2026 (2026-11-27).");
   });
 
   it("sends no tools when the registry is empty", async () => {
@@ -261,8 +271,41 @@ describe("runAssistantTurn", () => {
     expect(createDraft).not.toHaveBeenCalled();
     expect(result.drafts).toEqual([]);
     const [toolResult] = toolResults(result.appendedMessages[1]);
-    expect(toolResult).toMatchObject({ tool_use_id: "tu_1", is_error: true });
+    expect(toolResult).toMatchObject({
+      tool_use_id: "tu_1",
+      is_error: true,
+      content: "Nie udało się przygotować szkicu. Nie utworzono szkicu.",
+    });
     expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
+
+  it("hands a rejection's reason to the model, without a draft and without logging an error", async () => {
+    const { deps, createDraft } = setup([
+      response("tool_use", [toolUse("tu_1", "add_recipe", { name: "owsianka", quantity: 1 })]),
+      response("end_turn", [text("W tych dniach nic nie zaplanowano.")]),
+    ]);
+    const recipe: AssistantAction<AddItemInput> = {
+      name: "add_recipe",
+      description: "Dodaje przepis.",
+      inputSchema: z.strictObject({ name: z.string().min(1), quantity: z.number().positive() }),
+      summarize: () => Promise.reject(new DraftRejectedError("W wybranych dniach nie ma posiłków.")),
+      execute: () => Promise.resolve({ message: "Dodano." }),
+    };
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await runAssistantTurn({ ...deps, actions: [recipe] }, history);
+
+    expect(createDraft).not.toHaveBeenCalled();
+    expect(result.drafts).toEqual([]);
+    const [toolResult] = toolResults(result.appendedMessages[1]);
+    expect(toolResult).toEqual({
+      type: "tool_result",
+      tool_use_id: "tu_1",
+      content: "W wybranych dniach nie ma posiłków. Nie utworzono szkicu.",
+      is_error: true,
+    });
+    expect(logged).not.toHaveBeenCalled();
     logged.mockRestore();
   });
 

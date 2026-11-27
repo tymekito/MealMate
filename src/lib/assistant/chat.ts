@@ -1,6 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { findActionIn, toTools, type AssistantAction, type AssistantActionContext } from "@/lib/assistant/actions";
+import {
+  DraftRejectedError,
+  findActionIn,
+  toTools,
+  type AssistantAction,
+  type AssistantActionContext,
+} from "@/lib/assistant/actions";
+import { formatPlanDate } from "@/lib/services/meal-plan";
 import type { AssistantDraftDTO } from "@/types";
 
 /** Upper bound on model calls handling one member message. */
@@ -8,12 +15,18 @@ export const MAX_MODEL_CALLS_PER_TURN = 3;
 
 const MAX_TOKENS = 4096;
 
-const SYSTEM_PROMPT = `Jesteś asystentem aplikacji MealMate, która pomaga planować posiłki, przepisy i zakupy.
+const BASE_SYSTEM_PROMPT = `Jesteś asystentem aplikacji MealMate, która pomaga planować posiłki, przepisy i zakupy.
 Odpowiadaj po polsku, zwięźle i rzeczowo.
 Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś — sam niczego nie zapisujesz.
 Zmiany w danych użytkownika proponujesz wyłącznie za pomocą dostępnych narzędzi. Każde wywołanie narzędzia tworzy jedynie szkic, który użytkownik musi zatwierdzić, zanim cokolwiek zostanie zapisane — powiedz mu o tym.
 Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.
 Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, liczbę porcji i ilość z jednostką każdego składnika. Gdy czegoś brakuje, dopytaj użytkownika; nigdy nie zgaduj ani nie wymyślaj ilości.`;
+
+/** The system prompt with today's date, so the model can turn "jutro" or a weekday into a date. */
+function systemPrompt(today: string): string {
+  return `${BASE_SYSTEM_PROMPT}
+Dzisiaj jest ${formatPlanDate(today)} (${today}).`;
+}
 
 export interface CreateDraftInput {
   action: string;
@@ -29,6 +42,8 @@ export interface AssistantTurnDeps {
   actions: AssistantAction[];
   /** The member's session, handed to `summarize` so a draft's summary can read their data. */
   context: AssistantActionContext;
+  /** Today's date (`YYYY-MM-DD`, in the app's time zone), given to the model in the system prompt. */
+  today: string;
   /** Model id as the chosen gateway names it. */
   model: string;
 }
@@ -68,6 +83,9 @@ async function proposeDraft(
   try {
     summary = await action.summarize(parsed.data, deps.context);
   } catch (error) {
+    if (error instanceof DraftRejectedError) {
+      return toolError(toolUse, `${error.message} Nie utworzono szkicu.`);
+    }
     // eslint-disable-next-line no-console -- server-side log; the model is told the draft was not created
     console.error(`Failed to summarize a "${action.name}" draft`, error);
     return toolError(toolUse, "Nie udało się przygotować szkicu. Nie utworzono szkicu.");
@@ -102,7 +120,7 @@ export async function runAssistantTurn(
       model: deps.model,
       max_tokens: MAX_TOKENS,
       output_config: { effort: "low" },
-      system: SYSTEM_PROMPT,
+      system: systemPrompt(deps.today),
       messages: [...history, ...appendedMessages],
       ...(tools ? { tools } : {}),
     });
