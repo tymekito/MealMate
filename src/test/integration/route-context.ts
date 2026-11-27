@@ -12,7 +12,8 @@ import type { User } from "@supabase/supabase-js";
  *   vi.mock("@/lib/supabase", () => ({ createClient: () => holder.client }));
  *   // beforeAll: ({ supabase, userId } = await createSignedInClient()); holder.client = supabase;
  *
- * One signed-in user per test file.
+ * Up to two users per file (two sign-ups; sign-ups are rate limited to 30 per 5 min): one is the norm,
+ * a second only for cross-user isolation tests, which switch `holder.client` and `userId` per call.
  */
 
 const DUMMY_ORIGIN = "http://localhost";

@@ -17,7 +17,9 @@ export function uniqueName(prefix: string): string {
 
 /**
  * Signs up a fresh user on the local Supabase and returns an RLS-scoped client the repositories accept.
- * Call once per test file (sign-ups are rate limited per IP) and share the client within the file.
+ * Up to two users per test file (two sign-ups; sign-ups are rate limited to 30 per 5 min per IP):
+ * one is the norm, two (see `createUserPair`) only for cross-user isolation tests. Share the clients
+ * within the file.
  */
 export async function createSignedInClient(): Promise<{ supabase: SupabaseClient<Database>; userId: string }> {
   const { url, anonKey } = inject("supabase");
@@ -35,6 +37,30 @@ export async function createSignedInClient(): Promise<{ supabase: SupabaseClient
   }
 
   return { supabase, userId: data.user.id };
+}
+
+/**
+ * Two independent signed-in users (two sign-ups), for tests where B tries to touch A's data.
+ * Each has its own session; neither can see the other's rows unless a policy is wrong.
+ */
+export async function createUserPair(): Promise<{
+  a: { supabase: SupabaseClient<Database>; userId: string };
+  b: { supabase: SupabaseClient<Database>; userId: string };
+}> {
+  const a = await createSignedInClient();
+  const b = await createSignedInClient();
+  return { a, b };
+}
+
+/**
+ * An unauthenticated client: the anon key, no sign-in, no session. Connects to the same local
+ * Supabase as `createSignedInClient` (`inject("supabase")`), so the localhost-only guard applies.
+ */
+export function createAnonClient(): SupabaseClient<Database> {
+  const { url, anonKey } = inject("supabase");
+  return createClient<Database>(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 /** Resolves the database ids of seed ingredients by exact name; throws if any is missing. */
