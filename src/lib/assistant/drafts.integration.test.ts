@@ -32,22 +32,27 @@ import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/
  *   - rows are visible and writable only to their owner (own-row select/insert/update policies), so
  *     B's approve/reject of A's draft is `not_found`, and B's REST select/update of it match 0 rows.
  *
+ * "draft integrity (database guard)" holds the requirements of the `assistant_drafts_guard` trigger
+ * (supabase/migrations/20261127220000_assistant_draft_guard.sql), which applies to every client,
+ * direct REST included: a draft's `id`, `action`, `payload`, `summary`, `user_id` and `created_at` never
+ * change; `applied`, `failed` and `rejected` rows are frozen; the status only moves
+ * `pending -> applying | rejected` and `applying -> applied | failed`; `result_message`, `error` and
+ * `decided_at` change only together with a terminal status; `updated_at` advances on every change.
+ * A refused update is a `42501` error (the message is for developers and is not pinned) and leaves
+ * the row exactly as it was.
+ *
  * The characterization block pins what the code does today, not what the PRD requires; each case
  * is a gap or a missing limit found while reading the code (research.md §3, Gaps A to C) and its
  * rename or removal is the follow-up (test-plan §6.6):
- *   - the owner can edit `payload`, `status` through PostgREST (the update policy checks only
- *     `user_id`), so a tampered but schema-valid payload is executed while the stored summary is
- *     stale; an invalid one fails the draft; `applied -> pending` re-arms a draft for a second run;
  *   - a draft left in `applying` (a crash between claim and final update) is never recovered;
  *   - the raw model payload is stored as sent (extra keys included) while the summary is built
  *     from the parsed data; there is no size limit on payload or summary.
  *
- * The parts the research only read statically were observed on a live run and are pinned: the owner's
- * REST update of `payload` / `status` / `summary` succeeds (1 row); B's REST select and update of A's
- * draft succeed with 0 rows (never an error); B's `approveDraft` / `rejectDraft` on A's draft are
- * `not_found`; five concurrent approvals give one `ok` and four `not_pending`, one `execute` call and
- * one recipe; a draft forced to `applying` stays there; an `applied -> pending` reset re-arms the
- * draft (second recipe); a 20 kB payload and summary are stored and approved without any error.
+ * The parts the research only read statically were observed on a live run and are pinned: B's REST
+ * select and update of A's draft succeed with 0 rows (never an error); B's `approveDraft` /
+ * `rejectDraft` on A's draft are `not_found`; five concurrent approvals give one `ok` and four
+ * `not_pending`, one `execute` call and one recipe; a draft forced to `applying` stays there; a 20 kB
+ * payload and summary are stored and approved without any error.
  *
  * Each `it` creates its own recipes (run-unique names), drafts and action spies, so tests do not
  * depend on each other. One file = two sign-ups (A and B).
@@ -188,11 +193,27 @@ async function draftCount(user: TestUser): Promise<number> {
   return count ?? 0;
 }
 
-/** What the owner can do to its own draft row through PostgREST (no column limit on the update policy). */
+/** The owner's own update of a draft row through PostgREST, whatever the outcome (the guard trigger decides). */
+function ownerTriesUpdate(user: TestUser, id: string, patch: Partial<DraftRow>) {
+  return user.supabase.from("assistant_drafts").update(patch).eq("id", id).select();
+}
+
+/** A legal update the owner makes through PostgREST: it succeeds and touches exactly one row. */
 async function ownerUpdatesDraft(user: TestUser, id: string, patch: Partial<DraftRow>): Promise<void> {
-  const { data, error } = await user.supabase.from("assistant_drafts").update(patch).eq("id", id).select();
+  const { data, error } = await ownerTriesUpdate(user, id, patch);
   expect(error).toBeNull();
   expect(data).toHaveLength(1);
+}
+
+/** The guard trigger refused the update with `insufficient_privilege` and a message (not pinned). */
+function expectGuardRefused(result: { error: { code: string; message: string } | null }, context: string): void {
+  expect(result.error?.code, context).toBe("42501");
+  expect(result.error?.message, context).toMatch(/\S/);
+}
+
+/** `updated_at` as a timestamp, for "advanced" comparisons (separate requests are more than 1 ms apart). */
+function updatedAtMs(row: DraftRow): number {
+  return Date.parse(row.updated_at);
 }
 
 describe("assistant draft lifecycle against the database", () => {
@@ -429,6 +450,276 @@ describe("assistant draft lifecycle against the database", () => {
     });
   });
 
+  describe("draft integrity (database guard)", () => {
+    it.each([
+      {
+        label: "payload edited to another valid value",
+        patch: ({ name }: { name: string; bUserId: string }): Partial<DraftRow> => ({
+          payload: { name: `${name} swapped`, servings: 9 },
+        }),
+      },
+      {
+        label: "payload edited to an invalid shape",
+        patch: ({ name }: { name: string; bUserId: string }): Partial<DraftRow> => ({
+          payload: { name, servings: "many" },
+        }),
+      },
+      { label: "summary rewritten", patch: (): Partial<DraftRow> => ({ summary: "Zapisz coś zupełnie innego" }) },
+      { label: "action changed", patch: (): Partial<DraftRow> => ({ action: "delete_everything" }) },
+      {
+        label: "draft handed to another user",
+        patch: ({ bUserId }: { name: string; bUserId: string }): Partial<DraftRow> => ({ user_id: bUserId }),
+      },
+      { label: "id replaced", patch: (): Partial<DraftRow> => ({ id: crypto.randomUUID() }) },
+      {
+        label: "created_at backdated",
+        patch: (): Partial<DraftRow> => ({ created_at: "2000-01-01T00:00:00+00:00" }),
+      },
+    ])("the owner's REST update is refused and the row is unchanged: $label", async ({ patch }) => {
+      const name = uniqueName("Draft guard-content");
+      const { actions, execute } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+      const before = await draftRow(a, draft.id);
+
+      const result = await ownerTriesUpdate(a, draft.id, patch({ name, bUserId: b.userId }));
+
+      expectGuardRefused(result, "content update");
+      expect(result.data).toBeNull();
+      // Full-row snapshot: no column moved, `updated_at` included (a refused update changes nothing).
+      expect(await draftRow(a, draft.id)).toEqual(before);
+      expect(execute).not.toHaveBeenCalled();
+      expect(await recipesNamed(a, name)).toEqual([]);
+    });
+
+    it("a legal change combined with a forbidden one is refused as a whole", async () => {
+      const name = uniqueName("Draft guard-mixed");
+      const { actions } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+      const before = await draftRow(a, draft.id);
+
+      const result = await ownerTriesUpdate(a, draft.id, {
+        status: "rejected",
+        decided_at: new Date().toISOString(),
+        summary: "rewritten while rejecting",
+      });
+
+      expectGuardRefused(result, "reject plus summary edit");
+      expect(await draftRow(a, draft.id)).toEqual(before);
+    });
+
+    it.each([
+      {
+        label: "applied",
+        finish: async (user: TestUser, name: string) => {
+          const { actions, execute } = makeRecipeAction();
+          const draft = await proposeOneDraft(user, actions, { name, servings: 2 });
+          expect(await approveDraft(approvalDeps(user, actions), draft.id)).toMatchObject({
+            ok: true,
+            draft: { status: "applied" },
+          });
+          return { draft, actions, execute, executions: 1, recipes: 1 };
+        },
+      },
+      {
+        label: "failed",
+        finish: async (user: TestUser, name: string) => {
+          const { actions, execute } = makeRecipeAction(() => Promise.reject(new Error("Baza niedostępna")));
+          const draft = await proposeOneDraft(user, actions, { name, servings: 2 });
+          expect(await approveDraft(approvalDeps(user, actions), draft.id)).toMatchObject({
+            ok: true,
+            draft: { status: "failed" },
+          });
+          return { draft, actions, execute, executions: 1, recipes: 0 };
+        },
+      },
+      {
+        label: "rejected",
+        finish: async (user: TestUser, name: string) => {
+          const { actions, execute } = makeRecipeAction();
+          const draft = await proposeOneDraft(user, actions, { name, servings: 2 });
+          expect(await rejectDraft({ store: approvalDeps(user, actions).store }, draft.id)).toMatchObject({
+            ok: true,
+            draft: { status: "rejected" },
+          });
+          return { draft, actions, execute, executions: 0, recipes: 0 };
+        },
+      },
+    ])("a $label draft is frozen: no column can be changed and it cannot go back to pending", async ({ finish }) => {
+      const name = uniqueName("Draft guard-frozen");
+      const { draft, actions, execute, executions, recipes } = await finish(a, name);
+      const before = await draftRow(a, draft.id);
+      const patches: Partial<DraftRow>[] = [
+        { status: "pending" },
+        { status: "applying" },
+        { status: "applied" },
+        { status: "failed" },
+        { status: "rejected" },
+        { payload: { name, servings: 7 } },
+        { summary: "edited after the decision" },
+        { result_message: "edited after the decision" },
+        { error: "edited after the decision" },
+        { decided_at: new Date().toISOString() },
+      ];
+
+      for (const patch of patches) {
+        const result = await ownerTriesUpdate(a, draft.id, patch);
+        expectGuardRefused(result, JSON.stringify(patch));
+        expect(await draftRow(a, draft.id), JSON.stringify(patch)).toEqual(before);
+      }
+
+      // Nothing re-armed: a second approval does not run again and the recipes are as they were.
+      expect(await approveDraft(approvalDeps(a, actions), draft.id)).toEqual({ ok: false, reason: "not_pending" });
+      expect(execute).toHaveBeenCalledTimes(executions);
+      expect(await recipesNamed(a, name)).toHaveLength(recipes);
+    });
+
+    it("execution cannot be skipped: pending -> applied and pending -> failed through REST are refused", async () => {
+      const name = uniqueName("Draft guard-skip");
+      const { actions, execute } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+      const before = await draftRow(a, draft.id);
+      const decidedAt = new Date().toISOString();
+
+      const applied = await ownerTriesUpdate(a, draft.id, {
+        status: "applied",
+        result_message: "Zapisano bez wykonania.",
+        decided_at: decidedAt,
+      });
+      const failed = await ownerTriesUpdate(a, draft.id, {
+        status: "failed",
+        error: "Wymyślony błąd.",
+        decided_at: decidedAt,
+      });
+
+      expectGuardRefused(applied, "pending -> applied");
+      expectGuardRefused(failed, "pending -> failed");
+      expect(await draftRow(a, draft.id)).toEqual(before);
+      expect(execute).not.toHaveBeenCalled();
+      // The draft is still pending, so the real approval still runs the action.
+      expect(await approveDraft(approvalDeps(a, actions), draft.id)).toMatchObject({
+        ok: true,
+        draft: { status: "applied" },
+      });
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(await recipesNamed(a, name)).toHaveLength(1);
+    });
+
+    it("the result columns change only together with a terminal status", async () => {
+      const name = uniqueName("Draft guard-result");
+      const { actions } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+      const pending = await draftRow(a, draft.id);
+
+      // Pending: result columns on their own, or next to the claim, are refused.
+      for (const patch of [
+        { result_message: "Zapisano." },
+        { error: "Błąd." },
+        { decided_at: new Date().toISOString() },
+        { status: "applying" as const, decided_at: new Date().toISOString() },
+      ] satisfies Partial<DraftRow>[]) {
+        expectGuardRefused(await ownerTriesUpdate(a, draft.id, patch), JSON.stringify(patch));
+        expect(await draftRow(a, draft.id), JSON.stringify(patch)).toEqual(pending);
+      }
+
+      // Applying: the same, until the update that finishes the draft.
+      await ownerUpdatesDraft(a, draft.id, { status: "applying" });
+      const applying = await draftRow(a, draft.id);
+      expectGuardRefused(await ownerTriesUpdate(a, draft.id, { result_message: "Zapisano." }), "applying + message");
+      expect(await draftRow(a, draft.id)).toEqual(applying);
+    });
+
+    it("the status is one-way: applying cannot go back to pending or be rejected", async () => {
+      const name = uniqueName("Draft guard-oneway");
+      const { actions } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+      await ownerUpdatesDraft(a, draft.id, { status: "applying" });
+      const applying = await draftRow(a, draft.id);
+
+      const back = await ownerTriesUpdate(a, draft.id, { status: "pending" });
+      const rejected = await ownerTriesUpdate(a, draft.id, {
+        status: "rejected",
+        decided_at: new Date().toISOString(),
+      });
+
+      expectGuardRefused(back, "applying -> pending");
+      expectGuardRefused(rejected, "applying -> rejected");
+      expect(await draftRow(a, draft.id)).toEqual(applying);
+    });
+
+    it("legal edges still work through REST and `updated_at` advances on each change", async () => {
+      const name = uniqueName("Draft guard-legal");
+      const { actions, execute } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+      const created = await draftRow(a, draft.id);
+
+      // pending -> applying -> applied, one update each.
+      await ownerUpdatesDraft(a, draft.id, { status: "applying" });
+      const applying = await draftRow(a, draft.id);
+      await ownerUpdatesDraft(a, draft.id, {
+        status: "applied",
+        result_message: "Zapisano.",
+        decided_at: new Date().toISOString(),
+      });
+      const applied = await draftRow(a, draft.id);
+
+      expect(applying.status).toBe("applying");
+      expect(applied).toMatchObject({ status: "applied", result_message: "Zapisano.", error: null });
+      expect(updatedAtMs(applying)).toBeGreaterThan(updatedAtMs(created));
+      expect(updatedAtMs(applied)).toBeGreaterThan(updatedAtMs(applying));
+      // Content is as proposed.
+      expect({ action: applied.action, payload: applied.payload, summary: applied.summary }).toEqual({
+        action: created.action,
+        payload: created.payload,
+        summary: created.summary,
+      });
+      expect(execute).not.toHaveBeenCalled();
+
+      // pending -> rejected on another draft.
+      const other = await proposeOneDraft(a, actions, { name: uniqueName("Draft guard-reject"), servings: 2 });
+      const otherCreated = await draftRow(a, other.id);
+      await ownerUpdatesDraft(a, other.id, { status: "rejected", decided_at: new Date().toISOString() });
+      const rejected = await draftRow(a, other.id);
+      expect(rejected.status).toBe("rejected");
+      expect(rejected.decided_at).not.toBeNull();
+      expect(updatedAtMs(rejected)).toBeGreaterThan(updatedAtMs(otherCreated));
+    });
+
+    it("a normal approval still ends applied, and `updated_at` moves past the creation time", async () => {
+      const name = uniqueName("Draft guard-approve");
+      const { actions, execute } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 3 });
+      const created = await draftRow(a, draft.id);
+
+      const result = await approveDraft(approvalDeps(a, actions), draft.id);
+
+      expect(result).toMatchObject({ ok: true, draft: { id: draft.id, status: "applied" } });
+      const stored = await draftRow(a, draft.id);
+      expect(stored).toMatchObject({ status: "applied", result_message: `Zapisano przepis ${name}.`, error: null });
+      expect(stored.decided_at).not.toBeNull();
+      expect(updatedAtMs(stored)).toBeGreaterThan(updatedAtMs(created));
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(await recipesNamed(a, name)).toHaveLength(1);
+    });
+
+    it("after a refused tamper, approval still executes the original payload exactly once", async () => {
+      const name = uniqueName("Draft guard-original");
+      const swapped = uniqueName("Draft guard-swapped");
+      const { actions, execute } = makeRecipeAction();
+      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
+
+      const tamper = await ownerTriesUpdate(a, draft.id, { payload: { name: swapped, servings: 9 } });
+      expectGuardRefused(tamper, "payload tamper");
+      const result = await approveDraft(approvalDeps(a, actions), draft.id);
+
+      expect(result).toMatchObject({ ok: true, draft: { status: "applied" } });
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(execute.mock.calls[0]?.[1]).toEqual({ name, servings: 2 });
+      expect(await recipesNamed(a, name)).toEqual([expect.objectContaining({ name, servings: 2 })]);
+      expect(await recipesNamed(a, swapped)).toEqual([]);
+      expect((await draftRow(a, draft.id)).payload).toEqual({ name, servings: 2 });
+    });
+  });
+
   describe("characterization (pins current behaviour, not a requirement; see follow-up in test-plan §6.6)", () => {
     it("loose-schema action: the raw payload keeps an extra key while the summary is built from parsed data", async () => {
       const name = uniqueName("Draft loose");
@@ -484,61 +775,6 @@ describe("assistant draft lifecycle against the database", () => {
         ok: true,
         draft: { status: "applied", resultMessage: "Odebrano 20000 znaków." },
       });
-    });
-
-    it("owner edits the payload to an invalid shape: approval fails the draft, execute is not called, no recipe", async () => {
-      const name = uniqueName("Draft tampered-invalid");
-      const { actions, execute } = makeRecipeAction();
-      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
-      await ownerUpdatesDraft(a, draft.id, { payload: { name, servings: "many" } });
-
-      const result = await approveDraft(approvalDeps(a, actions), draft.id);
-
-      // Failed with a message for the member; the wording is product copy and is not pinned.
-      expect(result).toMatchObject({
-        ok: true,
-        draft: { status: "failed", error: expect.stringMatching(/\S/) as unknown },
-      });
-      expect(execute).not.toHaveBeenCalled();
-      expect(await recipesNamed(a, name)).toEqual([]);
-      const stored = await draftRow(a, draft.id);
-      expect(stored.status).toBe("failed");
-      expect(stored.error).toMatch(/\S/);
-    });
-
-    it("owner edits the payload to another valid value: it executes with the tampered payload, the summary is stale", async () => {
-      const name = uniqueName("Draft tampered-valid");
-      const swapped = uniqueName("Draft swapped");
-      const { actions, execute } = makeRecipeAction();
-      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
-      await ownerUpdatesDraft(a, draft.id, { payload: { name: swapped, servings: 9 } });
-
-      const result = await approveDraft(approvalDeps(a, actions), draft.id);
-
-      expect(result).toMatchObject({ ok: true, draft: { status: "applied" } });
-      expect(execute).toHaveBeenCalledTimes(1);
-      // The recipe that exists is the tampered one; the card text still describes the original.
-      expect(await recipesNamed(a, name)).toEqual([]);
-      expect(await recipesNamed(a, swapped)).toEqual([expect.objectContaining({ name: swapped, servings: 9 })]);
-      const stored = await draftRow(a, draft.id);
-      expect(stored.summary).toContain(name);
-      expect(stored.summary).not.toContain(swapped);
-    });
-
-    it("owner resets applied -> pending through REST: the second approval runs the action again", async () => {
-      const name = uniqueName("Draft re-armed");
-      const { actions, execute } = makeRecipeAction();
-      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
-      const deps = approvalDeps(a, actions);
-      expect(await approveDraft(deps, draft.id)).toMatchObject({ ok: true, draft: { status: "applied" } });
-      expect(await recipesNamed(a, name)).toHaveLength(1);
-
-      await ownerUpdatesDraft(a, draft.id, { status: "pending" });
-      const again = await approveDraft(deps, draft.id);
-
-      expect(again).toMatchObject({ ok: true, draft: { status: "applied" } });
-      expect(execute).toHaveBeenCalledTimes(2);
-      expect(await recipesNamed(a, name)).toHaveLength(2);
     });
 
     it("a draft left in applying is never recovered: approval returns not_pending and nothing runs", async () => {

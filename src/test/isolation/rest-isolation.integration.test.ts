@@ -49,7 +49,11 @@ import {
  * update/delete matching 0 rows, which with no policy for anyone pins the append-only design
  * ("append-only pin"); A's own DELETE matching 0 rows where no delete policy exists; A's own UPDATE
  * attempt is pinned only where an `ownPatch` exists (the owner control), not for the tables without
- * an update policy. A later policy change there is then a deliberate edit here.
+ * an update policy. A later policy change there is then a deliberate edit here. The `ownPatch` of
+ * `assistant_drafts` is a legal status change (`pending -> rejected`), not an edit of the draft's
+ * content: a trigger refuses any change to the content and any other transition (see
+ * src/lib/assistant/drafts.integration.test.ts), so "B cannot give its own row to A" there is refused
+ * by that trigger (`42501`) before the WITH CHECK is evaluated.
  *
  * One case is destructive if its policy regresses: "unit_conversions: B cannot change or delete a
  * conversion" attacks a shared seed row, because members have no insert policy on that table and so
@@ -328,7 +332,8 @@ const OWNED_TABLES: TableCase[] = [
     insertBody: (_user, ownerId) =>
       Promise.resolve({ user_id: ownerId, action: "isolation_test", payload: { forged: true }, summary: "forged" }),
     foreignPatch: (bUserId) => ({ status: "applied", summary: "hijacked", user_id: bUserId }),
-    ownPatch: { summary: "edited by owner" },
+    // A legal edge (the guard trigger refuses edits of content and any other transition).
+    ownPatch: { status: "rejected", decided_at: "2046-01-01T00:00:00+00:00" },
     ownDelete: false,
   },
   {

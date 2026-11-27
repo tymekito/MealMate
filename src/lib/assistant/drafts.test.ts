@@ -19,6 +19,7 @@ function draftRow(overrides: Partial<DraftRow> = {}): DraftRow {
     result_message: null,
     error: null,
     created_at: "2026-11-11T12:00:00Z",
+    updated_at: "2026-11-11T12:00:00Z",
     decided_at: null,
     ...overrides,
   };
