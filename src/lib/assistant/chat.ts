@@ -12,7 +12,8 @@ const SYSTEM_PROMPT = `Jesteś asystentem aplikacji MealMate, która pomaga plan
 Odpowiadaj po polsku, zwięźle i rzeczowo.
 Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś — sam niczego nie zapisujesz.
 Zmiany w danych użytkownika proponujesz wyłącznie za pomocą dostępnych narzędzi. Każde wywołanie narzędzia tworzy jedynie szkic, który użytkownik musi zatwierdzić, zanim cokolwiek zostanie zapisane — powiedz mu o tym.
-Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.`;
+Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.
+Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, liczbę porcji i ilość z jednostką każdego składnika. Gdy czegoś brakuje, dopytaj użytkownika; nigdy nie zgaduj ani nie wymyślaj ilości.`;
 
 export interface CreateDraftInput {
   action: string;

@@ -289,24 +289,24 @@ Sprawdzenie, że prawdziwy model przez prawdziwą bramkę przyjmuje narzędzie `
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.4 Testy integracyjne szkiców i zatwierdzania nadal przechodzą: `npm run test:integration`
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — 15cbd7b
+- [x] 1.2 Lint przechodzi: `npm run lint` — 15cbd7b
+- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check` — 15cbd7b
+- [x] 1.4 Testy integracyjne szkiców i zatwierdzania nadal przechodzą: `npm run test:integration` — 15cbd7b
 
 #### Manual
 
-- [x] 1.5 Na `npm run dev` strona `/chat` odpowiada na zwykłą wiadomość bez błędu (rejestr pusty, brak narzędzi w wywołaniu modelu)
+- [x] 1.5 Na `npm run dev` strona `/chat` odpowiada na zwykłą wiadomość bez błędu (rejestr pusty, brak narzędzi w wywołaniu modelu) — 15cbd7b
 
 ### Phase 2: Akcja `add_recipe`
 
 #### Automated
 
-- [ ] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
-- [ ] 2.5 Testy integracyjne `add_recipe` przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
+- [x] 2.5 Testy integracyjne `add_recipe` przechodzą: `npm run test:integration`
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
