@@ -3,7 +3,7 @@ project: "MealMate"
 version: 1
 status: draft
 created: 2026-11-03
-updated: 2026-11-15
+updated: 2026-11-27
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -47,10 +47,10 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | S-02 | recipe-library-with-macros           | dodać/edytować/usunąć przepis i zobaczyć wyliczone kcal/B/T/W    | F-01           | FR-007, FR-008, FR-009, FR-022         | done |
 | S-03 | day-meal-plan-with-targets           | dodać posiłki do planu dnia i widzieć sumę vs cel, w tym historię | S-01, S-02     | FR-012, FR-013, FR-014, FR-023         | done |
 | S-04 | shopping-list-from-plan              | zaznaczyć dni i dostać listę zakupów, odhaczać pozycje            | S-03, F-01     | FR-015, FR-024, US-01                  | done |
-| S-05 | chat-add-recipe-command              | poleceniem w czacie dodać przepis do bazy (po zatwierdzeniu)      | F-02, S-02     | FR-016, FR-021                         | proposed |
-| S-06 | chat-recipe-from-link                | w czacie utworzyć przepis z wklejonego linku (po zatwierdzeniu)   | F-02, S-02     | FR-019, FR-021, US-02                  | proposed |
-| S-07 | chat-add-meal-to-plan                | poleceniem w czacie dodać danie do planu dnia                     | F-02, S-03     | FR-017, FR-021                         | proposed |
-| S-08 | chat-shopping-list-command           | poleceniem w czacie utworzyć listę zakupów dla wskazanych dni     | F-02, S-04     | FR-018                                 | proposed |
+| S-05 | chat-add-recipe-command              | poleceniem w czacie dodać przepis do bazy (po zatwierdzeniu)      | F-02, S-02     | FR-016, FR-021                         | done     |
+| S-06 | chat-recipe-from-link                | w czacie utworzyć przepis z wklejonego linku (po zatwierdzeniu)   | F-02, S-02     | FR-019, FR-021, US-02                  | ready    |
+| S-07 | chat-add-meal-to-plan                | poleceniem w czacie dodać danie do planu dnia                     | F-02, S-03     | FR-017, FR-021                         | ready    |
+| S-08 | chat-shopping-list-command           | poleceniem w czacie utworzyć listę zakupów dla wskazanych dni     | F-02, S-04     | FR-018                                 | ready    |
 
 ## Streams
 
@@ -164,7 +164,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Częściowo dubluje formularz z S-02, ale to zamierzone (ta sama baza, inny sposób wprowadzania); korzysta z tego samego szkicu do zatwierdzenia co S-06.
-- **Status:** proposed
+- **Status:** done
 
 ### S-06: Czat — tworzę przepis z linku
 
@@ -176,7 +176,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Czytelność stron źródłowych jest nierówna (różne układy przepisów w sieci); ryzyko dotyczy jakości parsowania, nie architektury — zaakceptowane w PRD bez kontrargumentu.
-- **Status:** proposed
+- **Status:** ready
 
 ### S-07: Czat — dodaję danie do planu dnia
 
@@ -188,7 +188,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Wymaga dopasowania nazwy dania do konkretnego przepisu w bazie; niejednoznaczność jest świadomie rozwiązywana dopytaniem, nie zgadywaniem (PRD FR-017).
-- **Status:** proposed
+- **Status:** ready
 
 ### S-08: Czat — tworzę listę zakupów dla wskazanych dni
 
@@ -200,7 +200,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Czysta nakładka komunikacyjna na S-04 — żadnej nowej logiki liczenia, tylko inne wejście (polecenie zamiast zaznaczenia); ryzyko niskie.
-- **Status:** proposed
+- **Status:** ready
 
 ## Backlog Handoff
 
@@ -211,11 +211,11 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 | S-01       | daily-targets-preferences            | [#3](https://github.com/tymekito/MealMate/issues/3)      | Let member set daily kcal target & meal count           | done                  | Zrobione — `context/archive/2026-11-11-daily-targets-preferences/`; issue zamknięte. |
 | S-02       | recipe-library-with-macros           | [#4](https://github.com/tymekito/MealMate/issues/4)      | Build recipe library with computed macros               | done                  | Zrobione — `context/archive/2026-11-15-recipe-library-with-macros/`; issue zamknięte. |
 | S-03       | day-meal-plan-with-targets           | [#5](https://github.com/tymekito/MealMate/issues/5)      | Build day meal plan with target comparison              | done                  | Zrobione — `context/archive/2026-11-15-day-meal-plan-with-targets/`; issue zamknięte. |
-| S-04       | shopping-list-from-plan              | [#6](https://github.com/tymekito/MealMate/issues/6)      | Generate shopping list from selected days (north star)  | planned               | Odblokowane (S-03, F-01 zrobione). Plan gotowy w `context/changes/shopping-list-from-plan/` — run `/10x-implement shopping-list-from-plan`. |
-| S-05       | chat-add-recipe-command              | [#7](https://github.com/tymekito/MealMate/issues/7)      | Add chat command: add recipe to library                 | yes                   | Odblokowane (F-02, S-02 zrobione). Run `/10x-plan chat-add-recipe-command`. |
+| S-04       | shopping-list-from-plan              | [#6](https://github.com/tymekito/MealMate/issues/6)      | Generate shopping list from selected days (north star)  | done                  | Zrobione — `context/archive/2026-11-15-shopping-list-from-plan/`; issue zamknięte. |
+| S-05       | chat-add-recipe-command              | [#7](https://github.com/tymekito/MealMate/issues/7)      | Add chat command: add recipe to library                 | done                  | Zrobione — `context/archive/2026-11-27-chat-add-recipe-command/`; issue #7 nadal otwarte (do zamknięcia). |
 | S-06       | chat-recipe-from-link                | [#8](https://github.com/tymekito/MealMate/issues/8)      | Add chat command: create recipe from link               | yes                   | Odblokowane (F-02, S-02 zrobione). Run `/10x-plan chat-recipe-from-link`. |
 | S-07       | chat-add-meal-to-plan                | [#9](https://github.com/tymekito/MealMate/issues/9)      | Add chat command: add meal to day plan                  | yes                   | Odblokowane (F-02, S-03 zrobione). Run `/10x-plan chat-add-meal-to-plan`. |
-| S-08       | chat-shopping-list-command           | [#10](https://github.com/tymekito/MealMate/issues/10)    | Add chat command: generate shopping list for days       | no                    | Czeka na S-04 (#6); F-02 (#2) zrobione.            |
+| S-08       | chat-shopping-list-command           | [#10](https://github.com/tymekito/MealMate/issues/10)    | Add chat command: generate shopping list for days       | yes                   | Odblokowane (F-02, S-04 zrobione). Run `/10x-plan chat-shopping-list-command`. |
 
 Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slice` / `north-star`; prerequisites wired as native GitHub "blocked by" links).
 
@@ -253,3 +253,4 @@ Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slic
 - **S-03: Członek dodaje posiłki z biblioteki do planu wybranego dnia, widzi sumę kcal/B/T/W dnia na tle celu, przegląda plany z minionych dni i usuwa posiłek z planu.** — Archived 2026-11-15 → `context/archive/2026-11-15-day-meal-plan-with-targets/`. Lesson: —.
 - **S-02: Członek dodaje, edytuje i usuwa własne przepisy formularzem (składniki z ilościami, kroki, opcjonalnie zdjęcie), widzi wyliczone kcal/B/T/W i przeszukuje własną bazę.** — Archived 2026-11-15 → `context/archive/2026-11-15-recipe-library-with-macros/`. Lesson: —.
 - **S-04: Członek zaznacza dni, dostaje listę zakupów z łącznymi ilościami w gramach (obok miary domowej) ze wszystkich posiłków tych dni i odhacza kupione pozycje.** — Archived 2026-11-15 → `context/archive/2026-11-15-shopping-list-from-plan/`. Lesson: —.
+- **S-05: Członek poleceniem w czacie dodaje przepis do bazy; przepis trafia do bazy dopiero po zatwierdzeniu szkicu.** — Archived 2026-11-27 → `context/archive/2026-11-27-chat-add-recipe-command/`. Lesson: —.
