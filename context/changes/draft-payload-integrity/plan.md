@@ -278,5 +278,5 @@ New migration `20261127220000_assistant_draft_guard.sql`: additive (`updated_at`
 #### Manual
 
 - [x] 3.5 test-plan §6.5/§6.6 read correctly to someone new and no statement still claims the registry is empty or the payload gap is open — 4951cc2
-- [ ] 3.6 Before deploying the app: apply the migration to the hosted Supabase project and confirm the trigger exists
-- [ ] 3.7 After deploying: a normal draft approval and a chat reload work on the hosted app
+- [x] 3.6 Before deploying the app: apply the migration to the hosted Supabase project and confirm the trigger exists — 93ca676
+- [x] 3.7 After deploying: a normal draft approval and a chat reload work on the hosted app — 93ca676
