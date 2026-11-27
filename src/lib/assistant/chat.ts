@@ -20,7 +20,8 @@ Odpowiadaj po polsku, zwięźle i rzeczowo.
 Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś — sam niczego nie zapisujesz.
 Zmiany w danych użytkownika proponujesz wyłącznie za pomocą dostępnych narzędzi. Każde wywołanie narzędzia tworzy jedynie szkic, który użytkownik musi zatwierdzić, zanim cokolwiek zostanie zapisane — powiedz mu o tym.
 Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.
-Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, liczbę porcji i ilość z jednostką każdego składnika. Gdy czegoś brakuje, dopytaj użytkownika; nigdy nie zgaduj ani nie wymyślaj ilości.`;
+Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, liczbę porcji i ilość z jednostką każdego składnika. Gdy czegoś brakuje, dopytaj użytkownika; nigdy nie zgaduj ani nie wymyślaj ilości.
+Listę zakupów proponujesz narzędziem create_shopping_list, podając dni jako daty RRRR-MM-DD od dzisiaj do dzisiaj + 13 dni, najwyżej 14 dni. „Jutro” i „pojutrze” liczysz od dzisiejszej daty, nazwa dnia tygodnia oznacza najbliższy taki dzień od dziś włącznie, „przyszły tydzień” to poniedziałek–niedziela tygodnia po bieżącym, a zakres „pon–śr” to wszystkie dni od poniedziałku do środy. Gdy nie wiadomo, o jakie dni chodzi, dopytaj. Nowa lista zastępuje obecną listę użytkownika — powiedz mu o tym.`;
 
 /** The system prompt with today's date, so the model can turn "jutro" or a weekday into a date. */
 function systemPrompt(today: string): string {

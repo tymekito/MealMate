@@ -3,7 +3,7 @@ import type { Database } from "@/db/database.types";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import { loadPlanEntries } from "@/lib/services/meal-plan-repository";
 import { buildShoppingList, storedAmountsSchema, storedGapsSchema } from "@/lib/services/shopping-list";
-import type { ShoppingList, ShoppingListDraft } from "@/types";
+import type { PlanEntry, ShoppingList, ShoppingListDraft } from "@/types";
 
 const LIST_COLUMNS =
   "id, plan_dates, gaps, created_at, shopping_list_items(id, ingredient_id, ingredient_name, amounts, position, checked)";
@@ -47,6 +47,24 @@ export async function countPlanMealsByDate(
 }
 
 /**
+ * The shopping list for the meals planned on `dates`, built but not saved, with the plan entries it
+ * was built from (so a caller can tell which days had meals). `dates` must already be validated with
+ * `shoppingInputSchema`. Shared by `createShoppingList` and the chat command's draft preview, so both
+ * count the same way.
+ */
+export async function buildShoppingDraft(
+  supabase: SupabaseClient<Database>,
+  dates: string[],
+): Promise<{ draft: ShoppingListDraft; entries: PlanEntry[] }> {
+  const entries = await loadPlanEntries(supabase, dates);
+  const catalog = await loadIngredientCatalog(
+    supabase,
+    entries.flatMap((entry) => entry.recipe?.lines.map((line) => line.ingredientId) ?? []),
+  );
+  return { draft: buildShoppingList(dates, entries, catalog), entries };
+}
+
+/**
  * Builds the member's shopping list from the meals planned on `dates` and saves it in place of
  * their current list, in one transaction. Returns the new list's id and the draft it was saved
  * from. `dates` must already be validated with `shoppingInputSchema` (the chat command reuses this).
@@ -56,16 +74,10 @@ export async function createShoppingList(
   supabase: SupabaseClient<Database>,
   dates: string[],
 ): Promise<{ id: string; draft: ShoppingListDraft }> {
-  const entries = await loadPlanEntries(supabase, dates);
+  const { draft, entries } = await buildShoppingDraft(supabase, dates);
   if (entries.length === 0) {
     throw new NoPlannedMealsError(dates);
   }
-
-  const catalog = await loadIngredientCatalog(
-    supabase,
-    entries.flatMap((entry) => entry.recipe?.lines.map((line) => line.ingredientId) ?? []),
-  );
-  const draft = buildShoppingList(dates, entries, catalog);
 
   const { data, error } = await supabase.rpc("replace_shopping_list", {
     p_dates: draft.dates,
