@@ -34,7 +34,7 @@ Five new integration test files plus a small harness extension, all green under 
 
 ## Implementation Approach
 
-Order by cost × signal: the database/REST layer first (cheapest, catches the worst regression — a dropped or loosened policy — without any app code), then the API handlers, then storage (first live use of the Storage API, so isolated in its own file), then the draft lifecycle at repository level, then the route level, then docs. Every test follows the same shape: **A creates data → positive control proves the query works for A → B attempts the operation → assertion on B's result *and* on A's data read back through A's client**. Expected outcomes are derived from the policies and PRD access rules, not from a run; where runtime behaviour is unobserved (0-row outcomes, Storage on foreign paths, Postgres error codes) the first green run is the observation and the assertion is tightened to what was seen, noted in the file header.
+Order by cost × signal: the database/REST layer first (cheapest, catches the worst regression — a dropped or loosened policy — without any app code), then the API handlers, then storage (first live use of the Storage API, so isolated in its own file), then the draft lifecycle at repository level, then the route level, then docs. Every test follows the same shape: **A creates data → positive control proves the query works for A → B attempts the operation → assertion on B's result _and_ on A's data read back through A's client**. Expected outcomes are derived from the policies and PRD access rules, not from a run; where runtime behaviour is unobserved (0-row outcomes, Storage on foreign paths, Postgres error codes) the first green run is the observation and the assertion is tightened to what was seen, noted in the file header.
 
 Files, using existing conventions (§6.2/§6.3): REST and storage tests in `src/test/isolation/`, route tests in `src/test/api/` (never under `src/pages/`), the draft repository test colocated at `src/lib/assistant/drafts.integration.test.ts`. One file = two users (two sign-ups); five files + 7 existing sign-up sources stay under the 30-per-5-min limit (17 per full run).
 
@@ -157,13 +157,13 @@ Tests the draft/approval state machine against the real `assistant_drafts` table
 
 **Contract**: test action `create_test_recipe` (strict zod schema: unique `name`, `servings`), `summarize` → text containing name and servings, `execute` → `saveRecipe` as the approving user. Cases:
 
-- *No write without approval:* a scripted model `tool_use` creates a draft via real `createDraft`; draft is `pending`, zero recipes with that name; after `rejectDraft` → `rejected`, still zero; reject after approve → `not_pending`.
-- *Saved = shown:* after approval exactly one recipe exists; its name/servings equal the stored payload and the values embedded in the stored summary; draft is `applied` with `result_message`.
-- *Once:* sequential second approval → `{ok:false, reason:"not_pending"}`, still one recipe; concurrent `Promise.all` of 5 approvals → exactly one `{ok:true}`, four `not_pending`, exactly one recipe.
-- *Model inputs that are not the perfect draft:* invalid input, unknown tool name, truncated (`stop_reason:"max_tokens"`) call → no draft row and no recipe; a loose-schema action receiving extra keys → pinned: raw payload stored with the extra key while the summary uses parsed data (characterization); oversized summary/payload recorded as pinned (no cap).
-- *Failure handling:* `execute` throwing → `failed` with `error`, no recipe, second approval `not_pending` (no retry).
-- *Cross-user:* B's `approveDraft`/`rejectDraft` on A's draft → `not_found` with A's draft still `pending` and no recipe; B's `listPendingDrafts` excludes A's draft; B's REST select/update of A's draft touches nothing.
-- *Characterization — owner tampering (labelled "pins current behaviour, not a requirement; see follow-up"):* owner edits `payload` to an invalid shape → approve → `failed`, `execute` not called, no recipe; owner edits `payload` to another *valid* value → executes with the tampered payload while the summary is stale; owner resets `applied → pending` via REST → second execution creates a second recipe; draft forced to `applying` → approve returns `not_pending` (no recovery).
+- _No write without approval:_ a scripted model `tool_use` creates a draft via real `createDraft`; draft is `pending`, zero recipes with that name; after `rejectDraft` → `rejected`, still zero; reject after approve → `not_pending`.
+- _Saved = shown:_ after approval exactly one recipe exists; its name/servings equal the stored payload and the values embedded in the stored summary; draft is `applied` with `result_message`.
+- _Once:_ sequential second approval → `{ok:false, reason:"not_pending"}`, still one recipe; concurrent `Promise.all` of 5 approvals → exactly one `{ok:true}`, four `not_pending`, exactly one recipe.
+- _Model inputs that are not the perfect draft:_ invalid input, unknown tool name, truncated (`stop_reason:"max_tokens"`) call → no draft row and no recipe; a loose-schema action receiving extra keys → pinned: raw payload stored with the extra key while the summary uses parsed data (characterization); oversized summary/payload recorded as pinned (no cap).
+- _Failure handling:_ `execute` throwing → `failed` with `error`, no recipe, second approval `not_pending` (no retry).
+- _Cross-user:_ B's `approveDraft`/`rejectDraft` on A's draft → `not_found` with A's draft still `pending` and no recipe; B's `listPendingDrafts` excludes A's draft; B's REST select/update of A's draft touches nothing.
+- _Characterization — owner tampering (labelled "pins current behaviour, not a requirement; see follow-up"):_ owner edits `payload` to an invalid shape → approve → `failed`, `execute` not called, no recipe; owner edits `payload` to another _valid_ value → executes with the tampered payload while the summary is stale; owner resets `applied → pending` via REST → second execution creates a second recipe; draft forced to `applying` → approve returns `not_pending` (no recovery).
 
 ### Success Criteria:
 
@@ -267,6 +267,18 @@ The full integration run adds 10 sign-ups (5 files × 2 users) to the 7 existing
 ## Migration Notes
 
 None — no schema or data changes. Test users and rows stay in the local DB until `npx supabase db reset`.
+
+## Addendum (post-implementation, recorded from `reviews/impl-review.md` F6)
+
+Edits to `context/foundation/test-plan.md` beyond the Phase 6 contract ("mark the §3 Phase 3 row complete; leave §1–§2 untouched"):
+
+- §3 Phase 2 row: `change opened` → `complete` with the archive path (`context/archive/2026-11-15-testing-forms-and-api-routes/`). This was a pre-existing uncommitted edit; the archive folder exists, so it is accurate. Accepted explicitly at the Phase 6 commit. Prettier also re-padded the whole §3 table.
+- §6.2: one line now allows two users per file for isolation and draft tests (the old "one user per file" rule would have contradicted §6.4/§6.5).
+- §6.4 and §6.5: added mutation-check recipes (with the note that SELECT, UPDATE and DELETE must be loosened together).
+- §6.6 Phase 3 note: extra bullets for the `astro check` Blob/Uint8Array gotcha, the sign-up budget, `ingredients.created_by` visibility and the deferred §2 corrections.
+- After the review: §6.4 anon/catalog bullet and the §6.6 sign-up budget corrected (review F1, F2); §6.4 helper list now names `TestUser` and `src/test/integration/fixtures.ts` (review F5).
+
+Test-code changes made after the review (see `reviews/impl-review.md`, F3–F5, F7–F9), beyond the phase contracts: new `src/test/integration/fixtures.ts` (`saveEggRecipe`, `draftRow`, `recipesNamed`) and an exported `TestUser` type in `src/test/integration/supabase.ts`; the catalog test attacks an ingredient it created itself; brittle assertions loosened to the property that matters; extra in-test positive controls; header comments trimmed. Open follow-ups: the scripted-model helpers duplicated from `chat.test.ts`, and the two `asUser` variants.
 
 ## References
 

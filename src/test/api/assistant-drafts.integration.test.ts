@@ -1,13 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { Database, Tables } from "@/db/database.types";
+import type { Database } from "@/db/database.types";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { GET as listDrafts } from "@/pages/api/assistant/drafts";
 import { POST as approve } from "@/pages/api/assistant/drafts/[id]/approve";
 import { POST as reject } from "@/pages/api/assistant/drafts/[id]/reject";
+import { draftRow, recipesNamed } from "@/test/integration/fixtures";
 import { routeContext } from "@/test/integration/route-context";
-import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
+import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/test/integration/supabase";
 import type { AssistantDraftDTO } from "@/types";
 
 /*
@@ -29,19 +30,16 @@ import type { AssistantDraftDTO } from "@/types";
  * summary consistent with the test action; the payload carries a `note` that the summary does not
  * show, so "the response never contains the payload" is observable as the note's absence.
  *
- * Expected outcomes come from the handlers' contract (approve.ts / reject.ts / index.ts), never from
- * a run: no `locals.user` -> `401 {error:"unauthorized"}`; a non-UUID id -> `404 {error:"not_found"}`;
- * a draft that is not the caller's -> `404 {error:"not_found"}` (RLS hides it, so to B it does not
- * exist); a draft that exists but is no longer `pending` -> `409 {error:"not_pending"}`; success ->
- * `200` with the draft DTO (id, action, summary, status, resultMessage, error, createdAt; no
- * `payload`). The list route returns the caller's `pending` drafts only.
- *
- * Confirmed on the first live run (written from the contract above, then run once to observe; all
- * eight tests passed, nothing was tightened or loosened afterwards): the responses matched the
- * contract exactly (401/404/409 bodies, the 200 DTO with exactly the seven DTO keys and no
- * `payload`); B's approve/reject of A's draft and of a random UUID are the same `404`, and A's row
- * is byte-for-byte unchanged afterwards; a second approval or a reject-after-approve executes
- * nothing (`holder.executed` counts one run per approved draft, zero for rejected or foreign ones).
+ * Expected outcomes come from the handlers' contract (approve.ts / reject.ts / index.ts): no
+ * `locals.user` -> `401 {error:"unauthorized"}`; a non-UUID id -> `404 {error:"not_found"}`; a draft
+ * that is not the caller's -> `404 {error:"not_found"}` (RLS hides it, so to B it does not exist); a
+ * draft that exists but is no longer `pending` -> `409 {error:"not_pending"}`; success -> `200` with
+ * the draft DTO (id, action, summary, status, resultMessage, error, createdAt; no `payload`). The
+ * list route returns the caller's `pending` drafts only. The response shapes were observed on a live
+ * run and are pinned: B's approve/reject of A's draft and of a random UUID are the same `404`, A's
+ * row is unchanged afterwards, and a second approval or a reject-after-approve executes nothing
+ * (`holder.executed` counts one run per approved draft, zero for rejected or foreign ones). The DTO
+ * assertions require the keys above (not an exact key list) and the absence of `payload`.
  *
  * Each `it` creates its own drafts and recipe names (`uniqueName`), so tests do not depend on each
  * other or on run order; list assertions are on membership, not on the whole list, because the
@@ -90,15 +88,15 @@ vi.mock("@/lib/assistant/registry", async () => {
   return { assistantActions, findAction: (name: string) => findActionIn(assistantActions, name) };
 });
 
-interface TestUser {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}
-
-type DraftRow = Tables<"assistant_drafts">;
-
 const ACTION_NAME = "create_test_recipe";
+/** Keys the draft DTO must carry; a new DTO field is not a test edit. `payload` must never appear. */
 const DTO_KEYS = ["action", "createdAt", "error", "id", "resultMessage", "status", "summary"];
+
+/** The DTO has every required key and never the payload. */
+function expectDraftDto(dto: unknown): void {
+  expect(Object.keys(dto as object)).toEqual(expect.arrayContaining(DTO_KEYS));
+  expect(dto).not.toHaveProperty("payload");
+}
 
 describe("assistant draft routes", () => {
   let a: TestUser;
@@ -154,22 +152,6 @@ describe("assistant draft routes", () => {
       summary: `Zapisz przepis „${name}” na 2 porcji`,
     });
     return { draft, note };
-  }
-
-  async function draftRow(user: TestUser, id: string): Promise<DraftRow> {
-    const { data, error } = await user.supabase.from("assistant_drafts").select().eq("id", id).single();
-    if (error) {
-      throw new Error(`Draft ${id} not readable: ${error.message}`);
-    }
-    return data;
-  }
-
-  async function recipesNamed(user: TestUser, name: string) {
-    const { data, error } = await user.supabase.from("recipes").select("id, name, servings").eq("name", name);
-    if (error) {
-      throw new Error(`Recipe lookup failed: ${error.message}`);
-    }
-    return data;
   }
 
   function executionsFor(name: string): number {
@@ -230,10 +212,13 @@ describe("assistant draft routes", () => {
     expect(await recipesNamed(b, name)).toEqual([]);
     expect(executionsFor(name)).toBe(0);
 
-    // No existence oracle: a foreign id and a random UUID are answered identically.
-    const missing = await approveAs(b, crypto.randomUUID());
-    expect(missing.status).toBe(approved.status);
-    expect(await bodyOf(missing)).toEqual({ error: "not_found" });
+    // No existence oracle: a foreign id and a random UUID are answered identically, on both routes.
+    const missingApprove = await approveAs(b, crypto.randomUUID());
+    expect(missingApprove.status).toBe(approved.status);
+    expect(await bodyOf(missingApprove)).toEqual({ error: "not_found" });
+    const missingReject = await rejectAs(b, crypto.randomUUID());
+    expect(missingReject.status).toBe(rejected.status);
+    expect(await bodyOf(missingReject)).toEqual({ error: "not_found" });
 
     // The draft is still A's to decide: the owner can approve it afterwards.
     const owner = await approveAs(a, draft.id);
@@ -251,7 +236,7 @@ describe("assistant draft routes", () => {
 
     expect(response.status).toBe(200);
     const body = await bodyOf(response);
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       id: draft.id,
       action: ACTION_NAME,
       summary: `Zapisz przepis „${name}” na 2 porcji`,
@@ -260,7 +245,7 @@ describe("assistant draft routes", () => {
       error: null,
       createdAt: expect.any(String) as unknown,
     });
-    expect(Object.keys(body as object).sort()).toEqual(DTO_KEYS);
+    expectDraftDto(body);
     expect(JSON.stringify(body)).not.toContain(note);
 
     // The recipe exists (read back through A's own client) and the draft row is applied.
@@ -298,7 +283,7 @@ describe("assistant draft routes", () => {
 
     expect(rejected.status).toBe(200);
     const body = await bodyOf(rejected);
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       id: draft.id,
       action: ACTION_NAME,
       summary: `Zapisz przepis „${name}” na 2 porcji`,
@@ -307,7 +292,7 @@ describe("assistant draft routes", () => {
       error: null,
       createdAt: expect.any(String) as unknown,
     });
-    expect(Object.keys(body as object).sort()).toEqual(DTO_KEYS);
+    expectDraftDto(body);
     expect(JSON.stringify(body)).not.toContain(note);
     const stored = await draftRow(a, draft.id);
     expect(stored.status).toBe("rejected");
@@ -371,7 +356,7 @@ describe("assistant draft routes", () => {
     // Nobody's list overlaps, and the DTO never carries the payload.
     expect(aIds.filter((id) => bIds.includes(id))).toEqual([]);
     for (const item of [...aList, ...bList]) {
-      expect(Object.keys(item).sort()).toEqual(DTO_KEYS);
+      expectDraftDto(item);
     }
     expect(JSON.stringify(aList)).not.toContain(aNote);
     expect(JSON.stringify(bList)).not.toContain(bNote);

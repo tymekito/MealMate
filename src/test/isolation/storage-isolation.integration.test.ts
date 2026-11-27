@@ -4,13 +4,13 @@ import type { Database } from "@/db/database.types";
 import {
   getRecipePhotoPath,
   removeRecipePhotos,
-  saveRecipe,
   setRecipePhotoPath,
   signRecipePhotoUrls,
   uploadRecipePhoto,
 } from "@/lib/services/recipes-repository";
 import { RECIPE_PHOTOS_BUCKET, photoPathFor } from "@/lib/services/recipes";
-import { createAnonClient, createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
+import { saveEggRecipe } from "@/test/integration/fixtures";
+import { createAnonClient, createUserPair, seedIngredientIds, type TestUser } from "@/test/integration/supabase";
 
 /*
  * Storage isolation in the `recipe-photos` bucket (Risk #4, photo bucket): user B, signed in, cannot
@@ -30,26 +30,22 @@ import { createAnonClient, createUserPair, seedIngredientIds, uniqueName } from 
  * test users; names are unique per `it`.
  *
  * Expected outcomes come from the policies (own first folder for `authenticated`, no policy for
- * `anon`), never from a run. This is the first live use of the Storage API in the suite, so the
- * response shapes were observed once and then pinned (no assertion was loosened to make it pass):
+ * `anon`). The response shapes below were observed on a live run and are pinned:
  *   - Reads of an object the policy hides are "not found", not "forbidden": `download` and
  *     `createSignedUrl` fail with `statusCode` "404" (`Object not found`), for B and for anon.
  *     `createSignedUrls` (what `signRecipePhotoUrls` uses) succeeds as a call (`error: null`) and
- *     reports `error` plus `signedUrl: null` for that path, so the helper returns an empty map.
+ *     reports a per-path `error` plus `signedUrl: null`, so the helper returns an empty map (the
+ *     error sentence and the duplicate `signedURL` key are Storage copy and are not pinned).
  *   - `list` of A's folders (`<A>` or `<A>/<recipe>`) returns `{ data: [], error: null }`, never an error.
  *   - `remove` of A's object returns `{ data: [], error: null }` (nothing removed, nothing reported).
  *   - Writes fail with `statusCode` "403" `AccessDenied` ("new row violates row-level security policy"):
- *     `upload` (new name or existing name, with and without `upsert`), `update`, and the `<B>/../<A>/...`
- *     key. The traversal key starts in B's folder, so the policy text alone would admit it; it is
+ *     `upload` (new name or existing name, with and without `upsert`) and `update`. The
+ *     `<B>/../<A>/...` key starts in B's folder, so the policy text alone would admit it; it is
  *     refused anyway (the Storage API evidently handles the `..` segments before the policy check),
- *     which is why the test pins only "refused and A's object intact", not the mechanism.
+ *     which is why the test pins only "refused with a 4xx and A's object intact", not the status or
+ *     the mechanism.
  *   - anon: `upload` fails with 403, `list` is empty.
  */
-
-interface TestUser {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}
 
 // A valid 1x1 PNG; the bucket allows image/png.
 const PNG_BASE = Uint8Array.from(
@@ -84,13 +80,8 @@ interface UploadedPhoto {
 
 let EGG: string;
 
-async function seedRecipe(user: TestUser): Promise<string> {
-  return saveRecipe(user.supabase, null, {
-    name: uniqueName("Storage isolation"),
-    servings: 2,
-    steps: "",
-    ingredients: [{ ingredientId: EGG, quantity: 2, unit: "piece" }],
-  });
+function seedRecipe(user: TestUser): Promise<string> {
+  return saveEggRecipe(user, EGG, "Storage isolation");
 }
 
 /** `user` uploads a unique PNG for a new recipe of its own, exactly as the app builds the path. */
@@ -121,6 +112,21 @@ async function expectIntact(a: TestUser, photo: UploadedPhoto): Promise<void> {
 function expectStorageFailure(result: { data: unknown; error: unknown }, statusCode: "403" | "404"): void {
   expect(result.data).toBeNull();
   expect(result.error).toMatchObject({ statusCode });
+}
+
+function statusCodeOf(error: unknown): number {
+  if (typeof error === "object" && error !== null && "statusCode" in error) {
+    return Number(error.statusCode);
+  }
+  return Number.NaN;
+}
+
+/** Storage API refusal without pinning which one: no data and any 4xx `statusCode`. */
+function expectClientError(result: { data: unknown; error: unknown }): void {
+  expect(result.data).toBeNull();
+  const statusCode = statusCodeOf(result.error);
+  expect(statusCode).toBeGreaterThanOrEqual(400);
+  expect(statusCode).toBeLessThan(500);
 }
 
 /** The file names `client` sees directly inside `folder`. Throws on error. */
@@ -188,20 +194,30 @@ describe("storage isolation between two users (recipe-photos bucket)", () => {
     expectStorageFailure(single, "404");
     // The batch call succeeds as a whole and reports the refusal per path, with no URL.
     expect(many.error).toBeNull();
-    expect(many.data).toEqual([
-      {
-        error: "Either the object does not exist or you do not have access to it",
-        path: photo.path,
-        signedURL: null,
-        signedUrl: null,
-      },
-    ]);
+    expect(many.data).toHaveLength(1);
+    const entry = (many.data ?? []).at(0);
+    expect(entry?.path).toBe(photo.path);
+    expect(entry?.error).toBeTruthy();
+    expect(entry?.signedUrl).toBeNull();
     await expectIntact(a, photo);
   });
 
   it("upload: B cannot write into A's folder or overwrite A's object", async () => {
     const photo = await seedPhoto(a);
     const bytes = uniquePng();
+
+    // Control: the same two calls (new name, upsert onto an existing name) succeed in B's own folder.
+    const ownRecipeId = await seedRecipe(b);
+    const ownPath = `${b.userId}/${ownRecipeId}/${crypto.randomUUID()}.png`;
+    const ownFresh = await b.supabase.storage
+      .from(RECIPE_PHOTOS_BUCKET)
+      .upload(ownPath, pngBlob(bytes), { contentType: "image/png" });
+    const ownOverwrite = await b.supabase.storage
+      .from(RECIPE_PHOTOS_BUCKET)
+      .upload(ownPath, pngBlob(bytes), { contentType: "image/png", upsert: true });
+    expect(ownFresh.error).toBeNull();
+    expect(ownOverwrite.error).toBeNull();
+    expect(await downloadBytes(b.supabase, ownPath)).toEqual(bytes);
 
     const fresh = await b.supabase.storage
       .from(RECIPE_PHOTOS_BUCKET)
@@ -220,6 +236,15 @@ describe("storage isolation between two users (recipe-photos bucket)", () => {
 
   it("update: B cannot replace A's object", async () => {
     const photo = await seedPhoto(a);
+
+    // Control: the same `update` call replaces B's own object.
+    const own = await seedPhoto(b);
+    const replacement = uniquePng();
+    const ownUpdate = await b.supabase.storage
+      .from(RECIPE_PHOTOS_BUCKET)
+      .update(own.path, pngBlob(replacement), { contentType: "image/png" });
+    expect(ownUpdate.error).toBeNull();
+    expect(await downloadBytes(b.supabase, own.path)).toEqual(replacement);
 
     const result = await b.supabase.storage
       .from(RECIPE_PHOTOS_BUCKET)
@@ -274,7 +299,8 @@ describe("storage isolation between two users (recipe-photos bucket)", () => {
       .from(RECIPE_PHOTOS_BUCKET)
       .upload(traversal, pngBlob(uniquePng()), { contentType: "image/png", upsert: true });
 
-    expectStorageFailure(attempt, "403");
+    // Refused with some 4xx; the exact status depends on how Storage normalises the `..` segments.
+    expectClientError(attempt);
     await expectIntact(a, photo);
     expect(await listNames(a.supabase, `${a.userId}/${photo.recipeId}`)).toEqual([photo.file]);
   });

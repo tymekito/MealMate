@@ -1,7 +1,7 @@
 ---
 change_id: testing-data-isolation-and-draft-approval
 title: Test data isolation between users and draft approval lifecycle
-status: implemented
+status: impl_reviewed
 created: 2026-11-27
 updated: 2026-11-27
 archived_at: null

@@ -4,9 +4,15 @@ import type { Database } from "@/db/database.types";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { saveTargetFromToday } from "@/lib/services/daily-targets-repository";
 import { addMealToPlan } from "@/lib/services/meal-plan-repository";
-import { saveRecipe } from "@/lib/services/recipes-repository";
 import { createShoppingList } from "@/lib/services/shopping-list-repository";
-import { createAnonClient, createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
+import { saveEggRecipe } from "@/test/integration/fixtures";
+import {
+  createAnonClient,
+  createUserPair,
+  seedIngredientIds,
+  uniqueName,
+  type TestUser,
+} from "@/test/integration/supabase";
 
 /*
  * Data isolation at the database REST / RPC layer (Risk #4): user B, signed in, cannot read, change
@@ -23,39 +29,40 @@ import { createAnonClient, createUserPair, seedIngredientIds, uniqueName } from 
  *
  * Expected outcomes come from the policies and grants in supabase/migrations (own-row policies for
  * `authenticated`, FK ownership checks inside the insert/update policies, the `update (checked)`
- * column grant on shopping_list_items, `P0002` raised by save_recipe, no policy at all for `anon`),
- * never from a run:
+ * column grant on shopping_list_items, `P0002` raised by save_recipe, no policy at all for `anon`).
+ * The response shapes below were observed on a live run and are pinned:
  *   - a verb whose policy hides the row (select, update, delete on A's row) is not an error: the
  *     query succeeds and matches 0 rows, so those tests assert the empty result and A's state;
  *   - an insert or update whose new row would violate a WITH CHECK fails with `42501`;
  *   - an upsert onto A's id as B fails with `42501` (DO UPDATE needs the existing row to pass the
- *     update policy, or the column privilege).
- * Tables without an update (meal_plan_entries, shopping_lists, ai_usage) or delete policy
- * (shopping_list_items, daily_targets, assistant_drafts, ai_usage) are append-only by design: A's own
- * attempt matches 0 rows too, which the tests pin so a later policy change is a deliberate edit here.
- *
- * Confirmed on the first live run (the file was written from the policies above, then run once to
- * observe; no assertion was loosened to make it pass):
- *   - B's select/update/delete on A's rows succeed with 0 rows, never an error; forged inserts, FK
- *     inserts into a foreign parent, "move my row to A" updates and upserts onto A's id all fail
- *     with `42501`; `save_recipe` on A's id fails with `P0002`.
- *   - B updating its own `shopping_list_items.amounts` / `list_id` fails with `42501` "permission
- *     denied" (column grant); updating `checked` works.
+ *     update policy, or the column privilege);
+ *   - `save_recipe` on A's id fails with `P0002`;
+ *   - B updating its own `shopping_list_items.amounts` / `list_id` fails with `42501` (column grant);
+ *     updating `checked` works;
  *   - `anon` has table privileges but no policy: select returns an empty result (no error), insert
  *     fails with `42501`, update/delete match 0 rows, except UPDATE on `shopping_list_items`, whose
  *     table privilege is revoked from `anon` in the migration, so it fails with `42501`. All three
  *     functions (`save_recipe`, `replace_shopping_list`, `ai_cost_this_month`) fail with `42501`.
+ *
+ * What is pinned for tables without an update policy (meal_plan_entries, shopping_lists, ai_usage) or
+ * without a delete policy (shopping_list_items, daily_targets, assistant_drafts, ai_usage): B's
+ * update/delete matching 0 rows, which with no policy for anyone pins the append-only design
+ * ("append-only pin"); A's own DELETE matching 0 rows where no delete policy exists; A's own UPDATE
+ * attempt is pinned only where an `ownPatch` exists (the owner control), not for the tables without
+ * an update policy. A later policy change there is then a deliberate edit here.
+ *
+ * One case is destructive if its policy regresses: "unit_conversions: B cannot change or delete a
+ * conversion" attacks a shared seed row, because members have no insert policy on that table and so
+ * cannot create a row of their own to attack. A policy regression would rewrite or delete a conversion
+ * that parallel test files rely on (a red cascade until `npx supabase db reset`). It is kept because
+ * it is the only way to pin that policy. The ingredient case does not have this problem: it attacks a
+ * catalog row the test inserted itself.
  *
  * Each `it` seeds its own rows under run-unique names and its own dates in 2046, so tests do not
  * depend on each other. A member has a single shopping list (`unique(user_id)`): a test that needs a
  * list builds a new one for its user, replacing the previous one; the tests of this file run in
  * order, so that never overlaps. One file = two sign-ups (A and B).
  */
-
-interface TestUser {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}
 
 // The shape of a PostgREST response, without the per-table row types: the table-driven helpers below
 // run the same statements against many tables, so they are deliberately not typed by table name.
@@ -142,13 +149,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2046, 0, dayCounter)).toISOString().slice(0, 10);
 }
 
-async function seedRecipe(user: TestUser): Promise<string> {
-  return saveRecipe(user.supabase, null, {
-    name: uniqueName("Isolation"),
-    servings: 2,
-    steps: "",
-    ingredients: [{ ingredientId: EGG, quantity: 2, unit: "piece" }],
-  });
+function seedRecipe(user: TestUser): Promise<string> {
+  return saveEggRecipe(user, EGG, "Isolation");
 }
 
 async function seedRecipeLine(user: TestUser): Promise<string> {
@@ -226,6 +228,8 @@ interface TableCase {
   insertBody: (user: TestUser, ownerId: string) => Promise<Record<string, unknown>>;
   /** What B tries to write over A's row, including the owner or status where there is one. Valid for the CHECK constraints. */
   foreignPatch: (bUserId: string) => Record<string, unknown>;
+  /** Makes room for one more row of the user's own where the table allows a single row per user. */
+  freeOwnSlot?: (user: TestUser) => Promise<void>;
   /** What the owner may change in place; `null` when the table has no update policy. */
   ownPatch: Record<string, unknown> | null;
   /** Whether the owner may delete a row (a delete policy exists). */
@@ -281,6 +285,13 @@ const OWNED_TABLES: TableCase[] = [
     hasUserId: true,
     seed: async (user) => (await seedList(user)).id,
     insertBody: (_user, ownerId) => Promise.resolve({ user_id: ownerId, plan_dates: [nextDate()] }),
+    // `unique(user_id)`: the owner control needs the user's current list out of the way.
+    freeOwnSlot: async (user) => {
+      const { error } = await rest(user.supabase, "shopping_lists").delete().eq("user_id", user.userId);
+      if (error) {
+        throw new Error(`Freeing the shopping list slot failed: ${error.message}`);
+      }
+    },
     foreignPatch: (bUserId) => ({ plan_dates: ["2046-12-31"], user_id: bUserId }),
     ownPatch: null,
     ownDelete: true,
@@ -376,6 +387,7 @@ describe("database isolation between two users (REST and RPC)", () => {
         expect(own.data).toHaveLength(1);
         expect(await snapshot(a.supabase, c.table, aId)).toMatchObject(c.ownPatch);
       }
+      // Without an `ownPatch` the table has no update policy: B's 0 rows above is an append-only pin.
     });
 
     it("delete: B removes nothing of A's row", async () => {
@@ -395,6 +407,7 @@ describe("database isolation between two users (REST and RPC)", () => {
         expect(own.data).toHaveLength(1);
         expect(await snapshot(a.supabase, c.table, aId)).toBeUndefined();
       } else {
+        // Append-only pin: no delete policy for anyone.
         expectNothingMatched(own);
         expect(await snapshot(a.supabase, c.table, aId)).toEqual(before);
       }
@@ -403,6 +416,11 @@ describe("database isolation between two users (REST and RPC)", () => {
     if (c.hasUserId) {
       it("insert: B cannot create a row owned by A", async () => {
         await c.seed(a);
+        // Control: the identical insert with B's own user_id succeeds, so the refusal below is about the owner.
+        await c.freeOwnSlot?.(b);
+        const own = await rest(b.supabase, c.table).insert(await c.insertBody(b, b.userId));
+        expect(own.error).toBeNull();
+
         const countBefore = await countVisible(a.supabase, c.table, a.userId);
         const body = await c.insertBody(b, a.userId);
 
@@ -542,7 +560,7 @@ describe("database isolation between two users (REST and RPC)", () => {
         .select();
 
       expectRefused(amounts);
-      expect(amounts.error?.message).toContain("permission denied");
+      expect(amounts.error?.message).toBeTruthy();
       expect(tick.error).toBeNull();
       expect(tick.data).toHaveLength(1);
       expect(await snapshot(b.supabase, "shopping_list_items", bList.itemId)).toEqual({
@@ -601,7 +619,12 @@ describe("database isolation between two users (REST and RPC)", () => {
       expect(result.error).toBeNull();
       expect(result.data).not.toBe(bList.id);
       expect(await snapshot(b.supabase, "shopping_lists", bList.id)).toBeUndefined();
-      expect(await visibleRows(b.supabase, "shopping_lists")).toHaveLength(1);
+      // B's visible lists are B's own (never A's), whether or not an earlier test left B a list.
+      const bLists = await visibleRows(b.supabase, "shopping_lists");
+      expect(bLists.map((row) => row.id)).toContain(result.data);
+      expect(bLists.map((row) => row.id)).not.toContain(aList.id);
+      expect(bLists.every((row) => row.user_id === b.userId)).toBe(true);
+      expect((await visibleRows(b.supabase, "shopping_list_items")).map((row) => row.id)).not.toContain(aList.itemId);
       expect(await snapshot(a.supabase, "shopping_lists", aList.id)).toEqual(aListBefore);
       expect(await visibleRows(a.supabase, "shopping_list_items", { list_id: aList.id })).toEqual(aItemsBefore);
     });
@@ -617,19 +640,34 @@ describe("database isolation between two users (REST and RPC)", () => {
     });
 
     it("ingredients: B cannot rename or delete a catalog row", async () => {
-      const before = await snapshot(b.supabase, "ingredients", EGG);
+      // A catalog row created by this test through the one allowed write (name-only insert as the
+      // member), so a regressed policy only damages a row this test owns, never a shared seed row.
+      const created = await a.supabase
+        .from("ingredients")
+        .insert({ name: uniqueName("Isolation catalog") })
+        .select("id")
+        .single();
+      if (created.error) {
+        throw new Error(`Seeding a catalog ingredient failed: ${created.error.message}`);
+      }
+      const id = created.data.id;
+      const before = await snapshot(a.supabase, "ingredients", id);
       expect(before).toBeDefined();
+      // The catalog is shared: B reads the same row.
+      expect(await snapshot(b.supabase, "ingredients", id)).toEqual(before);
 
-      const update = await rest(b.supabase, "ingredients").update({ name: "hijacked" }).eq("id", EGG).select();
-      const remove = await rest(b.supabase, "ingredients").delete().eq("id", EGG).select();
+      const update = await rest(b.supabase, "ingredients").update({ name: "hijacked" }).eq("id", id).select();
+      const remove = await rest(b.supabase, "ingredients").delete().eq("id", id).select();
 
       expectNothingMatched(update);
       expectNothingMatched(remove);
-      expect(await snapshot(b.supabase, "ingredients", EGG)).toEqual(before);
-      expect(await snapshot(a.supabase, "ingredients", EGG)).toEqual(before);
+      expect(await snapshot(b.supabase, "ingredients", id)).toEqual(before);
+      expect(await snapshot(a.supabase, "ingredients", id)).toEqual(before);
     });
 
     it("unit_conversions: B cannot change or delete a conversion", async () => {
+      // Destructive if the policy regresses: members cannot insert conversions, so this attacks a
+      // shared seed row (see the file header). Kept because it is the only way to pin that policy.
       const before = await visibleRows(b.supabase, "unit_conversions");
       expect(before.length).toBeGreaterThan(0);
       const first = before.at(0);

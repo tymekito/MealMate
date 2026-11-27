@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/database.types";
 import { saveTargetFromToday, getTargetForDate } from "@/lib/services/daily-targets-repository";
 import { addMealToPlan, getDayPlan } from "@/lib/services/meal-plan-repository";
-import { getRecipe, listRecipes, saveRecipe } from "@/lib/services/recipes-repository";
+import { getRecipe, listRecipes } from "@/lib/services/recipes-repository";
 import {
   countPlanMealsByDate,
   createShoppingList,
@@ -20,7 +20,8 @@ import {
   redirectTarget,
   routeContext,
 } from "@/test/integration/route-context";
-import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
+import { saveEggRecipe } from "@/test/integration/fixtures";
+import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/test/integration/supabase";
 
 const holder = vi.hoisted(() => ({ client: null as SupabaseClient<Database> | null }));
 vi.mock("@/lib/supabase", () => ({ createClient: () => holder.client }));
@@ -38,8 +39,8 @@ vi.mock("@/lib/supabase", () => ({ createClient: () => holder.client }));
  * covers B's response AND A's data read back through A's client (a full `getRecipe` snapshot, so any
  * changed column shows up). The route test files mock only `@/lib/supabase`: `holder.client` and
  * `userId` are switched to A or B for the duration of each call (`asUser(user, call)`) and reset after.
- * Nothing else is mocked; no database or repository is replaced. Phase 1
- * (`src/test/isolation/rest-isolation.integration.test.ts`) covers the same tables at the PostgREST
+ * Nothing else is mocked; no database or repository is replaced.
+ * `src/test/isolation/rest-isolation.integration.test.ts` covers the same tables at the PostgREST
  * layer; there are no direct table tests here.
  *
  * "No existence oracle": for each route the response to a foreign id is compared with the response to
@@ -49,30 +50,21 @@ vi.mock("@/lib/supabase", () => ({ createClient: () => holder.client }));
  * Expected outcomes come from the handlers' documented contract (recipe and shopping item routes
  * answer `404 {error:"not_found"}` for a row that is not the caller's, the two plan form routes answer
  * `303` with an `error` key: `recipe_not_found` on add, `not_found` on remove) and from the policies
- * (RLS hides the row, so a delete/update matches 0 rows instead of failing), never from a run. Only
- * the first live run was used to observe, and no assertion was loosened to make it pass. Where the
- * handlers validate the body before ownership (`PUT` recipe, `PATCH` item), every foreign-id request
- * here carries a valid body, so the ownership check is what answers; invalid-body-first behaviour is
- * not asserted as isolation.
- *
- * Confirmed on the first live run (written from the contract above, then run once to observe; all
- * eight tests passed, nothing was tightened or loosened afterwards): a foreign id behaves exactly
- * like a random UUID on every route (`404 {error:"not_found"}` for both recipe verbs and the item
- * `PATCH`, `303 ...?error=recipe_not_found|not_found` for the plan form routes); B's `PUT` is
- * answered by the handler's ownership pre-check (`getRecipePhotoPath` returns `null`), so the
- * `save_recipe` `P0002` backstop is not what this file exercises (Phase 1 covers it at the RPC
- * layer); with no `locals.user` every route answers `401 {error:"unauthorized"}` even when the
- * client holds a valid session.
+ * (RLS hides the row, so a delete/update matches 0 rows instead of failing). The response shapes
+ * below were observed on a live run and are pinned: a foreign id behaves exactly like a random UUID
+ * on every route (`404 {error:"not_found"}` for both recipe verbs and the item `PATCH`,
+ * `303 ...?error=recipe_not_found|not_found` for the plan form routes); B's `PUT` is answered by
+ * the handler's ownership pre-check (`getRecipePhotoPath` returns `null`), so the `save_recipe`
+ * `P0002` backstop is not what this file exercises (rest-isolation covers it at the RPC layer); with
+ * no `locals.user` every route answers `401 {error:"unauthorized"}` even when the client holds a
+ * valid session. Where the handlers validate the body before ownership (`PUT` recipe, `PATCH`
+ * item), every foreign-id request here carries a valid body, so the ownership check is what
+ * answers; invalid-body-first behaviour is not asserted as isolation.
  *
  * Each `it` creates its own recipes and uses its own date in 2045 or 2046, so tests do not depend on
  * each other or on run order. A member has a single shopping list (`unique(user_id)`): a test that
  * needs a list builds a new one for its user, replacing the previous one. One file = two sign-ups.
  */
-
-interface TestUser {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}
 
 interface ErrorBody {
   error: string;
@@ -109,12 +101,7 @@ describe("API route isolation", () => {
   }
 
   function newRecipe(user: TestUser, prefix: string): Promise<string> {
-    return saveRecipe(user.supabase, null, {
-      name: uniqueName(prefix),
-      servings: 2,
-      steps: "",
-      ingredients: [{ ingredientId: EGG, quantity: 2, unit: "piece" }],
-    });
+    return saveEggRecipe(user, EGG, prefix);
   }
 
   function putRecipe(user: TestUser, id: string, payload: string): Promise<Response> {
@@ -317,32 +304,48 @@ describe("API route isolation", () => {
 
   it("B's own reads of list, plan and target contain none of A's rows", async () => {
     const date = "2045-10-05";
+    const range = ["2045-10-01", "2045-10-31"] as const;
     const aRecipe = await newRecipe(a, "Reads A");
     const bRecipe = await newRecipe(b, "Reads B");
+
+    // B's own state first, before A has anything on that date (an earlier test may already have
+    // given B a shopping list, so nothing here assumes B starts empty).
+    const bListBefore = await getCurrentShoppingList(b.supabase);
+    const bMealsBefore = (await getDayPlan(b.supabase, date)).meals;
+    const bTargetBefore = await getTargetForDate(b.supabase, date);
+    const bCountBefore = (await countPlanMealsByDate(b.supabase, ...range)).get(date);
+
     const aList = await buildList(a, aRecipe, date);
     const aEntries = await entryIdsOn(a, date);
     expect(aEntries).toHaveLength(1);
     await saveTargetFromToday(a.supabase, { kcalTarget: 1800, mealsPerDay: 3 }, date);
 
-    // B has nothing yet: every read is empty, although A's rows exist for the same dates.
-    expect(await getCurrentShoppingList(b.supabase)).toBeNull();
-    expect((await getDayPlan(b.supabase, date)).meals).toHaveLength(0);
-    expect(await getTargetForDate(b.supabase, date)).toBeNull();
-    expect((await countPlanMealsByDate(b.supabase, "2045-10-01", "2045-10-31")).get(date)).toBeUndefined();
+    // A's rows exist for the same date: B's reads are exactly what they were and hold none of A's ids.
+    const aItemIds = new Set(aList.items.map((item) => item.id));
+    const bListDuring = await getCurrentShoppingList(b.supabase);
+    expect(bListDuring).toEqual(bListBefore);
+    expect(bListDuring?.id).not.toBe(aList.id);
+    expect(bListDuring?.items.some((item) => aItemIds.has(item.id))).not.toBe(true);
+    const bMealsDuring = (await getDayPlan(b.supabase, date)).meals;
+    expect(bMealsDuring).toEqual(bMealsBefore);
+    expect(bMealsDuring.map((meal) => meal.id)).not.toContain(aEntries[0]);
+    expect(await getTargetForDate(b.supabase, date)).toEqual(bTargetBefore);
+    expect((await countPlanMealsByDate(b.supabase, ...range)).get(date)).toBe(bCountBefore);
 
     // With its own rows, B sees exactly those and nothing of A's.
     const bList = await buildList(b, bRecipe, date);
     await saveTargetFromToday(b.supabase, { kcalTarget: 2600, mealsPerDay: 5 }, date);
 
     expect(bList.id).not.toBe(aList.id);
-    const aItemIds = new Set(aList.items.map((item) => item.id));
     expect(bList.items.some((item) => aItemIds.has(item.id))).toBe(false);
     const bMeals = (await getDayPlan(b.supabase, date)).meals;
-    expect(bMeals).toHaveLength(1);
-    expect(bMeals[0]?.recipeId).toBe(bRecipe);
+    const bBeforeIds = new Set(bMealsBefore.map((meal) => meal.id));
+    const bNewMeals = bMeals.filter((meal) => !bBeforeIds.has(meal.id));
+    expect(bNewMeals).toHaveLength(1);
+    expect(bNewMeals[0]?.recipeId).toBe(bRecipe);
     expect(bMeals.map((meal) => meal.id)).not.toContain(aEntries[0]);
     expect((await getTargetForDate(b.supabase, date))?.kcalTarget).toBe(2600);
-    expect((await countPlanMealsByDate(b.supabase, "2045-10-01", "2045-10-31")).get(date)).toBe(1);
+    expect((await countPlanMealsByDate(b.supabase, ...range)).get(date)).toBe((bCountBefore ?? 0) + 1);
     // A still sees only its own.
     expect((await getCurrentShoppingList(a.supabase))?.id).toBe(aList.id);
     expect((await getTargetForDate(a.supabase, date))?.kcalTarget).toBe(1800);
@@ -354,60 +357,69 @@ describe("API route isolation", () => {
     const date = "2046-01-01";
     const list = await buildList(a, recipeId, date);
     const item = list.items[0];
-    const entryId = (await entryIdsOn(a, date))[0] ?? "";
+    const entryId = (await entryIdsOn(a, date)).at(0);
+    if (entryId === undefined) {
+      throw new Error(`Expected A's plan on ${date} to have an entry`);
+    }
     const recipeBefore = await getRecipe(a.supabase, recipeId);
     const planBefore = await getDayPlan(a.supabase, date);
 
     // The client is A's (a valid session) but `locals.user` is missing, so the handler's own
     // identity check is the only thing that can stop the call.
-    const calls: [string, Response | Promise<Response>][] = [
+    // Thunks, so the calls start one after the other (each awaited in the loop below), not all at once.
+    const calls: [string, () => Response | Promise<Response>][] = [
       [
         "PUT recipe",
-        PUT(
-          routeContext({
-            request: multipartRequest(`/api/recipes/${recipeId}`, "PUT", { payload: payloadOf("Anonymous edit") }),
-            params: { id: recipeId },
-          }),
-        ),
+        () =>
+          PUT(
+            routeContext({
+              request: multipartRequest(`/api/recipes/${recipeId}`, "PUT", { payload: payloadOf("Anonymous edit") }),
+              params: { id: recipeId },
+            }),
+          ),
       ],
       [
         "DELETE recipe",
-        DELETE(
-          routeContext({
-            request: new Request(`http://localhost/api/recipes/${recipeId}`, { method: "DELETE" }),
-            params: { id: recipeId },
-          }),
-        ),
+        () =>
+          DELETE(
+            routeContext({
+              request: new Request(`http://localhost/api/recipes/${recipeId}`, { method: "DELETE" }),
+              params: { id: recipeId },
+            }),
+          ),
       ],
       [
         "POST plan add",
-        addMeal(
-          routeContext({
-            request: formRequest("/api/plan/meals", { date: "2046-01-02", recipeId, servings: "1" }),
-          }),
-        ),
+        () =>
+          addMeal(
+            routeContext({
+              request: formRequest("/api/plan/meals", { date: "2046-01-02", recipeId, servings: "1" }),
+            }),
+          ),
       ],
       [
         "POST plan remove",
-        removeMeal(
-          routeContext({
-            request: formRequest(`/api/plan/meals/${entryId}/remove`, { date }),
-            params: { id: entryId },
-          }),
-        ),
+        () =>
+          removeMeal(
+            routeContext({
+              request: formRequest(`/api/plan/meals/${entryId}/remove`, { date }),
+              params: { id: entryId },
+            }),
+          ),
       ],
       [
         "PATCH shopping item",
-        tickItem(
-          routeContext({
-            request: jsonRequest(`/api/shopping-list/items/${item.id}`, "PATCH", { checked: true }),
-            params: { id: item.id },
-          }),
-        ),
+        () =>
+          tickItem(
+            routeContext({
+              request: jsonRequest(`/api/shopping-list/items/${item.id}`, "PATCH", { checked: true }),
+              params: { id: item.id },
+            }),
+          ),
       ],
     ];
     for (const [label, call] of calls) {
-      const response = await call;
+      const response = await call();
       expect(response.status, label).toBe(401);
       expect((await response.json()) as ErrorBody, label).toEqual({ error: "unauthorized" });
     }

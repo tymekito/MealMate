@@ -1,14 +1,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { Database, Tables } from "@/db/database.types";
+import type { Tables } from "@/db/database.types";
 import type { AssistantAction, AssistantActionContext, AssistantActionResult } from "@/lib/assistant/actions";
 import { runAssistantTurn } from "@/lib/assistant/chat";
 import { approveDraft, rejectDraft, type ApproveDraftDeps } from "@/lib/assistant/drafts";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { getRecipe, saveRecipe } from "@/lib/services/recipes-repository";
-import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
+import { draftRow, recipesNamed } from "@/test/integration/fixtures";
+import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/test/integration/supabase";
 
 /*
  * The draft / approval state machine against the real `assistant_drafts` table (Risk #5): the model
@@ -23,7 +23,7 @@ import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integratio
  * `recordUsage` is a stub: `ai_usage` is not under test here.
  *
  * Expected outcomes come from the contracts documented in drafts.ts / chat.ts / actions.ts and the
- * policies in supabase/migrations/20261111200000_assistant_drafts_and_usage.sql, never from a run:
+ * policies in supabase/migrations/20261111200000_assistant_drafts_and_usage.sql:
  *   - a model tool call becomes a `pending` draft and nothing else; invalid input, an unknown tool
  *     name or a truncated (`max_tokens`) call become an `is_error` tool result and no draft row;
  *   - `approveDraft` claims `pending -> applying` with a conditional update, so exactly one of any
@@ -42,26 +42,16 @@ import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integratio
  *   - the raw model payload is stored as sent (extra keys included) while the summary is built
  *     from the parsed data; there is no size limit on payload or summary.
  *
- * Confirmed on the first live run (written from the contracts above, then run to observe the parts
- * the research only read statically; no assertion was loosened to make it pass):
- *   - every expectation held as written; the statically-read parts behaved as the research
- *     described: the owner's REST update of `payload` / `status` / `summary` succeeds (1 row), B's
- *     REST select and update of A's draft succeed with 0 rows (never an error), and B's
- *     `approveDraft` / `rejectDraft` on A's draft are `not_found` (the row is invisible to B).
- *   - the five concurrent approvals produce one `ok` and four `not_pending`, one `execute` call and
- *     one recipe (the conditional update is atomic in PostgREST/Postgres, no double execution).
- *   - a draft forced to `applying` stays there: `approveDraft` returns `not_pending` and nothing
- *     runs; an `applied -> pending` reset by the owner re-arms the draft (second recipe).
- *   - a 20 kB payload and summary are stored and approved without any error (no size cap).
+ * The parts the research only read statically were observed on a live run and are pinned: the owner's
+ * REST update of `payload` / `status` / `summary` succeeds (1 row); B's REST select and update of A's
+ * draft succeed with 0 rows (never an error); B's `approveDraft` / `rejectDraft` on A's draft are
+ * `not_found`; five concurrent approvals give one `ok` and four `not_pending`, one `execute` call and
+ * one recipe; a draft forced to `applying` stays there; an `applied -> pending` reset re-arms the
+ * draft (second recipe); a 20 kB payload and summary are stored and approved without any error.
  *
  * Each `it` creates its own recipes (run-unique names), drafts and action spies, so tests do not
  * depend on each other. One file = two sign-ups (A and B).
  */
-
-interface TestUser {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}
 
 type DraftRow = Tables<"assistant_drafts">;
 
@@ -115,7 +105,7 @@ function toolUse(name: string, input: unknown): Anthropic.ToolUseBlock {
 const endTurn = response("end_turn", [{ type: "text", text: "Gotowe.", citations: null }]);
 
 /** The model proposes one tool call, then ends its turn; the real repository stores whatever draft results. */
-async function proposeViaModel(
+function proposeViaModel(
   user: TestUser,
   actions: AssistantAction[],
   call: Anthropic.ToolUseBlock,
@@ -129,7 +119,7 @@ async function proposeViaModel(
     next += 1;
     return Promise.resolve(message);
   });
-  const result = await runAssistantTurn(
+  return runAssistantTurn(
     {
       createMessage,
       createDraft: (input) => repository.createDraft(input),
@@ -140,7 +130,6 @@ async function proposeViaModel(
     },
     [{ role: "user", content: "Dodaj przepis" }],
   );
-  return result;
 }
 
 /** The single draft a turn created; fails the test when the model call did not produce exactly one. */
@@ -190,22 +179,6 @@ function approvalDeps(user: TestUser, actions: AssistantAction[]): ApproveDraftD
 }
 
 // --- Observing the database (through the owner's own client) ---
-
-async function recipesNamed(user: TestUser, name: string) {
-  const { data, error } = await user.supabase.from("recipes").select("id, name, servings").eq("name", name);
-  if (error) {
-    throw new Error(`Recipe lookup failed: ${error.message}`);
-  }
-  return data;
-}
-
-async function draftRow(user: TestUser, id: string): Promise<DraftRow> {
-  const { data, error } = await user.supabase.from("assistant_drafts").select().eq("id", id).single();
-  if (error) {
-    throw new Error(`Draft ${id} not readable: ${error.message}`);
-  }
-  return data;
-}
 
 async function draftCount(user: TestUser): Promise<number> {
   const { count, error } = await user.supabase.from("assistant_drafts").select("id", { count: "exact", head: true });
@@ -477,7 +450,10 @@ describe("assistant draft lifecycle against the database", () => {
       expect(stored.summary).not.toContain("injected");
 
       // On approval the action receives the parsed data: the extra key does not reach `execute`.
-      await approveDraft(approvalDeps(a, actions), draft.id);
+      expect(await approveDraft(approvalDeps(a, actions), draft.id)).toMatchObject({
+        ok: true,
+        draft: { status: "applied" },
+      });
       expect(execute).toHaveBeenCalledTimes(1);
       expect(execute.mock.calls[0]?.[1]).toEqual({ name, servings: 2 });
     });
@@ -518,10 +494,16 @@ describe("assistant draft lifecycle against the database", () => {
 
       const result = await approveDraft(approvalDeps(a, actions), draft.id);
 
-      expect(result).toMatchObject({ ok: true, draft: { status: "failed", error: "Dane szkicu są nieprawidłowe." } });
+      // Failed with a message for the member; the wording is product copy and is not pinned.
+      expect(result).toMatchObject({
+        ok: true,
+        draft: { status: "failed", error: expect.stringMatching(/\S/) as unknown },
+      });
       expect(execute).not.toHaveBeenCalled();
       expect(await recipesNamed(a, name)).toEqual([]);
-      expect((await draftRow(a, draft.id)).status).toBe("failed");
+      const stored = await draftRow(a, draft.id);
+      expect(stored.status).toBe("failed");
+      expect(stored.error).toMatch(/\S/);
     });
 
     it("owner edits the payload to another valid value: it executes with the tampered payload, the summary is stale", async () => {
