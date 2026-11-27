@@ -18,7 +18,19 @@ export interface DraftStore {
    */
   transition(id: string, from: AssistantDraftStatus, update: DraftTransition): Promise<DraftRow | null>;
   exists(id: string): Promise<boolean>;
+  /**
+   * Applies `update` to every draft that is in `applying` and was last changed before `before` (an ISO
+   * timestamp, compared with `updated_at`). Returns the updated rows.
+   */
+  expireStale(before: string, update: Extract<DraftTransition, { status: "failed" }>): Promise<DraftRow[]>;
 }
+
+/** An `applying` draft untouched for this long is treated as interrupted (a crash between claim and result). */
+export const STALE_APPLYING_MS = 5 * 60 * 1000;
+
+/** Shown on a draft the sweep failed: it is not known whether the action ran, so it is not retried. */
+export const STALE_APPLYING_ERROR =
+  "Zapis został przerwany, więc nie wiadomo, czy przepis trafił do biblioteki. Sprawdź swoje przepisy i poproś asystenta ponownie.";
 
 export interface ApproveDraftDeps {
   store: DraftStore;
@@ -85,6 +97,21 @@ export async function approveDraft(deps: ApproveDraftDeps, id: string): Promise<
     throw new Error(`Draft ${id} left the applying status while its action was running`);
   }
   return { ok: true, draft: toDraftDTO(finished) };
+}
+
+/**
+ * Fails the member's drafts stuck in `applying` since before `now - STALE_APPLYING_MS`, so they show as a
+ * failed card instead of staying invisible. Never runs an action: `execute` is not idempotent, so a retry
+ * could save a duplicate. Returns the drafts it just failed.
+ */
+export async function expireStaleApplying(store: DraftStore, now = new Date()): Promise<AssistantDraftDTO[]> {
+  const cutoff = new Date(now.getTime() - STALE_APPLYING_MS).toISOString();
+  const expired = await store.expireStale(cutoff, {
+    status: "failed",
+    error: STALE_APPLYING_ERROR,
+    decided_at: now.toISOString(),
+  });
+  return expired.map(toDraftDTO);
 }
 
 export async function rejectDraft(deps: RejectDraftDeps, id: string): Promise<DraftDecisionResult> {

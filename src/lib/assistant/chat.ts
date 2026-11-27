@@ -17,7 +17,7 @@ Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, licz
 
 export interface CreateDraftInput {
   action: string;
-  /** Tool input exactly as the model sent it (already validated against the action schema). */
+  /** The schema-validated action input, exactly what `summarize` received. */
   payload: unknown;
   summary: string;
 }
@@ -73,7 +73,7 @@ async function proposeDraft(
     return toolError(toolUse, "Nie udało się przygotować szkicu. Nie utworzono szkicu.");
   }
 
-  const draft = await deps.createDraft({ action: action.name, payload: toolUse.input, summary });
+  const draft = await deps.createDraft({ action: action.name, payload: parsed.data, summary });
   drafts.push(draft);
   return {
     type: "tool_result",

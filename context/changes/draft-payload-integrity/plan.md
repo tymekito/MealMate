@@ -238,33 +238,33 @@ New migration `20261127220000_assistant_draft_guard.sql`: additive (`updated_at`
 
 #### Automated
 
-- [x] 1.1 Migration applies on a clean database: `npx supabase db reset`
-- [x] 1.2 Types regenerated with only the `updated_at` addition: `npm run db:types`
-- [x] 1.3 Draft integration tests pass: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
-- [x] 1.4 Isolation tests pass: `npm run test:integration -- src/test/isolation/rest-isolation.integration.test.ts`
-- [x] 1.5 Full integration suite passes: `npm run test:integration`
-- [x] 1.6 Unit suite passes: `npm test`
-- [x] 1.7 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 1.1 Migration applies on a clean database: `npx supabase db reset` — 74d9858
+- [x] 1.2 Types regenerated with only the `updated_at` addition: `npm run db:types` — 74d9858
+- [x] 1.3 Draft integration tests pass: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts` — 74d9858
+- [x] 1.4 Isolation tests pass: `npm run test:integration -- src/test/isolation/rest-isolation.integration.test.ts` — 74d9858
+- [x] 1.5 Full integration suite passes: `npm run test:integration` — 74d9858
+- [x] 1.6 Unit suite passes: `npm test` — 74d9858
+- [x] 1.7 Lint and type check pass: `npm run lint` and `npx astro check` — 74d9858
 
 #### Manual
 
-- [x] 1.8 Mutation check: drop the trigger locally (or let the function allow a `summary` change), confirm the requirement tests go red, restore with `npx supabase db reset`, confirm green
-- [x] 1.9 Read the migration once: every error is `42501` with an actionable message and the allowed status edges match the plan
+- [x] 1.8 Mutation check: drop the trigger locally (or let the function allow a `summary` change), confirm the requirement tests go red, restore with `npx supabase db reset`, confirm green — 74d9858
+- [x] 1.9 Read the migration once: every error is `42501` with an actionable message and the allowed status edges match the plan — 74d9858
 
 ### Phase 2: Validated payload and `applying` recovery
 
 #### Automated
 
-- [ ] 2.1 Unit tests pass: `npm test`
-- [ ] 2.2 Draft integration tests pass: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
-- [ ] 2.3 Route integration tests pass: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts`
-- [ ] 2.4 Full integration suite passes: `npm run test:integration`
-- [ ] 2.5 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 2.1 Unit tests pass: `npm test`
+- [x] 2.2 Draft integration tests pass: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
+- [x] 2.3 Route integration tests pass: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts`
+- [x] 2.4 Full integration suite passes: `npm run test:integration`
+- [x] 2.5 Lint and type check pass: `npm run lint` and `npx astro check`
 
 #### Manual
 
-- [ ] 2.6 Mutation checks reverted afterwards: store `toolUse.input` again, make `expireStaleApplying` a no-op, drop the `status = 'applying'` filter; each turns its named tests red
-- [ ] 2.7 In `npm run dev`, approve a draft normally and reload the chat; nothing about a normal draft changed
+- [x] 2.6 Mutation checks reverted afterwards: store `toolUse.input` again, make `expireStaleApplying` a no-op, drop the `status = 'applying'` filter; each turns its named tests red
+- [x] 2.7 In `npm run dev`, approve a draft normally and reload the chat; nothing about a normal draft changed
 
 ### Phase 3: Documentation and rollout
 

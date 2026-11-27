@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/database.types";
+import { STALE_APPLYING_ERROR } from "@/lib/assistant/drafts";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { GET as listDrafts } from "@/pages/api/assistant/drafts";
 import { POST as approve } from "@/pages/api/assistant/drafts/[id]/approve";
@@ -35,7 +36,10 @@ import type { AssistantDraftDTO } from "@/types";
  * that is not the caller's -> `404 {error:"not_found"}` (RLS hides it, so to B it does not exist); a
  * draft that exists but is no longer `pending` -> `409 {error:"not_pending"}`; success -> `200` with
  * the draft DTO (id, action, summary, status, resultMessage, error, createdAt; no `payload`). The
- * list route returns the caller's `pending` drafts only. The response shapes were observed on a live
+ * list route returns the caller's `pending` drafts, followed by the drafts that request just failed
+ * because they were stuck in `applying` (the sweep `expireStaleApplying`); the stale case advances only
+ * the app clock, with fake timers on `Date` alone around the calls that need it, because the Supabase
+ * client needs real timers. The response shapes were observed on a live
  * run and are pinned: B's approve/reject of A's draft and of a random UUID are the same `404`, A's
  * row is unchanged afterwards, and a second approval or a reject-after-approve executes nothing
  * (`holder.executed` counts one run per approved draft, zero for rejected or foreign ones). The DTO
@@ -360,5 +364,75 @@ describe("assistant draft routes", () => {
     }
     expect(JSON.stringify(aList)).not.toContain(aNote);
     expect(JSON.stringify(bList)).not.toContain(bNote);
+  });
+
+  it("GET /api/assistant/drafts fails a stale applying draft and returns it after the pending ones; B never sees it", async () => {
+    const name = uniqueName("Route stuck");
+    const { draft: stuck, note: stuckNote } = await newDraft(a, name);
+    const { draft: pending } = await newDraft(a, uniqueName("Route stuck-sibling pending"));
+    // What a crash between the claim and the result leaves behind: the owner's own legal edge.
+    const claim = await a.supabase.from("assistant_drafts").update({ status: "applying" }).eq("id", stuck.id).select();
+    expect(claim.error).toBeNull();
+    expect(claim.data).toHaveLength(1);
+
+    // With the real clock the draft is fresh: not listed (the list holds pending drafts) and not touched.
+    const freshBody = (await bodyOf(await listAs(a))) as AssistantDraftDTO[];
+    expect(freshBody.map((item) => item.id)).toContain(pending.id);
+    expect(freshBody.map((item) => item.id)).not.toContain(stuck.id);
+    expect((await draftRow(a, stuck.id)).status).toBe("applying");
+
+    // Only the app clock moves (the Supabase client needs real timers): ten minutes past the claim.
+    let staleResponse: Response;
+    let bResponse: Response;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + 10 * 60 * 1000);
+      staleResponse = await listAs(a);
+      bResponse = await listAs(b);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(staleResponse.status).toBe(200);
+    const aList = (await bodyOf(staleResponse)) as AssistantDraftDTO[];
+    const swept = aList.find((item) => item.id === stuck.id);
+    expect(swept).toMatchObject({
+      id: stuck.id,
+      action: ACTION_NAME,
+      summary: `Zapisz przepis „${name}” na 2 porcji`,
+      status: "failed",
+      resultMessage: null,
+      error: STALE_APPLYING_ERROR,
+    });
+    expectDraftDto(swept);
+    // The pending draft is listed too, and the failed one comes after every pending one.
+    const aIds = aList.map((item) => item.id);
+    expect(aIds).toContain(pending.id);
+    const firstFailed = aList.findIndex((item) => item.status === "failed");
+    expect(aList.slice(0, firstFailed).every((item) => item.status === "pending")).toBe(true);
+    expect(aList.slice(firstFailed).every((item) => item.status === "failed")).toBe(true);
+    expect(JSON.stringify(aList)).not.toContain(stuckNote);
+
+    // The row is failed in the database, the action never ran and no recipe exists.
+    const stored = await draftRow(a, stuck.id);
+    expect(stored).toMatchObject({ status: "failed", error: STALE_APPLYING_ERROR, result_message: null });
+    expect(stored.decided_at).not.toBeNull();
+    expect(await recipesNamed(a, name)).toEqual([]);
+    expect(executionsFor(name)).toBe(0);
+
+    // B's list (same fake-clock call) holds none of A's drafts, and A's pending draft was not touched.
+    expect(bResponse.status).toBe(200);
+    const bIds = ((await bodyOf(bResponse)) as AssistantDraftDTO[]).map((item) => item.id);
+    expect(bIds).not.toContain(stuck.id);
+    expect(bIds).not.toContain(pending.id);
+    expect((await draftRow(a, pending.id)).status).toBe("pending");
+
+    // A second GET lists pending drafts only: the swept draft is terminal now and is not returned again.
+    const again = (await bodyOf(await listAs(a))) as AssistantDraftDTO[];
+    expect(again.map((item) => item.id)).toContain(pending.id);
+    expect(again.map((item) => item.id)).not.toContain(stuck.id);
+    expect(again.every((item) => item.status === "pending")).toBe(true);
+    expect(await approveAs(a, stuck.id)).toHaveProperty("status", 409);
+    expect(executionsFor(name)).toBe(0);
   });
 });

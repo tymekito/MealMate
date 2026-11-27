@@ -4,7 +4,13 @@ import { z } from "zod";
 import type { Tables } from "@/db/database.types";
 import type { AssistantAction, AssistantActionContext, AssistantActionResult } from "@/lib/assistant/actions";
 import { runAssistantTurn } from "@/lib/assistant/chat";
-import { approveDraft, rejectDraft, type ApproveDraftDeps } from "@/lib/assistant/drafts";
+import {
+  approveDraft,
+  expireStaleApplying,
+  rejectDraft,
+  STALE_APPLYING_ERROR,
+  type ApproveDraftDeps,
+} from "@/lib/assistant/drafts";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { getRecipe, saveRecipe } from "@/lib/services/recipes-repository";
 import { draftRow, recipesNamed } from "@/test/integration/fixtures";
@@ -41,18 +47,26 @@ import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/
  * A refused update is a `42501` error (the message is for developers and is not pinned) and leaves
  * the row exactly as it was.
  *
- * The characterization block pins what the code does today, not what the PRD requires; each case
- * is a gap or a missing limit found while reading the code (research.md §3, Gaps A to C) and its
- * rename or removal is the follow-up (test-plan §6.6):
- *   - a draft left in `applying` (a crash between claim and final update) is never recovered;
- *   - the raw model payload is stored as sent (extra keys included) while the summary is built
- *     from the parsed data; there is no size limit on payload or summary.
+ * "validated payload" holds the requirement that the stored payload is the schema-parsed value, exactly
+ * what `summarize` received and what `execute` later receives: an unknown key of a loose schema never
+ * reaches the table.
+ *
+ * "stale applying recovery" holds the requirement that a draft stuck in `applying` (a crash between the
+ * claim and the final update) ends as `failed` with a message and without running the action: the sweep
+ * `expireStaleApplying` only touches the caller's own `applying` rows last changed before its cutoff.
+ * `updated_at` is set by the trigger and cannot be backdated through REST, so the tests move the clock
+ * of the sweep instead: a sweep whose `now` is a day ahead sees the draft as old, one on the real clock
+ * does not.
+ *
+ * The characterization block pins what the code does today, not what the PRD requires; its one case is
+ * a missing limit found while reading the code (research.md §3, Gap C) and its rename or removal is the
+ * follow-up (test-plan §6.6): there is no size limit on payload or summary.
  *
  * The parts the research only read statically were observed on a live run and are pinned: B's REST
  * select and update of A's draft succeed with 0 rows (never an error); B's `approveDraft` /
  * `rejectDraft` on A's draft are `not_found`; five concurrent approvals give one `ok` and four
- * `not_pending`, one `execute` call and one recipe; a draft forced to `applying` stays there; a 20 kB
- * payload and summary are stored and approved without any error.
+ * `not_pending`, one `execute` call and one recipe; a 20 kB payload and summary are stored and approved
+ * without any error.
  *
  * Each `it` creates its own recipes (run-unique names), drafts and action spies, so tests do not
  * depend on each other. One file = two sign-ups (A and B).
@@ -720,35 +734,138 @@ describe("assistant draft lifecycle against the database", () => {
     });
   });
 
-  describe("characterization (pins current behaviour, not a requirement; see follow-up in test-plan §6.6)", () => {
-    it("loose-schema action: the raw payload keeps an extra key while the summary is built from parsed data", async () => {
+  describe("validated payload", () => {
+    it("loose-schema action: the extra key is not stored; payload, summary and execute see the same input", async () => {
       const name = uniqueName("Draft loose");
       const execute = vi.fn<ExecuteImpl>(() => Promise.resolve({ message: "ok" }));
+      const summarize = vi.fn((input: TestRecipeInput) => `Zapisz przepis „${input.name}” na ${input.servings} porcji`);
       const loose: AssistantAction<TestRecipeInput> = {
         name: ACTION_NAME,
         description: "Test-only: a loose schema (zod strips unknown keys instead of rejecting them).",
         inputSchema: z.object({ name: z.string().min(1), servings: z.number().int() }),
-        summarize: (input) => `Zapisz przepis „${input.name}” na ${input.servings} porcji`,
+        summarize,
         execute,
       };
       const actions = [loose] as AssistantAction[];
+      const parsed = { name, servings: 2 };
 
-      const draft = await proposeOneDraft(a, actions, { name, servings: 2, injected: "extra" });
+      const draft = await proposeOneDraft(a, actions, { ...parsed, injected: "extra" });
 
+      // The stored payload is the parsed data: no extra key, and it is what the summary was built from.
       const stored = await draftRow(a, draft.id);
-      expect(stored.payload).toEqual({ name, servings: 2, injected: "extra" });
+      expect(stored.payload).toEqual(parsed);
+      expect(JSON.stringify(stored.payload)).not.toContain("injected");
+      expect(summarize).toHaveBeenCalledTimes(1);
+      expect(summarize.mock.calls[0]?.[0]).toEqual(stored.payload);
       expect(stored.summary).toBe(`Zapisz przepis „${name}” na 2 porcji`);
-      expect(stored.summary).not.toContain("injected");
 
-      // On approval the action receives the parsed data: the extra key does not reach `execute`.
+      // On approval the action receives that same value (parsing it again changes nothing).
       expect(await approveDraft(approvalDeps(a, actions), draft.id)).toMatchObject({
         ok: true,
         draft: { status: "applied" },
       });
       expect(execute).toHaveBeenCalledTimes(1);
-      expect(execute.mock.calls[0]?.[1]).toEqual({ name, servings: 2 });
+      expect(execute.mock.calls[0]?.[1]).toEqual(stored.payload);
+      expect((await draftRow(a, draft.id)).payload).toEqual(parsed);
+    });
+  });
+
+  describe("stale applying recovery", () => {
+    /** A sweep clock far enough ahead that every `applying` draft counts as stale. */
+    const aDayAhead = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    /** A draft the owner claimed through REST (a legal edge) and never finished: what a crash leaves behind. */
+    async function stuckDraft(user: TestUser, name: string) {
+      const { actions, execute } = makeRecipeAction();
+      const draft = await proposeOneDraft(user, actions, { name, servings: 2 });
+      await ownerUpdatesDraft(user, draft.id, { status: "applying" });
+      return { draft, actions, execute };
+    }
+
+    it("a sweep past the threshold fails the draft with the message; nothing runs and a second approval is not_pending", async () => {
+      const name = uniqueName("Draft stuck");
+      const { draft, actions, execute } = await stuckDraft(a, name);
+      const claimed = await draftRow(a, draft.id);
+      expect(claimed.status).toBe("applying");
+      const store = approvalDeps(a, actions).store;
+
+      // `updated_at` was set at the claim, so a sweep whose clock is a day ahead sees it as stale.
+      const swept = await expireStaleApplying(store, aDayAhead());
+
+      expect(swept.find((item) => item.id === draft.id)).toMatchObject({
+        status: "failed",
+        error: STALE_APPLYING_ERROR,
+        resultMessage: null,
+        summary: claimed.summary,
+      });
+      const stored = await draftRow(a, draft.id);
+      expect(stored).toMatchObject({ status: "failed", error: STALE_APPLYING_ERROR, result_message: null });
+      expect(stored.decided_at).not.toBeNull();
+      // Content untouched; the action never ran and no recipe exists.
+      expect({ action: stored.action, payload: stored.payload, summary: stored.summary }).toEqual({
+        action: claimed.action,
+        payload: claimed.payload,
+        summary: claimed.summary,
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(await recipesNamed(a, name)).toEqual([]);
+
+      expect(await approveDraft(approvalDeps(a, actions), draft.id)).toEqual({ ok: false, reason: "not_pending" });
+      expect(execute).not.toHaveBeenCalled();
+      expect(await recipesNamed(a, name)).toEqual([]);
+      // The sweep is a one-off: the draft is terminal now, so a repeat finds nothing to fail.
+      expect((await expireStaleApplying(store, aDayAhead())).map((item) => item.id)).not.toContain(draft.id);
     });
 
+    it("a fresh applying draft is not touched by a sweep with the real clock", async () => {
+      const name = uniqueName("Draft fresh-applying");
+      const { draft, actions, execute } = await stuckDraft(a, name);
+      const before = await draftRow(a, draft.id);
+
+      const swept = await expireStaleApplying(approvalDeps(a, actions).store);
+
+      expect(swept.map((item) => item.id)).not.toContain(draft.id);
+      expect(await draftRow(a, draft.id)).toEqual(before);
+      expect(before.status).toBe("applying");
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it("a sweep leaves pending and rejected drafts alone, however far ahead its clock is", async () => {
+      const { actions } = makeRecipeAction();
+      const store = approvalDeps(a, actions).store;
+      const pending = await proposeOneDraft(a, actions, { name: uniqueName("Draft sweep-pending"), servings: 2 });
+      const rejected = await proposeOneDraft(a, actions, { name: uniqueName("Draft sweep-rejected"), servings: 2 });
+      expect(await rejectDraft({ store }, rejected.id)).toMatchObject({ ok: true });
+      const pendingBefore = await draftRow(a, pending.id);
+      const rejectedBefore = await draftRow(a, rejected.id);
+
+      const swept = await expireStaleApplying(store, aDayAhead());
+
+      expect(swept.map((item) => item.id)).not.toContain(pending.id);
+      expect(swept.map((item) => item.id)).not.toContain(rejected.id);
+      expect(await draftRow(a, pending.id)).toEqual(pendingBefore);
+      expect(await draftRow(a, rejected.id)).toEqual(rejectedBefore);
+    });
+
+    it("B's sweep leaves A's stuck draft alone", async () => {
+      const name = uniqueName("Draft stuck-foreign");
+      const { draft, actions, execute } = await stuckDraft(a, name);
+      const before = await draftRow(a, draft.id);
+
+      const swept = await expireStaleApplying(approvalDeps(b, actions).store, aDayAhead());
+
+      // To B the draft does not exist: nothing of A's is failed, and A's row is exactly as it was.
+      expect(swept.map((item) => item.id)).not.toContain(draft.id);
+      expect(await draftRow(a, draft.id)).toEqual(before);
+      expect(before.status).toBe("applying");
+      expect(execute).not.toHaveBeenCalled();
+      // Positive control: A's own sweep does recover it.
+      const own = await expireStaleApplying(approvalDeps(a, actions).store, aDayAhead());
+      expect(own.map((item) => item.id)).toContain(draft.id);
+    });
+  });
+
+  describe("characterization (pins current behaviour, not a requirement; see follow-up in test-plan §6.6)", () => {
     it("no size cap: a ~20 kB payload and summary are stored and approved", async () => {
       const text = "x".repeat(20_000);
       const execute = vi.fn((_ctx: AssistantActionContext, input: { text: string }) =>
@@ -775,21 +892,6 @@ describe("assistant draft lifecycle against the database", () => {
         ok: true,
         draft: { status: "applied", resultMessage: "Odebrano 20000 znaków." },
       });
-    });
-
-    it("a draft left in applying is never recovered: approval returns not_pending and nothing runs", async () => {
-      const name = uniqueName("Draft stuck");
-      const { actions, execute } = makeRecipeAction();
-      const draft = await proposeOneDraft(a, actions, { name, servings: 2 });
-      // What a crash between the claim and the final update leaves behind.
-      await ownerUpdatesDraft(a, draft.id, { status: "applying" });
-
-      const result = await approveDraft(approvalDeps(a, actions), draft.id);
-
-      expect(result).toEqual({ ok: false, reason: "not_pending" });
-      expect((await draftRow(a, draft.id)).status).toBe("applying");
-      expect(execute).not.toHaveBeenCalled();
-      expect(await recipesNamed(a, name)).toEqual([]);
     });
   });
 });

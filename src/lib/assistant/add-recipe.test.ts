@@ -67,6 +67,32 @@ describe("addRecipeInputSchema", () => {
     ]);
   });
 
+  // The parsed value is stored as the draft's payload and parsed again on approval (see `AssistantAction.inputSchema`).
+  it("is idempotent: parsing the parsed value gives the same value, unknown keys stripped on the first parse", () => {
+    const { steps: _steps, ...withoutSteps } = recipe();
+    const inputs: Record<string, unknown> = {
+      "with optional steps": recipe(),
+      "without optional steps": withoutSteps,
+      "with unknown keys at both levels": {
+        ...recipe(),
+        injected: "extra",
+        ingredients: [{ name: "jajko", quantity: 2, unit: "piece", note: "extra" }],
+      },
+    };
+
+    for (const [label, input] of Object.entries(inputs)) {
+      const once = addRecipeInputSchema.parse(input);
+      const twice = addRecipeInputSchema.parse(once);
+
+      expect(twice, label).toEqual(once);
+    }
+
+    const stripped = addRecipeInputSchema.parse(inputs["with unknown keys at both levels"]);
+    expect(stripped).not.toHaveProperty("injected");
+    expect(stripped.ingredients[0]).not.toHaveProperty("note");
+    expect(stripped.ingredients[0]).toEqual({ name: "jajko", quantity: 2, unit: "piece" });
+  });
+
   it("rejects a missing field and an unknown unit", () => {
     const { servings: _servings, ...withoutServings } = recipe();
     expect(addRecipeInputSchema.safeParse(withoutServings).success).toBe(false);

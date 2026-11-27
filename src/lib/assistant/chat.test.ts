@@ -215,6 +215,33 @@ describe("runAssistantTurn", () => {
     expect(result.drafts).toHaveLength(1);
   });
 
+  it("stores the schema-validated payload: a loose schema strips an unknown key before summarize and createDraft", async () => {
+    const { deps, createDraft } = setup([
+      response("tool_use", [toolUse("tu_1", "add_recipe", { name: "owsianka", quantity: 1, injected: "extra" })]),
+      response("end_turn", [text("Szkic gotowy.")]),
+    ]);
+    const summarize = vi.fn((input: AddItemInput, _ctx: AssistantActionContext) =>
+      Promise.resolve(`Przepis ${input.name} × ${String(input.quantity)}`),
+    );
+    const loose: AssistantAction<AddItemInput> = {
+      name: "add_recipe",
+      description: "Dodaje przepis.",
+      inputSchema: z.object({ name: z.string().min(1), quantity: z.number().positive() }),
+      summarize,
+      execute: () => Promise.resolve({ message: "Dodano." }),
+    };
+
+    await runAssistantTurn({ ...deps, actions: [loose] }, history);
+
+    // The payload is exactly what summarize received: the unknown key is gone.
+    expect(summarize.mock.calls[0]?.[0]).toEqual({ name: "owsianka", quantity: 1 });
+    expect(createDraft).toHaveBeenCalledTimes(1);
+    const stored = createDraft.mock.calls[0]?.[0];
+    expect(stored.payload).toEqual({ name: "owsianka", quantity: 1 });
+    expect(stored.payload).toEqual(summarize.mock.calls[0]?.[0]);
+    expect(stored.payload).not.toHaveProperty("injected");
+  });
+
   it("answers with is_error and creates no draft when summarize fails", async () => {
     const { deps, createDraft } = setup([
       response("tool_use", [toolUse("tu_1", "add_recipe", { name: "owsianka", quantity: 1 })]),
