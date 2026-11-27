@@ -255,28 +255,28 @@ New migration `20261127220000_assistant_draft_guard.sql`: additive (`updated_at`
 
 #### Automated
 
-- [x] 2.1 Unit tests pass: `npm test`
-- [x] 2.2 Draft integration tests pass: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts`
-- [x] 2.3 Route integration tests pass: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts`
-- [x] 2.4 Full integration suite passes: `npm run test:integration`
-- [x] 2.5 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 2.1 Unit tests pass: `npm test` — 21acbc0
+- [x] 2.2 Draft integration tests pass: `npm run test:integration -- src/lib/assistant/drafts.integration.test.ts` — 21acbc0
+- [x] 2.3 Route integration tests pass: `npm run test:integration -- src/test/api/assistant-drafts.integration.test.ts` — 21acbc0
+- [x] 2.4 Full integration suite passes: `npm run test:integration` — 21acbc0
+- [x] 2.5 Lint and type check pass: `npm run lint` and `npx astro check` — 21acbc0
 
 #### Manual
 
-- [x] 2.6 Mutation checks reverted afterwards: store `toolUse.input` again, make `expireStaleApplying` a no-op, drop the `status = 'applying'` filter; each turns its named tests red
-- [x] 2.7 In `npm run dev`, approve a draft normally and reload the chat; nothing about a normal draft changed
+- [x] 2.6 Mutation checks reverted afterwards: store `toolUse.input` again, make `expireStaleApplying` a no-op, drop the `status = 'applying'` filter; each turns its named tests red — 21acbc0
+- [x] 2.7 In `npm run dev`, approve a draft normally and reload the chat; nothing about a normal draft changed — 21acbc0
 
 ### Phase 3: Documentation and rollout
 
 #### Automated
 
-- [ ] 3.1 Full integration suite passes: `npm run test:integration`
-- [ ] 3.2 Unit suite passes: `npm test`
-- [ ] 3.3 Lint and type check pass: `npm run lint` and `npx astro check`
-- [ ] 3.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md`
+- [x] 3.1 Full integration suite passes: `npm run test:integration`
+- [x] 3.2 Unit suite passes: `npm test`
+- [x] 3.3 Lint and type check pass: `npm run lint` and `npx astro check`
+- [x] 3.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md`
 
 #### Manual
 
-- [ ] 3.5 test-plan §6.5/§6.6 read correctly to someone new and no statement still claims the registry is empty or the payload gap is open
+- [x] 3.5 test-plan §6.5/§6.6 read correctly to someone new and no statement still claims the registry is empty or the payload gap is open
 - [ ] 3.6 Before deploying the app: apply the migration to the hosted Supabase project and confirm the trigger exists
 - [ ] 3.7 After deploying: a normal draft approval and a chat reload work on the hosted app
