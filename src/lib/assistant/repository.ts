@@ -34,6 +34,19 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
       }
       return data !== null;
     },
+
+    async expireStale(before, update) {
+      const { data, error } = await supabase
+        .from("assistant_drafts")
+        .update(update)
+        .eq("status", "applying")
+        .lt("updated_at", before)
+        .select();
+      if (error) {
+        throw new Error(`Failed to expire stale assistant drafts: ${error.message}`);
+      }
+      return data;
+    },
   };
 
   return {

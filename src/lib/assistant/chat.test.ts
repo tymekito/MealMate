@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { AssistantAction } from "@/lib/assistant/actions";
+import type { AssistantAction, AssistantActionContext } from "@/lib/assistant/actions";
 import { MAX_MODEL_CALLS_PER_TURN, runAssistantTurn, type CreateDraftInput } from "@/lib/assistant/chat";
 import type { AssistantDraftDTO } from "@/types";
 
@@ -84,8 +84,16 @@ function setup(responses: Anthropic.Message[]) {
   });
   const recordUsage = vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve());
 
-  const deps = { createMessage, createDraft, recordUsage, actions: [addItem] as AssistantAction[], model: MODEL };
-  return { deps, createMessage, createDraft, recordUsage, execute };
+  const context = { supabase: {}, userId: "user-1" } as unknown as AssistantActionContext;
+  const deps = {
+    createMessage,
+    createDraft,
+    recordUsage,
+    actions: [addItem] as AssistantAction[],
+    context,
+    model: MODEL,
+  };
+  return { deps, createMessage, createDraft, recordUsage, execute, context };
 }
 
 const history: Anthropic.MessageParam[] = [{ role: "user", content: "Dodaj 2 mleka do listy zakupów" }];
@@ -178,6 +186,84 @@ describe("runAssistantTurn", () => {
     });
     // The second call sees the proposal and its result.
     expect(createMessage.mock.calls[1]?.[0].messages).toEqual([...history, ...result.appendedMessages.slice(0, 2)]);
+  });
+
+  it("hands the member's context to summarize and uses an async summary as the draft's summary", async () => {
+    const { deps, createDraft, context } = setup([
+      response("tool_use", [toolUse("tu_1", "add_recipe", { name: "owsianka", quantity: 1 })]),
+      response("end_turn", [text("Szkic gotowy.")]),
+    ]);
+    const summarize = vi.fn((input: AddItemInput, _ctx: AssistantActionContext) =>
+      Promise.resolve(`Przepis ${input.name}\nSkładniki: ${String(input.quantity)}`),
+    );
+    const recipe: AssistantAction<AddItemInput> = {
+      name: "add_recipe",
+      description: "Dodaje przepis.",
+      inputSchema: z.strictObject({ name: z.string().min(1), quantity: z.number().positive() }),
+      summarize,
+      execute: () => Promise.resolve({ message: "Dodano." }),
+    };
+
+    const result = await runAssistantTurn({ ...deps, actions: [recipe] }, history);
+
+    expect(summarize).toHaveBeenCalledWith({ name: "owsianka", quantity: 1 }, context);
+    expect(createDraft).toHaveBeenCalledWith({
+      action: "add_recipe",
+      payload: { name: "owsianka", quantity: 1 },
+      summary: "Przepis owsianka\nSkładniki: 1",
+    });
+    expect(result.drafts).toHaveLength(1);
+  });
+
+  it("stores the schema-validated payload: a loose schema strips an unknown key before summarize and createDraft", async () => {
+    const { deps, createDraft } = setup([
+      response("tool_use", [toolUse("tu_1", "add_recipe", { name: "owsianka", quantity: 1, injected: "extra" })]),
+      response("end_turn", [text("Szkic gotowy.")]),
+    ]);
+    const summarize = vi.fn((input: AddItemInput, _ctx: AssistantActionContext) =>
+      Promise.resolve(`Przepis ${input.name} × ${String(input.quantity)}`),
+    );
+    const loose: AssistantAction<AddItemInput> = {
+      name: "add_recipe",
+      description: "Dodaje przepis.",
+      inputSchema: z.object({ name: z.string().min(1), quantity: z.number().positive() }),
+      summarize,
+      execute: () => Promise.resolve({ message: "Dodano." }),
+    };
+
+    await runAssistantTurn({ ...deps, actions: [loose] }, history);
+
+    // The payload is exactly what summarize received: the unknown key is gone.
+    expect(summarize.mock.calls[0]?.[0]).toEqual({ name: "owsianka", quantity: 1 });
+    expect(createDraft).toHaveBeenCalledTimes(1);
+    const stored = createDraft.mock.calls[0]?.[0];
+    expect(stored.payload).toEqual({ name: "owsianka", quantity: 1 });
+    expect(stored.payload).toEqual(summarize.mock.calls[0]?.[0]);
+    expect(stored.payload).not.toHaveProperty("injected");
+  });
+
+  it("answers with is_error and creates no draft when summarize fails", async () => {
+    const { deps, createDraft } = setup([
+      response("tool_use", [toolUse("tu_1", "add_recipe", { name: "owsianka", quantity: 1 })]),
+      response("end_turn", [text("Nie udało się.")]),
+    ]);
+    const recipe: AssistantAction<AddItemInput> = {
+      name: "add_recipe",
+      description: "Dodaje przepis.",
+      inputSchema: z.strictObject({ name: z.string().min(1), quantity: z.number().positive() }),
+      summarize: () => Promise.reject(new Error("db down")),
+      execute: () => Promise.resolve({ message: "Dodano." }),
+    };
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await runAssistantTurn({ ...deps, actions: [recipe] }, history);
+
+    expect(createDraft).not.toHaveBeenCalled();
+    expect(result.drafts).toEqual([]);
+    const [toolResult] = toolResults(result.appendedMessages[1]);
+    expect(toolResult).toMatchObject({ tool_use_id: "tu_1", is_error: true });
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
   });
 
   it("puts the results of two tool_use blocks into a single user message", async () => {

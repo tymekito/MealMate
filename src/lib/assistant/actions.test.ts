@@ -28,8 +28,13 @@ describe("toTools", () => {
     });
   });
 
-  it("returns an empty list for an empty registry", () => {
+  it("returns an empty list for an empty action list", () => {
     expect(toTools([])).toEqual([]);
-    expect(toTools(assistantActions)).toEqual([]);
+  });
+});
+
+describe("assistantActions", () => {
+  it("exposes add_recipe as a strict tool", () => {
+    expect(toTools(assistantActions)).toEqual([expect.objectContaining({ name: "add_recipe", strict: true })]);
   });
 });

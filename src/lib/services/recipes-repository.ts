@@ -159,6 +159,22 @@ export async function getRecipe(supabase: SupabaseClient<Database>, id: string):
   };
 }
 
+/**
+ * Whether the member already has a recipe with this name (case-insensitive, `%` and `_` taken
+ * literally). RLS limits the query to the member's own recipes.
+ */
+export async function recipeNameExists(supabase: SupabaseClient<Database>, name: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("recipes")
+    .select("id")
+    .ilike("name", escapeLikePattern(name.trim()))
+    .limit(1);
+  if (error) {
+    throw new Error(`Failed to check the recipe name: ${error.message}`);
+  }
+  return data.length > 0;
+}
+
 /** The photo path of the member's recipe, `{ photoPath }`; `null` when not found or not theirs. */
 export async function getRecipePhotoPath(
   supabase: SupabaseClient<Database>,

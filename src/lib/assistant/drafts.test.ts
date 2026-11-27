@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { AssistantAction, AssistantActionContext } from "@/lib/assistant/actions";
-import { approveDraft, rejectDraft, type DraftRow, type DraftStore } from "@/lib/assistant/drafts";
+import {
+  approveDraft,
+  expireStaleApplying,
+  rejectDraft,
+  STALE_APPLYING_ERROR,
+  STALE_APPLYING_MS,
+  type DraftRow,
+  type DraftStore,
+} from "@/lib/assistant/drafts";
 
 interface AddItemInput {
   name: string;
@@ -19,6 +27,7 @@ function draftRow(overrides: Partial<DraftRow> = {}): DraftRow {
     result_message: null,
     error: null,
     created_at: "2026-11-11T12:00:00Z",
+    updated_at: "2026-11-11T12:00:00Z",
     decided_at: null,
     ...overrides,
   };
@@ -39,6 +48,18 @@ function memoryStore(rows: DraftRow[]): DraftStore {
     },
     exists(id) {
       return Promise.resolve(byId.has(id));
+    },
+    // Same semantics as `update … where status = 'applying' and updated_at < $before`.
+    expireStale(before, update) {
+      const expired: DraftRow[] = [];
+      for (const [id, row] of byId) {
+        if (row.status === "applying" && Date.parse(row.updated_at) < Date.parse(before)) {
+          const updated = { ...row, ...update };
+          byId.set(id, updated);
+          expired.push({ ...updated });
+        }
+      }
+      return Promise.resolve(expired);
     },
   };
 }
@@ -118,6 +139,81 @@ describe("approveDraft", () => {
 
     expect(await approveDraft(deps, "missing")).toEqual({ ok: false, reason: "not_found" });
     expect(execute).not.toHaveBeenCalled();
+  });
+});
+
+describe("expireStaleApplying", () => {
+  const now = new Date("2026-11-27T12:00:00Z");
+  /** `updated_at` this many milliseconds before `now`. */
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+
+  it("fails only applying drafts older than the threshold, with the message and the decision time", async () => {
+    const { store, execute } = setup([
+      draftRow({ id: "stale", status: "applying", updated_at: ago(STALE_APPLYING_MS + 1000) }),
+      draftRow({ id: "fresh", status: "applying", updated_at: ago(STALE_APPLYING_MS - 1000) }),
+    ]);
+
+    const expired = await expireStaleApplying(store, now);
+
+    expect(expired).toEqual([
+      expect.objectContaining({ id: "stale", status: "failed", error: STALE_APPLYING_ERROR, resultMessage: null }),
+    ]);
+    expect(execute).not.toHaveBeenCalled();
+    // Stored as failed with the decision time; the fresh one is still applying (a second sweep finds only it).
+    expect(await expireStaleApplying(store, now)).toEqual([]);
+    expect(await expireStaleApplying(store, new Date(now.getTime() + STALE_APPLYING_MS))).toEqual([
+      expect.objectContaining({ id: "fresh", status: "failed" }),
+    ]);
+  });
+
+  it("stamps decided_at with the sweep time", async () => {
+    const { store } = setup([draftRow({ status: "applying", updated_at: ago(STALE_APPLYING_MS + 1000) })]);
+    const seen: string[] = [];
+    const spying: DraftStore = {
+      ...store,
+      async expireStale(before, update) {
+        seen.push(before, update.decided_at);
+        return await store.expireStale(before, update);
+      },
+    };
+
+    await expireStaleApplying(spying, now);
+
+    expect(seen).toEqual([ago(STALE_APPLYING_MS), now.toISOString()]);
+  });
+
+  it("leaves pending and finished drafts untouched, however old", async () => {
+    const old = ago(STALE_APPLYING_MS * 10);
+    const rows = [
+      draftRow({ id: "pending", status: "pending", updated_at: old }),
+      draftRow({ id: "applied", status: "applied", result_message: "Dodano.", decided_at: old, updated_at: old }),
+      draftRow({ id: "failed", status: "failed", error: "Błąd.", decided_at: old, updated_at: old }),
+      draftRow({ id: "rejected", status: "rejected", decided_at: old, updated_at: old }),
+    ];
+    const { deps, execute } = setup(rows);
+
+    expect(await expireStaleApplying(deps.store, now)).toEqual([]);
+
+    expect(execute).not.toHaveBeenCalled();
+    // The pending draft can still be approved: the sweep did not touch it.
+    expect(await approveDraft(deps, "pending")).toMatchObject({ ok: true, draft: { status: "applied" } });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("never runs an action and makes the swept draft unapprovable", async () => {
+    const { deps, execute } = setup([draftRow({ status: "applying", updated_at: ago(STALE_APPLYING_MS + 1000) })]);
+
+    await expireStaleApplying(deps.store, now);
+
+    expect(execute).not.toHaveBeenCalled();
+    expect(await approveDraft(deps, "draft-1")).toEqual({ ok: false, reason: "not_pending" });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("defaults to the current time", async () => {
+    const { store } = setup([draftRow({ status: "applying", updated_at: new Date().toISOString() })]);
+
+    expect(await expireStaleApplying(store)).toEqual([]);
   });
 });
 

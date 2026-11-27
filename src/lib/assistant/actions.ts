@@ -22,10 +22,18 @@ export interface AssistantAction<TInput = unknown> {
   name: string;
   /** Tool description for the model. */
   description: string;
-  /** Strict object schema; also the source of the tool's JSON Schema. */
+  /**
+   * Strict object schema; also the source of the tool's JSON Schema. The parsed value is what gets stored as the
+   * draft's payload and is parsed again on approval, so parsing must be idempotent: `parse(parse(x))` must
+   * equal `parse(x)` (no transform that changes the shape).
+   */
   inputSchema: z.ZodType<TInput>;
-  /** One-line Polish summary shown on the draft card. */
-  summarize(input: TInput): string;
+  /**
+   * Polish summary shown on the draft card (may span several lines). It runs when the draft is
+   * proposed, before anything is saved, so it may read the member's data through `ctx` but must
+   * never write.
+   */
+  summarize(input: TInput, ctx: AssistantActionContext): string | Promise<string>;
   execute(ctx: AssistantActionContext, input: TInput): Promise<AssistantActionResult>;
 }
 

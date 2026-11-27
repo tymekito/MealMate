@@ -68,6 +68,7 @@ export const POST: APIRoute = async (context) => {
         createDraft: (input) => repository.createDraft(input),
         recordUsage: (model, usage) => repository.recordUsage(model, usage),
         actions: assistantActions,
+        context: { supabase, userId: context.locals.user.id },
         model: gateway.model,
       },
       // Shape outline validated above; block contents are validated by the API.

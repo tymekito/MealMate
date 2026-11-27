@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { findActionIn, toTools, type AssistantAction } from "@/lib/assistant/actions";
+import { findActionIn, toTools, type AssistantAction, type AssistantActionContext } from "@/lib/assistant/actions";
 import type { AssistantDraftDTO } from "@/types";
 
 /** Upper bound on model calls handling one member message. */
@@ -12,11 +12,12 @@ const SYSTEM_PROMPT = `Jesteś asystentem aplikacji MealMate, która pomaga plan
 Odpowiadaj po polsku, zwięźle i rzeczowo.
 Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś — sam niczego nie zapisujesz.
 Zmiany w danych użytkownika proponujesz wyłącznie za pomocą dostępnych narzędzi. Każde wywołanie narzędzia tworzy jedynie szkic, który użytkownik musi zatwierdzić, zanim cokolwiek zostanie zapisane — powiedz mu o tym.
-Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.`;
+Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.
+Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, liczbę porcji i ilość z jednostką każdego składnika. Gdy czegoś brakuje, dopytaj użytkownika; nigdy nie zgaduj ani nie wymyślaj ilości.`;
 
 export interface CreateDraftInput {
   action: string;
-  /** Tool input exactly as the model sent it (already validated against the action schema). */
+  /** The schema-validated action input, exactly what `summarize` received. */
   payload: unknown;
   summary: string;
 }
@@ -26,6 +27,8 @@ export interface AssistantTurnDeps {
   createDraft(input: CreateDraftInput): Promise<AssistantDraftDTO>;
   recordUsage(model: string, usage: Anthropic.Usage): Promise<void>;
   actions: AssistantAction[];
+  /** The member's session, handed to `summarize` so a draft's summary can read their data. */
+  context: AssistantActionContext;
   /** Model id as the chosen gateway names it. */
   model: string;
 }
@@ -61,11 +64,16 @@ async function proposeDraft(
     return toolError(toolUse, `Nieprawidłowe dane narzędzia:\n${z.prettifyError(parsed.error)}\nNie utworzono szkicu.`);
   }
 
-  const draft = await deps.createDraft({
-    action: action.name,
-    payload: toolUse.input,
-    summary: action.summarize(parsed.data),
-  });
+  let summary: string;
+  try {
+    summary = await action.summarize(parsed.data, deps.context);
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log; the model is told the draft was not created
+    console.error(`Failed to summarize a "${action.name}" draft`, error);
+    return toolError(toolUse, "Nie udało się przygotować szkicu. Nie utworzono szkicu.");
+  }
+
+  const draft = await deps.createDraft({ action: action.name, payload: parsed.data, summary });
   drafts.push(draft);
   return {
     type: "tool_result",

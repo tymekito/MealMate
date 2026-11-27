@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"assistant_drafts": {
                   Row: {
-                    "action": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"payload": NonNullable<Json>,"result_message": string | null,"status": Database["public"]['Enums']["assistant_draft_status"],"summary": string,"user_id": string
+                    "action": string,"created_at": string,"decided_at": string | null,"error": string | null,"id": string,"payload": NonNullable<Json>,"result_message": string | null,"status": Database["public"]['Enums']["assistant_draft_status"],"summary": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"payload": NonNullable<Json>,"result_message"?: string | null,"status"?: Database["public"]['Enums']["assistant_draft_status"],"summary": string,"user_id"?: string
+                    "action": string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"payload": NonNullable<Json>,"result_message"?: string | null,"status"?: Database["public"]['Enums']["assistant_draft_status"],"summary": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "action"?: string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"result_message"?: string | null,"status"?: Database["public"]['Enums']["assistant_draft_status"],"summary"?: string,"user_id"?: string
+                    "action"?: string,"created_at"?: string,"decided_at"?: string | null,"error"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"result_message"?: string | null,"status"?: Database["public"]['Enums']["assistant_draft_status"],"summary"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
