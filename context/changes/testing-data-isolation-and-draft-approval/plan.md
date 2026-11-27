@@ -283,27 +283,27 @@ None — no schema or data changes. Test users and rows stay in the local DB unt
 
 #### Automated
 
-- [x] 1.1 Local stack ready: `npx supabase start` then `npx supabase db reset`
-- [x] 1.2 New file passes: `npm run test:integration -- src/test/isolation/rest-isolation.integration.test.ts`
-- [x] 1.3 Existing integration suite still passes: `npm run test:integration`
-- [x] 1.4 Lint passes: `npm run lint`
+- [x] 1.1 Local stack ready: `npx supabase start` then `npx supabase db reset` — fcd10b1
+- [x] 1.2 New file passes: `npm run test:integration -- src/test/isolation/rest-isolation.integration.test.ts` — fcd10b1
+- [x] 1.3 Existing integration suite still passes: `npm run test:integration` — fcd10b1
+- [x] 1.4 Lint passes: `npm run lint` — fcd10b1
 
 #### Manual
 
-- [x] 1.5 Mutation check: temporarily drop one policy locally, confirm the matching test fails, restore with `npx supabase db reset`, confirm green
-- [x] 1.6 Spot-read the test names: each states table × operation × expected outcome
+- [x] 1.5 Mutation check: temporarily drop one policy locally, confirm the matching test fails, restore with `npx supabase db reset`, confirm green — fcd10b1
+- [x] 1.6 Spot-read the test names: each states table × operation × expected outcome — fcd10b1
 
 ### Phase 2: API route isolation
 
 #### Automated
 
-- [ ] 2.1 New file passes: `npm run test:integration -- src/test/api/isolation.integration.test.ts`
-- [ ] 2.2 Full integration suite passes: `npm run test:integration`
-- [ ] 2.3 Lint passes: `npm run lint`
+- [x] 2.1 New file passes: `npm run test:integration -- src/test/api/isolation.integration.test.ts`
+- [x] 2.2 Full integration suite passes: `npm run test:integration`
+- [x] 2.3 Lint passes: `npm run lint`
 
 #### Manual
 
-- [ ] 2.4 Mutation check: make `deleteRecipe` report success regardless of the row count (or drop the recipes delete policy locally), confirm the DELETE case fails, then revert
+- [x] 2.4 Mutation check: make `deleteRecipe` report success regardless of the row count (or drop the recipes delete policy locally), confirm the DELETE case fails, then revert
 
 ### Phase 3: Storage isolation
 
