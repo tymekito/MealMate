@@ -300,29 +300,29 @@ Sprawdzenie, że prawdziwy model przez prawdziwą bramkę przyjmuje narzędzie `
 
 #### Automated
 
-- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Testy integracyjne `create_shopping_list` i listy z S-04 przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test` — a99aa79
+- [x] 2.2 Lint przechodzi: `npm run lint` — a99aa79
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — a99aa79
+- [x] 2.4 Build przechodzi: `npm run build` — a99aa79
+- [x] 2.5 Testy integracyjne `create_shopping_list` i listy z S-04 przechodzą: `npm run test:integration` — a99aa79
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.4 Build przechodzi: `npm run build`
-- [ ] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
-- [ ] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
 
 #### Manual
 
-- [ ] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`), przy zaplanowanych posiłkach na kilka dni: „zrób listę zakupów na jutro i pojutrze” daje kartę szkicu z poprawnymi datami, liczbami posiłków i pozycji, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem `/shopping` pokazuje starą listę (albo nic)
-- [ ] 3.8 „Zatwierdź” pokazuje komunikat „Utworzono listę zakupów …”, a `/shopping` ma listę zgodną ze szkicem; „Odrzuć” niczego nie zmienia
-- [ ] 3.9 „Lista na pon–śr”, „na weekend” i „na przyszły tydzień” dają szkic z poprawnie rozwiązanymi dniami (karta nazywa je jawnie); niejednoznaczna prośba („zrób listę zakupów”) kończy się pytaniem o dni, nie szkicem
-- [ ] 3.10 Prośba o dzień poza oknem (np. wczoraj albo za trzy tygodnie) i o dni bez posiłków kończy się wyjaśnieniem asystenta, bez szkicu; dzień bez posiłków wśród kilku jest w szkicu oznaczony jako pominięty
-- [ ] 3.11 Przy istniejącej liście z odhaczonymi pozycjami szkic ostrzega o zastąpieniu z postępem odhaczeń, a po zatwierdzeniu odhaczenia są wyzerowane
-- [ ] 3.12 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury jest rzędu ułamka centa (odnotuj wartość)
-- [ ] 3.13 Na produkcji po `npm run deploy`: to samo przejście z telefonu, jedną ręką
+- [x] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`), przy zaplanowanych posiłkach na kilka dni: „zrób listę zakupów na jutro i pojutrze” daje kartę szkicu z poprawnymi datami, liczbami posiłków i pozycji, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem `/shopping` pokazuje starą listę (albo nic)
+- [x] 3.8 „Zatwierdź” pokazuje komunikat „Utworzono listę zakupów …”, a `/shopping` ma listę zgodną ze szkicem; „Odrzuć” niczego nie zmienia
+- [x] 3.9 „Lista na pon–śr”, „na weekend” i „na przyszły tydzień” dają szkic z poprawnie rozwiązanymi dniami (karta nazywa je jawnie); niejednoznaczna prośba („zrób listę zakupów”) kończy się pytaniem o dni, nie szkicem
+- [x] 3.10 Prośba o dzień poza oknem (np. wczoraj albo za trzy tygodnie) i o dni bez posiłków kończy się wyjaśnieniem asystenta, bez szkicu; dzień bez posiłków wśród kilku jest w szkicu oznaczony jako pominięty
+- [x] 3.11 Przy istniejącej liście z odhaczonymi pozycjami szkic ostrzega o zastąpieniu z postępem odhaczeń, a po zatwierdzeniu odhaczenia są wyzerowane
+- [x] 3.12 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury jest rzędu ułamka centa (odnotuj wartość)
+- [x] 3.13 Na produkcji po `npm run deploy`: to samo przejście z telefonu, jedną ręką
