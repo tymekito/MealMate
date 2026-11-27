@@ -348,12 +348,12 @@ None — no schema or data changes. Test users and rows stay in the local DB unt
 
 #### Automated
 
-- [x] 6.1 Full integration suite passes: `npm run test:integration`
-- [x] 6.2 Unit suite passes: `npm test`
-- [x] 6.3 Lint and type check pass: `npm run lint` and `npx astro check`
-- [x] 6.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md`
+- [x] 6.1 Full integration suite passes: `npm run test:integration` — 38a07c3
+- [x] 6.2 Unit suite passes: `npm test` — 38a07c3
+- [x] 6.3 Lint and type check pass: `npm run lint` and `npx astro check` — 38a07c3
+- [x] 6.4 Prettier check on the edited markdown: `npx prettier --check context/foundation/test-plan.md` — 38a07c3
 
 #### Manual
 
-- [x] 6.5 A reader unfamiliar with the change can add a new isolation test from §6.4 alone
-- [x] 6.6 The §3 Phase 3 row status is `complete` and the pinned-gap follow-up is visible in §6.6
+- [x] 6.5 A reader unfamiliar with the change can add a new isolation test from §6.4 alone — 38a07c3
+- [x] 6.6 The §3 Phase 3 row status is `complete` and the pinned-gap follow-up is visible in §6.6 — 38a07c3
