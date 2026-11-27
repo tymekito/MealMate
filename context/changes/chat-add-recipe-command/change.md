@@ -1,7 +1,7 @@
 ---
 change_id: chat-add-recipe-command
 title: Chat command: add recipe to library
-status: implementing
+status: implemented
 created: 2026-11-27
 updated: 2026-11-27
 archived_at: null
