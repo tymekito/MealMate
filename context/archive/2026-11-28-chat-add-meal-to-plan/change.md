@@ -1,10 +1,10 @@
 ---
 change_id: chat-add-meal-to-plan
 title: Chat add meal to plan
-status: implemented
+status: archived
 created: 2026-11-28
 updated: 2026-11-28
-archived_at: null
+archived_at: 2026-11-28T21:29:51Z
 ---
 
 ## Notes
