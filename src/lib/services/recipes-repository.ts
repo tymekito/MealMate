@@ -332,6 +332,18 @@ export async function signRecipePhotoUrls(
   return urls;
 }
 
+/**
+ * The member's recipes (id and name only) sorted by name, in one query: what a chat command needs to
+ * tell which recipe a phrase means (see `matchRecipeName`) without loading every recipe's lines.
+ */
+export async function listRecipeNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.from("recipes").select("id, name").order("name", { ascending: true });
+  if (error) {
+    throw new Error(`Failed to load recipe names: ${error.message}`);
+  }
+  return data;
+}
+
 /** All catalog ingredients (id and name) sorted by name, for the recipe form's suggestions. */
 export async function listIngredientNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
   const { data, error } = await supabase.from("ingredients").select("id, name").order("name", { ascending: true });

@@ -33,6 +33,21 @@ export async function getTargetForDate(supabase: SupabaseClient<Database>, date:
 }
 
 /**
+ * All of the member's targets, oldest first, in one query. Pick the one in effect on a day with
+ * `pickTargetForDate`; use this instead of `getTargetForDate` when several days are looked at.
+ */
+export async function listTargets(supabase: SupabaseClient<Database>): Promise<DailyTarget[]> {
+  const { data, error } = await supabase
+    .from("daily_targets")
+    .select(TARGET_COLUMNS)
+    .order("effective_from", { ascending: true });
+  if (error) {
+    throw new Error(`Failed to load daily targets: ${error.message}`);
+  }
+  return data.map(toDailyTarget);
+}
+
+/**
  * Saves the member's target as in effect from `today` (`YYYY-MM-DD` in the app time zone). A second
  * save on the same day overwrites that day's row; earlier days keep their targets.
  */
