@@ -49,7 +49,7 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | S-04 | shopping-list-from-plan              | zaznaczyć dni i dostać listę zakupów, odhaczać pozycje            | S-03, F-01     | FR-015, FR-024, US-01                  | done |
 | S-05 | chat-add-recipe-command              | poleceniem w czacie dodać przepis do bazy (po zatwierdzeniu)      | F-02, S-02     | FR-016, FR-021                         | done     |
 | S-06 | chat-recipe-from-link                | w czacie utworzyć przepis z wklejonego linku (po zatwierdzeniu)   | F-02, S-02     | FR-019, FR-021, US-02                  | ready    |
-| S-07 | chat-add-meal-to-plan                | poleceniem w czacie dodać danie do planu dnia                     | F-02, S-03     | FR-017, FR-021                         | ready    |
+| S-07 | chat-add-meal-to-plan                | poleceniem w czacie dodać danie do planu dnia                     | F-02, S-03     | FR-017, FR-021                         | in-progress |
 | S-08 | chat-shopping-list-command           | poleceniem w czacie utworzyć listę zakupów dla wskazanych dni     | F-02, S-04     | FR-018                                 | done |
 
 ## Streams
@@ -188,7 +188,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Wymaga dopasowania nazwy dania do konkretnego przepisu w bazie; niejednoznaczność jest świadomie rozwiązywana dopytaniem, nie zgadywaniem (PRD FR-017).
-- **Status:** ready
+- **Status:** in-progress
 
 ### S-08: Czat — tworzę listę zakupów dla wskazanych dni
 
