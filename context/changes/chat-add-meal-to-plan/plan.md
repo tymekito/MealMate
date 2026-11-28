@@ -289,29 +289,29 @@ Sprawdzenie, że prawdziwy model przez prawdziwą bramkę przyjmuje narzędzie `
 
 #### Automated
 
-- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Testy integracyjne `add_meal_to_plan` i planu przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test` — 29720d6
+- [x] 2.2 Lint przechodzi: `npm run lint` — 29720d6
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — 29720d6
+- [x] 2.4 Build przechodzi: `npm run build` — 29720d6
+- [x] 2.5 Testy integracyjne `add_meal_to_plan` i planu przechodzą: `npm run test:integration` — 29720d6
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.4 Build przechodzi: `npm run build`
-- [ ] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
-- [ ] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
 
 #### Manual
 
-- [ ] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`, kilka przepisów i ustawiony cel kcal): „dodaj owsiankę na jutro” daje kartę szkicu z linią „Jutro, …”, porcjami, kcal i sumą dnia na tle celu, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem `/plan` nie zawiera nowego posiłku
-- [ ] 3.8 „Zatwierdź” pokazuje „Dodano do planu …”, a `/plan` pokazuje posiłek z tym samym kcal co szkic i tą samą sumą dnia; „Odrzuć” niczego nie zapisuje
-- [ ] 3.9 Prośba bez dnia kończy się pytaniem o dzień; prośba bez porcji daje szkic z „1 porcja”; słowa typu „na obiad” nie psują szkicu
-- [ ] 3.10 Dwa przepisy o podobnych nazwach („Owsianka z bananem”, „Owsianka z jagodami”): „dodaj owsiankę na jutro” kończy się pytaniem, o który chodzi, z wypisanymi nazwami, a po odpowiedzi powstaje szkic; nazwa nieistniejąca kończy się wyjaśnieniem, bez szkicu
-- [ ] 3.11 „Owsianka na jutro, kurczak na pojutrze” daje jedną kartę z dwoma posiłkami, a jedno „Zatwierdź” dodaje oba; przepis już planowany tego dnia daje ostrzeżenie na karcie
-- [ ] 3.12 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury jest rzędu ułamka centa (odnotuj wartość)
-- [ ] 3.13 Na produkcji po `npm run deploy`: to samo przejście z telefonu, jedną ręką
+- [x] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`, kilka przepisów i ustawiony cel kcal): „dodaj owsiankę na jutro” daje kartę szkicu z linią „Jutro, …”, porcjami, kcal i sumą dnia na tle celu, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem `/plan` nie zawiera nowego posiłku
+- [x] 3.8 „Zatwierdź” pokazuje „Dodano do planu …”, a `/plan` pokazuje posiłek z tym samym kcal co szkic i tą samą sumą dnia; „Odrzuć” niczego nie zapisuje
+- [x] 3.9 Prośba bez dnia kończy się pytaniem o dzień; prośba bez porcji daje szkic z „1 porcja”; słowa typu „na obiad” nie psują szkicu
+- [x] 3.10 Dwa przepisy o podobnych nazwach („Owsianka z bananem”, „Owsianka z jagodami”): „dodaj owsiankę na jutro” kończy się pytaniem, o który chodzi, z wypisanymi nazwami, a po odpowiedzi powstaje szkic; nazwa nieistniejąca kończy się wyjaśnieniem, bez szkicu
+- [x] 3.11 „Owsianka na jutro, kurczak na pojutrze” daje jedną kartę z dwoma posiłkami, a jedno „Zatwierdź” dodaje oba; przepis już planowany tego dnia daje ostrzeżenie na karcie
+- [x] 3.12 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury jest rzędu ułamka centa (odnotuj wartość)
+- [x] 3.13 Na produkcji po `npm run deploy`: to samo przejście z telefonu, jedną ręką
