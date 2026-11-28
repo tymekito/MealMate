@@ -1,9 +1,9 @@
 ---
 change_id: chat-shopping-list-command
 title: Chat shopping list command
-status: implemented
+status: impl_reviewed
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 archived_at: null
 ---
 

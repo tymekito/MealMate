@@ -1,13 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createShoppingListAction } from "@/lib/assistant/create-shopping-list";
 import { runAssistantTurn } from "@/lib/assistant/chat";
 import { approveDraft, rejectDraft, type ApproveDraftDeps } from "@/lib/assistant/drafts";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { shiftDate } from "@/lib/services/meal-plan";
-import { addMealToPlan } from "@/lib/services/meal-plan-repository";
-import { saveRecipe } from "@/lib/services/recipes-repository";
+import { addMealToPlan, removeMealFromPlan } from "@/lib/services/meal-plan-repository";
+import { deleteRecipe, saveRecipe } from "@/lib/services/recipes-repository";
 import { formatShortDate } from "@/lib/services/shopping-list";
 import {
   buildShoppingDraft,
@@ -15,7 +15,8 @@ import {
   getCurrentShoppingList,
   setShoppingItemChecked,
 } from "@/lib/services/shopping-list-repository";
-import { createSignedInClient, seedIngredientIds, uniqueName, type TestUser } from "@/test/integration/supabase";
+import { createUserPair, seedIngredientIds, uniqueName, type TestUser } from "@/test/integration/supabase";
+import type { ShoppingList } from "@/types";
 
 /*
  * The `create_shopping_list` chat command against the real database (S-08): the model proposes the
@@ -119,16 +120,27 @@ async function draftRow(user: TestUser, id: string) {
 
 describe("create_shopping_list against the database", () => {
   let a: TestUser;
+  // Another member with meals on every day of the command's window and a list of their own: nothing
+  // of theirs may show up in a's drafts or lists, and approving a's drafts must not touch theirs.
+  let b: TestUser;
+  let bList: ShoppingList | null;
   let omelette: string;
   let pancakes: string;
   const today = todayInAppTimeZone();
+  // The clock stands still from here on, so a run that crosses midnight cannot move "today" under the
+  // test (the action reads the clock itself). Only `Date` is faked: timers and the network stay real.
+  vi.useFakeTimers({ toFake: ["Date"] });
+
+  afterAll(() => {
+    vi.useRealTimers();
+  });
 
   /** The day `offset` days from today (0 to 13 are inside the command's window). */
   const day = (offset: number) => shiftDate(today, offset);
 
   beforeAll(async () => {
-    a = await createSignedInClient();
-    const ids = await seedIngredientIds(a.supabase, ["jajko", "mąka pszenna", "mleko 2%"]);
+    ({ a, b } = await createUserPair());
+    const ids = await seedIngredientIds(a.supabase, ["jajko", "mąka pszenna", "mleko 2%", "olej rzepakowy"]);
     // Two servings: 2 eggs and 100 g flour.
     omelette = await saveRecipe(a.supabase, null, {
       name: uniqueName("Omlet"),
@@ -149,6 +161,19 @@ describe("create_shopping_list against the database", () => {
         { ingredientId: ids.jajko, quantity: 1, unit: "piece" },
       ],
     });
+
+    // b's recipe uses an ingredient none of a's recipes use, so any leak adds an item to a's lists.
+    const bRecipe = await saveRecipe(b.supabase, null, {
+      name: uniqueName("Smazone b"),
+      servings: 1,
+      steps: "",
+      ingredients: [{ ingredientId: ids["olej rzepakowy"], quantity: 50, unit: "ml" }],
+    });
+    for (let offset = 0; offset <= 11; offset++) {
+      await addMealToPlan(b.supabase, { date: day(offset), recipeId: bRecipe, servings: 1 });
+    }
+    await createShoppingList(b.supabase, [day(0), day(1)]);
+    bList = await getCurrentShoppingList(b.supabase);
   });
 
   /** One omelette (both servings) on `first` and one pancake serving on `second`: three items. */
@@ -193,6 +218,7 @@ describe("create_shopping_list against the database", () => {
       ["mąka pszenna", [{ unit: "g", quantity: 100, grams: 100, reason: null }], false],
       ["mleko 2%", [{ unit: "ml", quantity: 200, grams: 200, reason: null }], false],
     ]);
+    expect(await getCurrentShoppingList(b.supabase)).toEqual(bList);
     // The form's code path builds the very same items.
     const { draft: formDraft } = await buildShoppingDraft(a.supabase, [first, second]);
     expect(list?.items.map((item) => [item.name, item.amounts])).toEqual(
@@ -221,6 +247,7 @@ describe("create_shopping_list against the database", () => {
     expect(replaced?.dates).toEqual([next]);
     expect(replaced?.items.map((item) => item.name)).toEqual(["jajko", "mleko 2%"]);
     expect(replaced?.items.every((item) => !item.checked)).toBe(true);
+    expect(await getCurrentShoppingList(b.supabase)).toEqual(bList);
   });
 
   it("marks a day without meals as skipped and builds the list from the other days", async () => {
@@ -247,6 +274,42 @@ describe("create_shopping_list against the database", () => {
 
     expect(result.drafts).toEqual([]);
     expect(toolResultText(result)).toContain("W wybranych dniach nie ma zaplanowanych posiłków.");
+    expect((await getCurrentShoppingList(a.supabase))?.id).toBe(before?.id);
+  });
+
+  it("answers days whose meals all lost their recipe with the reason for the model and creates no draft", async () => {
+    const orphaned = day(12);
+    const ids = await seedIngredientIds(a.supabase, ["jajko"]);
+    const recipeId = await saveRecipe(a.supabase, null, {
+      name: uniqueName("Przepis do usuniecia"),
+      servings: 1,
+      steps: "",
+      ingredients: [{ ingredientId: ids.jajko, quantity: 1, unit: "piece" }],
+    });
+    await addMealToPlan(a.supabase, { date: orphaned, recipeId, servings: 1 });
+    await deleteRecipe(a.supabase, recipeId);
+    const before = await getCurrentShoppingList(a.supabase);
+
+    const result = await proposeViaModel(a, { dates: [orphaned] });
+
+    expect(result.drafts).toEqual([]);
+    expect(toolResultText(result)).toContain("pochodzą z usuniętych przepisów");
+    expect((await getCurrentShoppingList(a.supabase))?.id).toBe(before?.id);
+  });
+
+  it("fails the approval with a Polish message when the plan was emptied after the proposal, and keeps the current list", async () => {
+    const planned = day(13);
+    const { id: mealId } = await addMealToPlan(a.supabase, { date: planned, recipeId: pancakes, servings: 1 });
+    const draft = await proposeOneDraft(a, { dates: [planned] });
+    const before = await getCurrentShoppingList(a.supabase);
+    await removeMealFromPlan(a.supabase, mealId);
+
+    const result = await approveDraft(approvalDeps(a), draft.id);
+
+    expect(result).toMatchObject({
+      ok: true,
+      draft: { status: "failed", error: "W wybranych dniach nie ma już zaplanowanych posiłków." },
+    });
     expect((await getCurrentShoppingList(a.supabase))?.id).toBe(before?.id);
   });
 

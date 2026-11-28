@@ -182,6 +182,13 @@ describe("renderShoppingPreview", () => {
     );
   });
 
+  it("warns without numbers when the current list could not be read", () => {
+    const text = renderShoppingPreview(preview({ current: "unknown" }));
+
+    expect(text).toContain("Uwaga: zastąpi Twoją obecną listę.");
+    expect(text).not.toContain("odhaczone");
+  });
+
   it("names what is missing from the list only when something is", () => {
     expect(renderShoppingPreview(preview())).not.toContain("Pominięte");
     expect(renderShoppingPreview(preview())).not.toContain("braki");
@@ -233,6 +240,12 @@ describe("buildShoppingPreview", () => {
     expect(result.incompleteItems).toBe(1);
     expect(result.deletedRecipeMeals).toBe(1);
     expect(result.current).toBeNull();
+  });
+
+  it("passes an unreadable current list through as unknown", () => {
+    const draft = buildShoppingList(dates, entries, catalog);
+
+    expect(buildShoppingPreview(dates, "2026-11-27", draft, entries, "unknown").current).toBe("unknown");
   });
 
   it("reads the progress of the list that would be replaced", () => {

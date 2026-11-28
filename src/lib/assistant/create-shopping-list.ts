@@ -99,8 +99,11 @@ export interface ShoppingPreview {
   incompleteItems: number;
   /** Meals whose recipe was deleted: they cannot contribute to the list. */
   deletedRecipeMeals: number;
-  /** Progress of the list this one would replace; `null` when the member has none. */
-  current: { checked: number; total: number } | null;
+  /**
+   * Progress of the list this one would replace; `null` when the member has none, `"unknown"` when
+   * it could not be read (the warning is then shown without numbers).
+   */
+  current: { checked: number; total: number } | "unknown" | null;
 }
 
 /** Resolves the built list, the plan entries and the current list into what the draft shows. Pure. */
@@ -109,7 +112,7 @@ export function buildShoppingPreview(
   today: string,
   draft: ShoppingListDraft,
   entries: readonly PlanEntry[],
-  current: ShoppingList | null,
+  current: ShoppingList | "unknown" | null,
 ): ShoppingPreview {
   return {
     today,
@@ -117,7 +120,7 @@ export function buildShoppingPreview(
     itemCount: draft.items.length,
     incompleteItems: draft.items.filter((item) => formatShoppingItem(item).hasGap).length,
     deletedRecipeMeals: draft.gaps.length,
-    current: current === null ? null : checkedProgress(current.items),
+    current: current === null || current === "unknown" ? current : checkedProgress(current.items),
   };
 }
 
@@ -147,12 +150,28 @@ export function renderShoppingPreview(preview: ShoppingPreview): string {
   }
   sections.push(summary.join("\n"));
 
-  if (preview.current !== null) {
+  if (preview.current === "unknown") {
+    sections.push("Uwaga: zastąpi Twoją obecną listę.");
+  } else if (preview.current !== null) {
     const { checked, total } = preview.current;
     sections.push(`Uwaga: zastąpi Twoją obecną listę (${String(checked)} z ${String(total)} pozycji odhaczone).`);
   }
 
   return sections.join("\n\n");
+}
+
+/**
+ * The list the new one would replace, only for the draft's warning: an unreadable list (for example a
+ * corrupt stored row) must not stop the member from creating a new one, so it becomes `"unknown"`.
+ */
+async function readCurrentList(ctx: AssistantActionContext): Promise<ShoppingList | "unknown" | null> {
+  try {
+    return await getCurrentShoppingList(ctx.supabase);
+  } catch (error) {
+    // eslint-disable-next-line no-console -- server-side log; the draft warns without the list's progress
+    console.error("Reading the current shopping list for a draft failed", error);
+    return "unknown";
+  }
 }
 
 /** Reads the plan and the current list for `dates` and renders the draft text. */
@@ -170,10 +189,16 @@ async function summarizeCreateShoppingList(
 
   const [{ draft, entries }, current] = await Promise.all([
     buildShoppingDraft(ctx.supabase, dates),
-    getCurrentShoppingList(ctx.supabase),
+    readCurrentList(ctx),
   ]);
   if (entries.length === 0) {
     throw new DraftRejectedError("W wybranych dniach nie ma zaplanowanych posiłków.");
+  }
+  // Every meal's recipe was deleted: approving would replace the member's list with an empty one.
+  if (draft.items.length === 0) {
+    throw new DraftRejectedError(
+      "Posiłki w wybranych dniach pochodzą z usuniętych przepisów — nie ma z czego zrobić listy.",
+    );
   }
 
   return renderShoppingPreview(buildShoppingPreview(dates, today, draft, entries, current));
