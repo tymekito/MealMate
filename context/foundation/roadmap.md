@@ -3,7 +3,7 @@ project: "MealMate"
 version: 1
 status: draft
 created: 2026-11-03
-updated: 2026-11-27
+updated: 2026-11-28
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -50,7 +50,7 @@ Przy komponowaniu diety na kilka dni brakuje pomysłów na posiłki, a po ułoż
 | S-05 | chat-add-recipe-command              | poleceniem w czacie dodać przepis do bazy (po zatwierdzeniu)      | F-02, S-02     | FR-016, FR-021                         | done     |
 | S-06 | chat-recipe-from-link                | w czacie utworzyć przepis z wklejonego linku (po zatwierdzeniu)   | F-02, S-02     | FR-019, FR-021, US-02                  | ready    |
 | S-07 | chat-add-meal-to-plan                | poleceniem w czacie dodać danie do planu dnia                     | F-02, S-03     | FR-017, FR-021                         | ready    |
-| S-08 | chat-shopping-list-command           | poleceniem w czacie utworzyć listę zakupów dla wskazanych dni     | F-02, S-04     | FR-018                                 | ready    |
+| S-08 | chat-shopping-list-command           | poleceniem w czacie utworzyć listę zakupów dla wskazanych dni     | F-02, S-04     | FR-018                                 | done |
 
 ## Streams
 
@@ -200,7 +200,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Czysta nakładka komunikacyjna na S-04 — żadnej nowej logiki liczenia, tylko inne wejście (polecenie zamiast zaznaczenia); ryzyko niskie.
-- **Status:** ready
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -254,3 +254,4 @@ Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slic
 - **S-02: Członek dodaje, edytuje i usuwa własne przepisy formularzem (składniki z ilościami, kroki, opcjonalnie zdjęcie), widzi wyliczone kcal/B/T/W i przeszukuje własną bazę.** — Archived 2026-11-15 → `context/archive/2026-11-15-recipe-library-with-macros/`. Lesson: —.
 - **S-04: Członek zaznacza dni, dostaje listę zakupów z łącznymi ilościami w gramach (obok miary domowej) ze wszystkich posiłków tych dni i odhacza kupione pozycje.** — Archived 2026-11-15 → `context/archive/2026-11-15-shopping-list-from-plan/`. Lesson: —.
 - **S-05: Członek poleceniem w czacie dodaje przepis do bazy; przepis trafia do bazy dopiero po zatwierdzeniu szkicu.** — Archived 2026-11-27 → `context/archive/2026-11-27-chat-add-recipe-command/`. Lesson: —.
+- **S-08: Członek poleceniem w czacie tworzy listę zakupów dla wskazanych dni — ten sam wynik co ręczne zaznaczenie dni w S-04, jednym poleceniem.** — Archived 2026-11-28 → `context/archive/2026-11-27-chat-shopping-list-command/`. Lesson: —.
