@@ -34,10 +34,11 @@ describe("toTools", () => {
 });
 
 describe("assistantActions", () => {
-  it("exposes add_recipe and create_shopping_list as strict tools", () => {
+  it("exposes add_recipe, create_shopping_list and add_meal_to_plan as strict tools", () => {
     expect(toTools(assistantActions)).toEqual([
       expect.objectContaining({ name: "add_recipe", strict: true }),
       expect.objectContaining({ name: "create_shopping_list", strict: true }),
+      expect.objectContaining({ name: "add_meal_to_plan", strict: true }),
     ]);
   });
 });

@@ -280,20 +280,20 @@ Sprawdzenie, że prawdziwy model przez prawdziwą bramkę przyjmuje narzędzie `
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 1.4 Testy integracyjne (w tym nowe i dotychczasowe planu) przechodzą: `npm run test:integration`
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — 2aef1f2
+- [x] 1.2 Lint przechodzi: `npm run lint` — 2aef1f2
+- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check` — 2aef1f2
+- [x] 1.4 Testy integracyjne (w tym nowe i dotychczasowe planu) przechodzą: `npm run test:integration` — 2aef1f2
 
 ### Phase 2: Akcja `add_meal_to_plan`
 
 #### Automated
 
-- [ ] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
-- [ ] 2.5 Testy integracyjne `add_meal_to_plan` i planu przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
+- [x] 2.5 Testy integracyjne `add_meal_to_plan` i planu przechodzą: `npm run test:integration`
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
