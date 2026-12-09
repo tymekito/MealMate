@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
+import { dbError } from "@/lib/data-access-error";
 import type { DailyTarget } from "@/types";
 
 /** Columns of `daily_targets` a `DailyTarget` needs. */
@@ -27,7 +28,7 @@ export async function getTargetForDate(supabase: SupabaseClient<Database>, date:
     .limit(1)
     .maybeSingle();
   if (error) {
-    throw new Error(`Failed to load daily target: ${error.message}`);
+    throw dbError("Failed to load daily target", error);
   }
   return data === null ? null : toDailyTarget(data);
 }
@@ -42,7 +43,7 @@ export async function listTargets(supabase: SupabaseClient<Database>): Promise<D
     .select(TARGET_COLUMNS)
     .order("effective_from", { ascending: true });
   if (error) {
-    throw new Error(`Failed to load daily targets: ${error.message}`);
+    throw dbError("Failed to load daily targets", error);
   }
   return data.map(toDailyTarget);
 }
@@ -70,7 +71,7 @@ export async function saveTargetFromToday(
     .select(TARGET_COLUMNS)
     .single();
   if (error) {
-    throw new Error(`Failed to save daily target: ${error.message}`);
+    throw dbError("Failed to save daily target", error);
   }
   return toDailyTarget(data);
 }

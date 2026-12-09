@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
+import { dbError } from "@/lib/data-access-error";
 import type { CatalogIngredient, IngredientCatalog, NutritionValues } from "@/types";
 
 /** Columns of `ingredients` the catalog needs. */
@@ -65,7 +66,7 @@ export async function loadIngredientCatalog(
   if (ids.length === 0) {
     const generic = await genericQuery;
     if (generic.error) {
-      throw new Error(`Failed to load generic unit conversions: ${generic.error.message}`);
+      throw dbError("Failed to load generic unit conversions", generic.error);
     }
     return buildCatalog([], generic.data);
   }
@@ -77,13 +78,13 @@ export async function loadIngredientCatalog(
   ]);
 
   if (ingredients.error) {
-    throw new Error(`Failed to load ingredients: ${ingredients.error.message}`);
+    throw dbError("Failed to load ingredients", ingredients.error);
   }
   if (specific.error) {
-    throw new Error(`Failed to load ingredient unit conversions: ${specific.error.message}`);
+    throw dbError("Failed to load ingredient unit conversions", specific.error);
   }
   if (generic.error) {
-    throw new Error(`Failed to load generic unit conversions: ${generic.error.message}`);
+    throw dbError("Failed to load generic unit conversions", generic.error);
   }
 
   return buildCatalog(ingredients.data, [...generic.data, ...specific.data]);

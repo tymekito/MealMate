@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
+import { dbError } from "@/lib/data-access-error";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import { loadPlanEntries } from "@/lib/services/meal-plan-repository";
 import { buildShoppingList, storedAmountsSchema, storedGapsSchema } from "@/lib/services/shopping-list";
@@ -36,7 +37,7 @@ export async function countPlanMealsByDate(
     .gte("plan_date", from)
     .lte("plan_date", to);
   if (error) {
-    throw new Error(`Failed to count planned meals: ${error.message}`);
+    throw dbError("Failed to count planned meals", error);
   }
 
   const counts = new Map<string, number>();
@@ -94,7 +95,7 @@ export async function createShoppingList(
     })),
   });
   if (error) {
-    throw new Error(`Failed to save shopping list: ${error.message}`);
+    throw dbError("Failed to save shopping list", error);
   }
   return { id: data, draft };
 }
@@ -107,7 +108,7 @@ export async function getCurrentShoppingList(supabase: SupabaseClient<Database>)
     .order("position", { referencedTable: "shopping_list_items", ascending: true })
     .maybeSingle();
   if (error) {
-    throw new Error(`Failed to load shopping list: ${error.message}`);
+    throw dbError("Failed to load shopping list", error);
   }
   if (data === null) {
     return null;
@@ -115,13 +116,13 @@ export async function getCurrentShoppingList(supabase: SupabaseClient<Database>)
 
   const gaps = storedGapsSchema.safeParse(data.gaps);
   if (!gaps.success) {
-    throw new Error(`Invalid gaps in shopping list ${data.id}: ${gaps.error.message}`);
+    throw dbError(`Invalid gaps in shopping list ${data.id}`, gaps.error);
   }
 
   const items = data.shopping_list_items.map((row) => {
     const amounts = storedAmountsSchema.safeParse(row.amounts);
     if (!amounts.success) {
-      throw new Error(`Invalid amounts in shopping list item ${row.id}: ${amounts.error.message}`);
+      throw dbError(`Invalid amounts in shopping list item ${row.id}`, amounts.error);
     }
     return {
       id: row.id,
@@ -148,7 +149,7 @@ export async function setShoppingItemChecked(
 
   const { data, error } = await supabase.from("shopping_list_items").update({ checked }).eq("id", id).select("id");
   if (error) {
-    throw new Error(`Failed to update shopping list item: ${error.message}`);
+    throw dbError("Failed to update shopping list item", error);
   }
   return data.length > 0;
 }

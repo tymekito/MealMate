@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
+import { dbError } from "@/lib/data-access-error";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import {
   RECIPE_PHOTOS_BUCKET,
@@ -76,7 +77,7 @@ export async function listRecipes(
   }
   const recipes = await request.order("name", { ascending: true });
   if (recipes.error) {
-    throw new Error(`Failed to load recipes: ${recipes.error.message}`);
+    throw dbError("Failed to load recipes", recipes.error);
   }
   if (recipes.data.length === 0) {
     return [];
@@ -91,7 +92,7 @@ export async function listRecipes(
     )
     .order("position", { ascending: true });
   if (lines.error) {
-    throw new Error(`Failed to load recipe ingredients: ${lines.error.message}`);
+    throw dbError("Failed to load recipe ingredients", lines.error);
   }
 
   const catalog = await loadIngredientCatalog(
@@ -129,7 +130,7 @@ export async function getRecipe(supabase: SupabaseClient<Database>, id: string):
     .order("position", { referencedTable: "recipe_ingredients", ascending: true })
     .maybeSingle();
   if (error) {
-    throw new Error(`Failed to load recipe: ${error.message}`);
+    throw dbError("Failed to load recipe", error);
   }
   if (data === null) {
     return null;
@@ -170,7 +171,7 @@ export async function recipeNameExists(supabase: SupabaseClient<Database>, name:
     .ilike("name", escapeLikePattern(name.trim()))
     .limit(1);
   if (error) {
-    throw new Error(`Failed to check the recipe name: ${error.message}`);
+    throw dbError("Failed to check the recipe name", error);
   }
   return data.length > 0;
 }
@@ -186,7 +187,7 @@ export async function getRecipePhotoPath(
 
   const { data, error } = await supabase.from("recipes").select("photo_path").eq("id", id).maybeSingle();
   if (error) {
-    throw new Error(`Failed to load recipe photo: ${error.message}`);
+    throw dbError("Failed to load recipe photo", error);
   }
   return data === null ? null : { photoPath: data.photo_path };
 }
@@ -244,7 +245,7 @@ export async function saveRecipe(
     if (error.code === FOREIGN_KEY_ERRCODE && `${error.message} ${error.details}`.includes("ingredient_id")) {
       throw new UnknownIngredientError(await findUnknownIngredientLine(supabase, input));
     }
-    throw new Error(`Failed to save recipe: ${error.message}`);
+    throw dbError("Failed to save recipe", error);
   }
   return data;
 }
@@ -257,7 +258,7 @@ export async function setRecipePhotoPath(
 ): Promise<void> {
   const { error } = await supabase.from("recipes").update({ photo_path: path }).eq("id", id);
   if (error) {
-    throw new Error(`Failed to set recipe photo: ${error.message}`);
+    throw dbError("Failed to set recipe photo", error);
   }
 }
 
@@ -275,7 +276,7 @@ export async function deleteRecipe(
 
   const { data, error } = await supabase.from("recipes").delete().eq("id", id).select("photo_path").maybeSingle();
   if (error) {
-    throw new Error(`Failed to delete recipe: ${error.message}`);
+    throw dbError("Failed to delete recipe", error);
   }
   return { deleted: data !== null, photoPath: data?.photo_path ?? null };
 }
@@ -286,7 +287,7 @@ export async function uploadRecipePhoto(supabase: SupabaseClient<Database>, path
     .from(RECIPE_PHOTOS_BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });
   if (error) {
-    throw new Error(`Failed to upload recipe photo: ${error.message}`);
+    throw dbError("Failed to upload recipe photo", error);
   }
 }
 
@@ -322,7 +323,7 @@ export async function signRecipePhotoUrls(
     .from(RECIPE_PHOTOS_BUCKET)
     .createSignedUrls(unique, SIGNED_URL_TTL_SECONDS);
   if (error) {
-    throw new Error(`Failed to sign recipe photo URLs: ${error.message}`);
+    throw dbError("Failed to sign recipe photo URLs", error);
   }
   for (const entry of data) {
     if (entry.error === null && entry.path !== null && entry.signedUrl !== null) {
@@ -339,7 +340,7 @@ export async function signRecipePhotoUrls(
 export async function listRecipeNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
   const { data, error } = await supabase.from("recipes").select("id, name").order("name", { ascending: true });
   if (error) {
-    throw new Error(`Failed to load recipe names: ${error.message}`);
+    throw dbError("Failed to load recipe names", error);
   }
   return data;
 }
@@ -348,7 +349,7 @@ export async function listRecipeNames(supabase: SupabaseClient<Database>): Promi
 export async function listIngredientNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
   const { data, error } = await supabase.from("ingredients").select("id, name").order("name", { ascending: true });
   if (error) {
-    throw new Error(`Failed to load ingredient names: ${error.message}`);
+    throw dbError("Failed to load ingredient names", error);
   }
   return data;
 }

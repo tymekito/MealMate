@@ -289,27 +289,27 @@ Brak migracji danych. Format wpisów w Workers Logs zmienia się z tekstu + obie
 
 #### Automated
 
-- [x] 1.1 Nowe testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Sprawdzanie typów Astro przechodzi: `npx astro check`
-- [x] 1.4 Build produkcyjny przechodzi: `npm run build`
+- [x] 1.1 Nowe testy jednostkowe przechodzą: `npm test` — d959753
+- [x] 1.2 Lint przechodzi: `npm run lint` — d959753
+- [x] 1.3 Sprawdzanie typów Astro przechodzi: `npx astro check` — d959753
+- [x] 1.4 Build produkcyjny przechodzi: `npm run build` — d959753
 
 #### Manual
 
-- [x] 1.5 W runtime workerd tymczasowe wywołanie `log.error` z `dbError` daje jedną linię JSON z `route`, `requestId`, `userId` i `error.cause` z `code`; zmiana wycofana
+- [x] 1.5 W runtime workerd tymczasowe wywołanie `log.error` z `dbError` daje jedną linię JSON z `route`, `requestId`, `userId` i `error.cause` z `code`; zmiana wycofana — d959753
 
 ### Phase 2: Repozytoria zachowują przyczynę
 
 #### Automated
 
-- [ ] 2.1 Lint i typy przechodzą: `npm run lint` oraz `npx astro check`
-- [ ] 2.2 Testy jednostkowe przechodzą: `npm test`
-- [ ] 2.3 Testy integracyjne (w tym nowy) przechodzą przy działającym Supabase: `npm run test:integration`
-- [ ] 2.4 W repozytoriach nie zostało `throw new Error(` z interpolowanym `error.message` (grep zwraca 0 wierszy)
+- [x] 2.1 Lint i typy przechodzą: `npm run lint` oraz `npx astro check`
+- [x] 2.2 Testy jednostkowe przechodzą: `npm test`
+- [x] 2.3 Testy integracyjne (w tym nowy) przechodzą przy działającym Supabase: `npm run test:integration`
+- [x] 2.4 W repozytoriach nie zostało `throw new Error(` z interpolowanym `error.message` (grep zwraca 0 wierszy)
 
 #### Manual
 
-- [ ] 2.5 W `npm run dev` zwykłe ścieżki działają jak przed zmianą: lista przepisów, dodanie posiłku do planu, utworzenie listy zakupów, zapis celu dziennego
+- [x] 2.5 W `npm run dev` zwykłe ścieżki działają jak przed zmianą: lista przepisów, dodanie posiłku do planu, utworzenie listy zakupów, zapis celu dziennego
 
 ### Phase 3: Miejsca wywołań na loggerze
 

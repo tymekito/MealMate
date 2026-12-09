@@ -4,6 +4,7 @@ import type { Database, Json } from "@/db/database.types";
 import type { CreateDraftInput } from "@/lib/assistant/chat";
 import { toDraftDTO, type DraftStore } from "@/lib/assistant/drafts";
 import { costUsd } from "@/lib/assistant/pricing";
+import { dbError } from "@/lib/data-access-error";
 import type { AssistantDraftDTO } from "@/types";
 
 /**
@@ -22,7 +23,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
         .select()
         .maybeSingle();
       if (error) {
-        throw new Error(`Failed to update assistant draft: ${error.message}`);
+        throw dbError("Failed to update assistant draft", error);
       }
       return data;
     },
@@ -30,7 +31,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
     async exists(id) {
       const { data, error } = await supabase.from("assistant_drafts").select("id").eq("id", id).maybeSingle();
       if (error) {
-        throw new Error(`Failed to load assistant draft: ${error.message}`);
+        throw dbError("Failed to load assistant draft", error);
       }
       return data !== null;
     },
@@ -43,7 +44,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
         .lt("updated_at", before)
         .select();
       if (error) {
-        throw new Error(`Failed to expire stale assistant drafts: ${error.message}`);
+        throw dbError("Failed to expire stale assistant drafts", error);
       }
       return data;
     },
@@ -60,7 +61,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
         .select()
         .single();
       if (error) {
-        throw new Error(`Failed to create assistant draft: ${error.message}`);
+        throw dbError("Failed to create assistant draft", error);
       }
       return toDraftDTO(data);
     },
@@ -75,7 +76,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
         cost_usd: costUsd(usage),
       });
       if (error) {
-        throw new Error(`Failed to record AI usage: ${error.message}`);
+        throw dbError("Failed to record AI usage", error);
       }
     },
 
@@ -83,7 +84,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
     async costThisMonth(): Promise<number> {
       const { data, error } = await supabase.rpc("ai_cost_this_month");
       if (error) {
-        throw new Error(`Failed to load this month's AI cost: ${error.message}`);
+        throw dbError("Failed to load this month's AI cost", error);
       }
       return data;
     },
@@ -95,7 +96,7 @@ export function createAssistantRepository(supabase: SupabaseClient<Database>) {
         .eq("status", "pending")
         .order("created_at", { ascending: false });
       if (error) {
-        throw new Error(`Failed to list pending assistant drafts: ${error.message}`);
+        throw dbError("Failed to list pending assistant drafts", error);
       }
       return data.map(toDraftDTO);
     },

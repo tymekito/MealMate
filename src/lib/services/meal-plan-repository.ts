@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
+import { dbError } from "@/lib/data-access-error";
 import { getTargetForDate } from "@/lib/services/daily-targets-repository";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import { summarizeDay, summarizePlanMeal, type MealPlanInput } from "@/lib/services/meal-plan";
@@ -51,7 +52,7 @@ export async function loadPlanEntries(supabase: SupabaseClient<Database>, dates:
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
   if (error) {
-    throw new Error(`Failed to load meal plan: ${error.message}`);
+    throw dbError("Failed to load meal plan", error);
   }
 
   return data.map((row) => {
@@ -103,7 +104,7 @@ export async function loadRecipesForPlan(
     .select("id, name, servings, recipe_ingredients(ingredient_id, quantity, unit, position)")
     .in("id", uniqueIds);
   if (error) {
-    throw new Error(`Failed to load recipes for the plan: ${error.message}`);
+    throw dbError("Failed to load recipes for the plan", error);
   }
 
   for (const row of data) {
@@ -147,7 +148,7 @@ export async function getDayPlan(supabase: SupabaseClient<Database>, date: strin
 export async function addMealToPlan(supabase: SupabaseClient<Database>, input: MealPlanInput): Promise<{ id: string }> {
   const recipe = await supabase.from("recipes").select("id").eq("id", input.recipeId).maybeSingle();
   if (recipe.error) {
-    throw new Error(`Failed to load recipe for the plan: ${recipe.error.message}`);
+    throw dbError("Failed to load recipe for the plan", recipe.error);
   }
   if (recipe.data === null) {
     throw new PlanRecipeNotFoundError(input.recipeId);
@@ -159,7 +160,7 @@ export async function addMealToPlan(supabase: SupabaseClient<Database>, input: M
     .select("id")
     .single();
   if (error) {
-    throw new Error(`Failed to add meal to plan: ${error.message}`);
+    throw dbError("Failed to add meal to plan", error);
   }
   return { id: data.id };
 }
@@ -182,7 +183,7 @@ export async function addMealsToPlan(
   const recipeIds = [...new Set(inputs.map((input) => input.recipeId))];
   const recipes = await supabase.from("recipes").select("id").in("id", recipeIds);
   if (recipes.error) {
-    throw new Error(`Failed to load recipes for the plan: ${recipes.error.message}`);
+    throw dbError("Failed to load recipes for the plan", recipes.error);
   }
   const known = new Set(recipes.data.map((recipe) => recipe.id));
   const missing = recipeIds.find((id) => !known.has(id));
@@ -205,7 +206,7 @@ export async function addMealsToPlan(
     )
     .select("id");
   if (error) {
-    throw new Error(`Failed to add meals to plan: ${error.message}`);
+    throw dbError("Failed to add meals to plan", error);
   }
   return { ids: data.map((row) => row.id) };
 }
@@ -219,7 +220,7 @@ export async function removeMealFromPlan(supabase: SupabaseClient<Database>, id:
 
   const { data, error } = await supabase.from("meal_plan_entries").delete().eq("id", id).select("id");
   if (error) {
-    throw new Error(`Failed to remove meal from plan: ${error.message}`);
+    throw dbError("Failed to remove meal from plan", error);
   }
   return data.length > 0;
 }
