@@ -73,8 +73,11 @@ export function findActionIn(actions: AssistantAction[], name: string): Assistan
   return actions.find((action) => action.name === name);
 }
 
-/** What a read tool may use about the turn it runs in. */
-export interface ReadToolContext {
+/**
+ * What a read tool may use about the turn it runs in: the member's session (as `summarize` gets it, so
+ * the tool reads their data under RLS) and the addresses they typed.
+ */
+export interface ReadToolContext extends AssistantActionContext {
   /**
    * The addresses the member typed in their own messages (normalised with `URL.href`). A tool that
    * fetches an address must refuse any other one: model output and tool results are not the member's words.
@@ -94,6 +97,9 @@ export class ReadToolError extends Error {
   }
 }
 
+/** What the model is told when a read tool fails unexpectedly and does not name its own `failureMessage`. */
+export const DEFAULT_READ_TOOL_FAILURE_MESSAGE = "Nie udało się wykonać narzędzia. Spróbuj ponownie.";
+
 /**
  * A tool that reads data for the model and proposes nothing: its text result goes straight back to the
  * model in the same turn. It writes nothing and never creates a draft; changes still go through an
@@ -106,6 +112,11 @@ export interface AssistantReadTool<TInput = unknown> {
   description: string;
   /** Strict object schema; also the source of the tool's JSON Schema. */
   inputSchema: z.ZodType<TInput>;
+  /**
+   * Polish text the model gets when `run` fails unexpectedly (anything but `ReadToolError`); the failure
+   * itself is logged with its cause. Defaults to `DEFAULT_READ_TOOL_FAILURE_MESSAGE`.
+   */
+  failureMessage?: string;
   /** Reads and returns the text the model gets as the tool result; may throw `ReadToolError`. */
   run(input: TInput, ctx: ReadToolContext): Promise<string>;
 }

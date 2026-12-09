@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import {
+  DEFAULT_READ_TOOL_FAILURE_MESSAGE,
   DraftRejectedError,
   ReadToolError,
   findActionIn,
@@ -16,8 +17,11 @@ import { formatPlanDate } from "@/lib/services/meal-plan";
 import { extractMemberUrls } from "@/lib/services/page-url";
 import type { AssistantDraftDTO } from "@/types";
 
-/** Upper bound on model calls handling one member message: a read, the proposal, the reply and one retry. */
-export const MAX_MODEL_CALLS_PER_TURN = 4;
+/**
+ * Upper bound on model calls handling one member message: an ingredient lookup, a page read, the proposal,
+ * the reply and one retry.
+ */
+export const MAX_MODEL_CALLS_PER_TURN = 5;
 
 const MAX_TOKENS = 4096;
 
@@ -137,6 +141,7 @@ async function runReadTool(
   tool: AssistantReadTool,
   toolUse: Anthropic.ToolUseBlock,
   truncated: boolean,
+  context: AssistantActionContext,
   memberUrls: string[],
 ): Promise<Anthropic.ToolResultBlockParam> {
   if (truncated) {
@@ -147,15 +152,15 @@ async function runReadTool(
     return toolError(toolUse, `Nieprawidłowe dane narzędzia:\n${z.prettifyError(parsed.error)}`);
   }
   try {
-    const content = await tool.run(parsed.data, { memberUrls });
+    const content = await tool.run(parsed.data, { ...context, memberUrls });
     return { type: "tool_result", tool_use_id: toolUse.id, content };
   } catch (error) {
     if (error instanceof ReadToolError) {
       return toolError(toolUse, error.message);
     }
-    // The model is told the page could not be read.
+    // The model is told what the tool could not do (its own message, or a generic one).
     log.error("Read tool failed", { tool: tool.name, error });
-    return toolError(toolUse, "Nie udało się odczytać strony. Spróbuj ponownie lub podaj inny link.");
+    return toolError(toolUse, tool.failureMessage ?? DEFAULT_READ_TOOL_FAILURE_MESSAGE);
   }
 }
 
@@ -214,7 +219,7 @@ export async function runAssistantTurn(
       const readTool = findReadToolIn(deps.readTools, toolUse.name);
       results.push(
         readTool
-          ? await runReadTool(readTool, toolUse, truncated, memberUrls)
+          ? await runReadTool(readTool, toolUse, truncated, deps.context, memberUrls)
           : await proposeDraft(deps, toolUse, truncated, drafts),
       );
     }

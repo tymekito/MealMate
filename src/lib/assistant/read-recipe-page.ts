@@ -47,6 +47,7 @@ export function createReadRecipePageTool(deps: ReadRecipePageDeps): AssistantRea
       "Adres musi być dokładnie tym, który wpisał użytkownik. " +
       "Gdy narzędzie zwróci listę kilku przepisów, zapytaj użytkownika, który dodać, i wywołaj je ponownie z numerem (choice).",
     inputSchema: readRecipePageInputSchema,
+    failureMessage: "Nie udało się odczytać strony. Spróbuj ponownie lub podaj inny link.",
     async run(input, ctx) {
       let url: URL;
       try {

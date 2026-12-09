@@ -112,12 +112,13 @@ interface ReadPageInput {
 }
 
 /** A read tool that records its calls; `run` decides what it returns or throws. */
-function readTool(run: (input: ReadPageInput, ctx: ReadToolContext) => Promise<string>) {
+function readTool(run: (input: ReadPageInput, ctx: ReadToolContext) => Promise<string>, failureMessage?: string) {
   const runMock = vi.fn(run);
   const tool: AssistantReadTool<ReadPageInput> = {
     name: "read_recipe_page",
     description: "Odczytuje stronę z przepisem.",
     inputSchema: z.strictObject({ url: z.string().min(1) }),
+    ...(failureMessage === undefined ? {} : { failureMessage }),
     run: runMock,
   };
   return { tool: tool as AssistantReadTool, run: runMock };
@@ -419,11 +420,13 @@ describe("runAssistantTurn", () => {
 
     const result = await runAssistantTurn(deps, history);
 
-    expect(MAX_MODEL_CALLS_PER_TURN).toBe(4);
-    expect(createMessage).toHaveBeenCalledTimes(4);
-    expect(recordUsage).toHaveBeenCalledTimes(4);
+    expect(MAX_MODEL_CALLS_PER_TURN).toBe(5);
+    expect(createMessage).toHaveBeenCalledTimes(5);
+    expect(recordUsage).toHaveBeenCalledTimes(5);
     // Every tool_use still gets its result, so the history stays valid.
     expect(result.appendedMessages.map((message) => message.role)).toEqual([
+      "assistant",
+      "user",
       "assistant",
       "user",
       "assistant",
@@ -480,7 +483,7 @@ describe("runAssistantTurn with read tools", () => {
   });
 
   it("gives the tool the addresses of the member's text messages only, not tool results or model replies", async () => {
-    const { deps } = setup([response("tool_use", [readUse("tu_1")]), response("end_turn", [text("Ok")])]);
+    const { deps, context } = setup([response("tool_use", [readUse("tu_1")]), response("end_turn", [text("Ok")])]);
     const { tool, run } = readTool(() => Promise.resolve("Treść"));
     const earlier: Anthropic.MessageParam[] = [
       { role: "user", content: "Zobacz https://a.example.pl/x, proszę" },
@@ -506,8 +509,20 @@ describe("runAssistantTurn with read tools", () => {
 
     expect(run).toHaveBeenCalledWith(
       { url: "https://przepisy.example.pl/a" },
-      { memberUrls: ["https://a.example.pl/x", "https://www.c.example.pl/z"] },
+      { ...context, memberUrls: ["https://a.example.pl/x", "https://www.c.example.pl/z"] },
     );
+  });
+
+  it("gives the tool the member's session and user id, so it can read their data", async () => {
+    const { deps, context } = setup([response("tool_use", [readUse("tu_1")]), response("end_turn", [text("Ok")])]);
+    const { tool, run } = readTool(() => Promise.resolve("Treść"));
+
+    await runAssistantTurn({ ...deps, readTools: [tool] }, history);
+
+    const received = run.mock.calls[0][1];
+    expect(received.supabase).toBe(context.supabase);
+    expect(received.userId).toBe("user-1");
+    expect(received.memberUrls).toEqual([]);
   });
 
   it("answers an expected ReadToolError with is_error and its message, without logging", async () => {
@@ -528,7 +543,29 @@ describe("runAssistantTurn with read tools", () => {
     logged.mockRestore();
   });
 
-  it("answers an unexpected failure with a generic is_error and logs it", async () => {
+  it("answers an unexpected failure with the tool's own failureMessage and logs it", async () => {
+    const { deps } = setup([response("tool_use", [readUse("tu_1")]), response("end_turn", [text("Nie udało się.")])]);
+    const { tool } = readTool(
+      () => Promise.reject(new Error("boom")),
+      "Nie udało się odczytać strony. Spróbuj ponownie lub podaj inny link.",
+    );
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await runAssistantTurn({ ...deps, readTools: [tool] }, history);
+
+    expect(toolResults(result.appendedMessages[1])).toEqual([
+      {
+        type: "tool_result",
+        tool_use_id: "tu_1",
+        content: "Nie udało się odczytać strony. Spróbuj ponownie lub podaj inny link.",
+        is_error: true,
+      },
+    ]);
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
+
+  it("answers an unexpected failure of a tool without a failureMessage with the generic text and logs it", async () => {
     const { deps } = setup([response("tool_use", [readUse("tu_1")]), response("end_turn", [text("Nie udało się.")])]);
     const { tool } = readTool(() => Promise.reject(new Error("boom")));
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -539,7 +576,7 @@ describe("runAssistantTurn with read tools", () => {
       {
         type: "tool_result",
         tool_use_id: "tu_1",
-        content: "Nie udało się odczytać strony. Spróbuj ponownie lub podaj inny link.",
+        content: "Nie udało się wykonać narzędzia. Spróbuj ponownie.",
         is_error: true,
       },
     ]);

@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
+import type { Database } from "@/db/database.types";
 import { ReadToolError, toReadTools } from "@/lib/assistant/actions";
 import { createReadRecipePageTool, readRecipePageTool } from "@/lib/assistant/read-recipe-page";
 import { PageFetchError, type FetchedPage } from "@/lib/services/page-fetch";
@@ -49,7 +51,10 @@ function setup(result: FetchedPage | Error) {
   return { tool, fetchPage };
 }
 
-const ctx = { memberUrls: [URL_A] };
+/** The page tool never touches the session; a stub only satisfies the read tool context. */
+const session = { supabase: {} as SupabaseClient<Database>, userId: "user-1" };
+
+const ctx = { ...session, memberUrls: [URL_A] };
 
 describe("read_recipe_page", () => {
   it("refuses an address the member did not type, without fetching", async () => {
@@ -58,7 +63,7 @@ describe("read_recipe_page", () => {
     await expect(tool.run({ url: "https://obcy.example.org/?d=sekret" }, ctx)).rejects.toThrow(
       new ReadToolError("Ten adres nie został podany przez użytkownika. Poproś o wklejenie linku."),
     );
-    await expect(tool.run({ url: URL_A }, { memberUrls: [] })).rejects.toBeInstanceOf(ReadToolError);
+    await expect(tool.run({ url: URL_A }, { ...session, memberUrls: [] })).rejects.toBeInstanceOf(ReadToolError);
     expect(fetchPage).not.toHaveBeenCalled();
   });
 
@@ -68,7 +73,7 @@ describe("read_recipe_page", () => {
     await tool.run({ url: "HTTPS://WWW.Przepisy.Example.PL/nalesniki" }, ctx);
     expect(fetchPage).toHaveBeenLastCalledWith(URL_A);
 
-    await tool.run({ url: "https://example.pl" }, { memberUrls: ["https://example.pl/"] });
+    await tool.run({ url: "https://example.pl" }, { ...session, memberUrls: ["https://example.pl/"] });
     expect(fetchPage).toHaveBeenLastCalledWith("https://example.pl/");
   });
 
