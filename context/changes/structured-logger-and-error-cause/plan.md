@@ -329,13 +329,13 @@ Brak migracji danych. Format wpisów w Workers Logs zmienia się z tekstu + obie
 
 #### Automated
 
-- [x] 4.1 Lint przechodzi z regułą `no-console` na `error`: `npm run lint`
-- [x] 4.2 Celowo dodane `console.log` w pliku `src/` powoduje błąd `npm run lint` (kontrola negatywna, następnie wycofane)
-- [x] 4.3 Typy, testy jednostkowe i build przechodzą: `npx astro check`, `npm test`, `npm run build`
-- [x] 4.4 Testy integracyjne przechodzą: `npm run test:integration`
-- [x] 4.5 Test dymny przechodzi na uruchomionym serwerze: `npm run smoke`
+- [x] 4.1 Lint przechodzi z regułą `no-console` na `error`: `npm run lint` — 21b6fa5
+- [x] 4.2 Celowo dodane `console.log` w pliku `src/` powoduje błąd `npm run lint` (kontrola negatywna, następnie wycofane) — 21b6fa5
+- [x] 4.3 Typy, testy jednostkowe i build przechodzą: `npx astro check`, `npm test`, `npm run build` — 21b6fa5
+- [x] 4.4 Testy integracyjne przechodzą: `npm run test:integration` — 21b6fa5
+- [x] 4.5 Test dymny przechodzi na uruchomionym serwerze: `npm run smoke` — 21b6fa5
 
 #### Manual
 
-- [x] 4.6 Nowa pozycja w `CLAUDE.md` jest czytelna i nie dubluje istniejących reguł
+- [x] 4.6 Nowa pozycja w `CLAUDE.md` jest czytelna i nie dubluje istniejących reguł — 21b6fa5
 - [ ] 4.7 Po wdrożeniu (opcjonalnie, osobny krok) wymuszony błąd na produkcji pokazuje w Workers Logs pola `route`, `requestId`, `userId` i `error.cause` jako przeszukiwalne
