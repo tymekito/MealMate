@@ -1,9 +1,9 @@
 ---
 change_id: chat-recipe-from-link
 title: Chat recipe from link
-status: implementing
+status: implemented
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-09
 archived_at: null
 ---
 

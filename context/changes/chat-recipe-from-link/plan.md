@@ -327,21 +327,21 @@ Sprawdzenie na prawdziwych stronach i prawdziwym modelu, że narzędzie `strict`
 
 #### Automated
 
-- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 3.2 Lint przechodzi: `npm run lint`
-- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 3.4 Build przechodzi: `npm run build`
-- [x] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
-- [x] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test` — 33f0cd7
+- [x] 3.2 Lint przechodzi: `npm run lint` — 33f0cd7
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check` — 33f0cd7
+- [x] 3.4 Build przechodzi: `npm run build` — 33f0cd7
+- [x] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke` — 33f0cd7
+- [x] 3.6 Testy integracyjne przechodzą: `npm run test:integration` — 33f0cd7
 
 #### Manual
 
-- [ ] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`): link do strony z przepisem w danych strukturalnych daje kartę szkicu z nazwą, porcjami, składnikami po polsku z ilościami, krokami, makro i wierszem „Źródło: …”, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem przepisu nie ma w `/recipes`
+- [x] 3.7 Lokalnie (`npm run dev`, klucz bramki w `.dev.vars`): link do strony z przepisem w danych strukturalnych daje kartę szkicu z nazwą, porcjami, składnikami po polsku z ilościami, krokami, makro i wierszem „Źródło: …”, bez błędu bramki o schemacie narzędzia; przed zatwierdzeniem przepisu nie ma w `/recipes` — 33f0cd7
 - [ ] 3.8 „Zatwierdź” zapisuje przepis z tym samym makro co w szkicu i wierszem źródła w krokach; „Odrzuć” niczego nie zapisuje
-- [ ] 3.9 Blog bez danych strukturalnych: powstaje szkic z tekstu albo asystent mówi, czego brakuje; artykuł bez przepisu: asystent mówi, że nie ma tam przepisu, bez szkicu
+- [x] 3.9 Blog bez danych strukturalnych: powstaje szkic z tekstu albo asystent mówi, czego brakuje; artykuł bez przepisu: asystent mówi, że nie ma tam przepisu, bez szkicu — 33f0cd7
 - [ ] 3.10 Strona z zestawieniem kilku przepisów: asystent wypisuje je numerami i pyta, który dodać, a po odpowiedzi powstaje szkic
-- [ ] 3.11 Przepis bez liczby porcji albo ze składnikiem „do smaku”: asystent wskazuje brakujące pola i pyta, bez szkicu
-- [ ] 3.12 Link `http://localhost:4321` albo `http://192.168.0.1` (i adres z loginem) kończy się odmową, bez pobrania; strona blokująca boty albo wymagająca JavaScriptu daje komunikat „nie udało się odczytać”, bez błędu aplikacji
-- [ ] 3.13 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury z odczytem strony jest rzędu ułamka centa (odnotuj wartość)
+- [x] 3.11 Przepis bez liczby porcji albo ze składnikiem „do smaku”: asystent wskazuje brakujące pola i pyta, bez szkicu — 33f0cd7
+- [x] 3.12 Link `http://localhost:4321` albo `http://192.168.0.1` (i adres z loginem) kończy się odmową, bez pobrania; strona blokująca boty albo wymagająca JavaScriptu daje komunikat „nie udało się odczytać”, bez błędu aplikacji — 33f0cd7
+- [x] 3.13 Rozmowa zapisała wiersze w `ai_usage`, a koszt tury z odczytem strony jest rzędu ułamka centa (odnotuj wartość) — 33f0cd7
 - [ ] 3.14 Na produkcji po `npm run deploy`: czas CPU żądania czatu z odczytem strony (panel Cloudflare albo `wrangler tail`) mieści się w limicie planu (odnotuj wartość)
 - [ ] 3.15 Na produkcji: to samo przejście z telefonu, jedną ręką
