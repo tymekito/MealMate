@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
+import { log } from "@/lib/log";
 import { setShoppingItemChecked } from "@/lib/services/shopping-list-repository";
 import { createClient } from "@/lib/supabase";
 
@@ -32,8 +33,8 @@ export const PATCH: APIRoute = async (context) => {
   try {
     updated = await setShoppingItemChecked(supabase, id.data, body.data.checked);
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Ticking off a shopping list item failed", error);
+    // The member gets a generic error.
+    log.error("Ticking off a shopping list item failed", { itemId: id.data, error });
     return Response.json({ error: "save_failed" }, { status: 500 });
   }
   if (!updated) {

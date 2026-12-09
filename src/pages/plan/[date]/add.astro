@@ -3,6 +3,7 @@ import AddMealView from "@/components/plan/AddMealView.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import { isPlanDate, planErrorMessage } from "@/lib/services/meal-plan";
 import { listRecipes } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
@@ -24,8 +25,8 @@ if (!validDate) {
     try {
       state = { kind: "loaded", recipes: await listRecipes(supabase, { query: rawQuery }) };
     } catch (error) {
-      // eslint-disable-next-line no-console -- server-side log of a failed recipes query; the view shows the error state
-      console.error(error);
+      // The view shows the error state.
+      log.error("Failed to load recipes for the day plan", { date, error });
       state = { kind: "error" };
     }
   }

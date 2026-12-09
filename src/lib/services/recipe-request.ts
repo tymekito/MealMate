@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
+import { log } from "@/lib/log";
 import { photoPathFor, recipeInputSchema, validatePhoto, type RecipeInput } from "@/lib/services/recipes";
 import {
   removeRecipePhotos,
@@ -139,16 +140,16 @@ export async function attachRecipePhoto(
   try {
     await uploadRecipePhoto(supabase, path, photo.file);
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the recipe is saved without the photo
-    console.error("Recipe photo upload failed", error);
+    // The recipe is saved without the photo.
+    log.error("Recipe photo upload failed", { recipeId, error });
     return null;
   }
 
   try {
     await setRecipePhotoPath(supabase, recipeId, path);
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the recipe is saved without the photo
-    console.error("Setting the recipe photo path failed", error);
+    // The recipe is saved without the photo.
+    log.error("Setting the recipe photo path failed", { recipeId, error });
     await removeRecipePhotos(supabase, [path]);
     return null;
   }

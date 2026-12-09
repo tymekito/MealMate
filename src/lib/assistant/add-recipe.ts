@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Constants } from "@/db/database.types";
 import type { AssistantAction, AssistantActionContext } from "@/lib/assistant/actions";
+import { log } from "@/lib/log";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import {
   formatMacros,
@@ -267,8 +268,8 @@ async function executeAddRecipe(ctx: AssistantActionContext, input: AddRecipeInp
   try {
     recipeId = await saveRecipe(ctx.supabase, null, recipe);
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the member sees a Polish message on the draft
-    console.error("Saving the assistant's recipe failed", error);
+    // The member sees a Polish message on the draft.
+    log.error("Saving the assistant's recipe failed", { error });
     throw new Error("Nie udało się zapisać przepisu. Spróbuj ponownie.", { cause: error });
   }
 
@@ -277,8 +278,8 @@ async function executeAddRecipe(ctx: AssistantActionContext, input: AddRecipeInp
   try {
     summary = (await getRecipe(ctx.supabase, recipeId))?.summary ?? null;
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the message goes without macros
-    console.error("Reading back the assistant's recipe failed", error);
+    // The message goes without macros.
+    log.error("Reading back the assistant's recipe failed", { error });
   }
   return { message: recipeSavedMessage(recipe.name, summary) };
 }

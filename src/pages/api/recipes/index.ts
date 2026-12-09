@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { log } from "@/lib/log";
 import {
   attachRecipePhoto,
   readRecipeForm,
@@ -38,8 +39,8 @@ export const POST: APIRoute = async (context) => {
     if (error instanceof UnknownIngredientError) {
       return unknownIngredientResponse(error);
     }
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Creating a recipe failed", error);
+    // The member gets a generic error.
+    log.error("Creating a recipe failed", { error });
     return Response.json({ error: "save_failed" }, { status: 500 });
   }
 

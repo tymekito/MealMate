@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import { dbError } from "@/lib/data-access-error";
+import { log } from "@/lib/log";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import {
   RECIPE_PHOTOS_BUCKET,
@@ -299,12 +300,12 @@ export async function removeRecipePhotos(supabase: SupabaseClient<Database>, pat
   try {
     const { error } = await supabase.storage.from(RECIPE_PHOTOS_BUCKET).remove(paths);
     if (error) {
-      // eslint-disable-next-line no-console -- server-side log; removing old photos is best effort
-      console.error(`Failed to remove recipe photos: ${error.message}`);
+      // Removing old photos is best effort.
+      log.error("Failed to remove recipe photos", { error });
     }
   } catch (removeError) {
-    // eslint-disable-next-line no-console -- server-side log; removing old photos is best effort
-    console.error("Failed to remove recipe photos", removeError);
+    // Removing old photos is best effort.
+    log.error("Failed to remove recipe photos", { error: removeError });
   }
 }
 

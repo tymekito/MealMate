@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { log } from "@/lib/log";
 import { isPlanDate, mealPlanInputSchema, type PlanErrorKey } from "@/lib/services/meal-plan";
 import { addMealToPlan, PlanRecipeNotFoundError } from "@/lib/services/meal-plan-repository";
 import { createClient } from "@/lib/supabase";
@@ -50,8 +51,8 @@ export const POST: APIRoute = async (context) => {
     if (error instanceof PlanRecipeNotFoundError) {
       return failed("recipe_not_found");
     }
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Adding a meal to the plan failed", error);
+    // The member gets a generic error.
+    log.error("Adding a meal to the plan failed", { error });
     return failed("save_failed");
   }
 

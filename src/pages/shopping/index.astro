@@ -1,6 +1,7 @@
 ---
 import ShoppingListView from "@/components/shopping/ShoppingListView.astro";
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import { getCurrentShoppingList } from "@/lib/services/shopping-list-repository";
 import { createClient } from "@/lib/supabase";
 import type { ShoppingList } from "@/types";
@@ -14,8 +15,8 @@ if (supabase !== null) {
     const list = await getCurrentShoppingList(supabase);
     state = list === null ? { kind: "empty" } : { kind: "loaded", list };
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log of a failed list query; the view shows the error state
-    console.error(error);
+    // The view shows the error state.
+    log.error("Failed to load shopping list", { error });
     state = { kind: "error" };
   }
 }

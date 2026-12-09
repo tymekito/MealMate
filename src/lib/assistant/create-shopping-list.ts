@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DraftRejectedError, type AssistantAction, type AssistantActionContext } from "@/lib/assistant/actions";
+import { log } from "@/lib/log";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { relativeDayLabel, shiftDate } from "@/lib/services/meal-plan";
 import {
@@ -168,8 +169,8 @@ async function readCurrentList(ctx: AssistantActionContext): Promise<ShoppingLis
   try {
     return await getCurrentShoppingList(ctx.supabase);
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the draft warns without the list's progress
-    console.error("Reading the current shopping list for a draft failed", error);
+    // The draft warns without the list's progress.
+    log.error("Reading the current shopping list for a draft failed", { error });
     return "unknown";
   }
 }
@@ -227,8 +228,8 @@ async function executeCreateShoppingList(
     if (error instanceof NoPlannedMealsError) {
       throw new Error("W wybranych dniach nie ma już zaplanowanych posiłków.", { cause: error });
     }
-    // eslint-disable-next-line no-console -- server-side log; the member sees a Polish message on the draft
-    console.error("Creating the assistant's shopping list failed", error);
+    // The member sees a Polish message on the draft.
+    log.error("Creating the assistant's shopping list failed", { error });
     throw new Error("Nie udało się utworzyć listy zakupów. Spróbuj ponownie.", { cause: error });
   }
 }

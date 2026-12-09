@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DraftRejectedError, type AssistantAction, type AssistantActionContext } from "@/lib/assistant/actions";
+import { log } from "@/lib/log";
 import { pickTargetForDate, todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { listTargets } from "@/lib/services/daily-targets-repository";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
@@ -391,8 +392,8 @@ async function executeAddMealToPlan(
     if (error instanceof PlanRecipeNotFoundError) {
       throw new Error("Nie znaleziono przepisu. Spróbuj ponownie.", { cause: error });
     }
-    // eslint-disable-next-line no-console -- server-side log; the member sees a Polish message on the draft
-    console.error("Adding the assistant's meals to the plan failed", error);
+    // The member sees a Polish message on the draft.
+    log.error("Adding the assistant's meals to the plan failed", { error });
     throw new Error("Nie udało się dodać posiłków do planu. Spróbuj ponownie.", { cause: error });
   }
 }

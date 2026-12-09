@@ -11,6 +11,7 @@ import {
   type AssistantActionContext,
   type AssistantReadTool,
 } from "@/lib/assistant/actions";
+import { log } from "@/lib/log";
 import { formatPlanDate } from "@/lib/services/meal-plan";
 import { extractMemberUrls } from "@/lib/services/page-url";
 import type { AssistantDraftDTO } from "@/types";
@@ -97,8 +98,8 @@ async function proposeDraft(
     if (error instanceof DraftRejectedError) {
       return toolError(toolUse, `${error.message} Nie utworzono szkicu.`);
     }
-    // eslint-disable-next-line no-console -- server-side log; the model is told the draft was not created
-    console.error(`Failed to summarize a "${action.name}" draft`, error);
+    // The model is told the draft was not created.
+    log.error("Failed to summarize a draft", { action: action.name, error });
     return toolError(toolUse, "Nie udało się przygotować szkicu. Nie utworzono szkicu.");
   }
 
@@ -152,8 +153,8 @@ async function runReadTool(
     if (error instanceof ReadToolError) {
       return toolError(toolUse, error.message);
     }
-    // eslint-disable-next-line no-console -- server-side log; the model is told the page could not be read
-    console.error(`Read tool "${tool.name}" failed`, error);
+    // The model is told the page could not be read.
+    log.error("Read tool failed", { tool: tool.name, error });
     return toolError(toolUse, "Nie udało się odczytać strony. Spróbuj ponownie lub podaj inny link.");
   }
 }

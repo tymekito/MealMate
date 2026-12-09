@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { log } from "@/lib/log";
 import { isPlanDate, type PlanErrorKey } from "@/lib/services/meal-plan";
 import { removeMealFromPlan } from "@/lib/services/meal-plan-repository";
 import { createClient } from "@/lib/supabase";
@@ -39,8 +40,8 @@ export const POST: APIRoute = async (context) => {
     // A malformed id cannot match a row: `removeMealFromPlan` returns false for it.
     removed = await removeMealFromPlan(supabase, context.params.id ?? "");
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Removing a meal from the plan failed", error);
+    // The member gets a generic error.
+    log.error("Removing a meal from the plan failed", { mealId: context.params.id, error });
     return failed("remove_failed");
   }
   if (!removed) {

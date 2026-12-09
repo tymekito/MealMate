@@ -1,6 +1,7 @@
 ---
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { getTargetForDate } from "@/lib/services/daily-targets-repository";
 import { toDashboardToday } from "@/lib/services/meal-plan";
@@ -28,14 +29,14 @@ if (supabase === null) {
     today = toDashboardToday(day);
     target = toDashboardTarget(day.target);
   } catch (planError) {
-    // eslint-disable-next-line no-console -- server-side log of a failed plan query; the view shows the error state
-    console.error(planError);
+    // The view shows the error state.
+    log.error("Failed to load dashboard plan", { date, error: planError });
     today = { kind: "error" };
     try {
       target = toDashboardTarget(await getTargetForDate(supabase, date));
     } catch (targetError) {
-      // eslint-disable-next-line no-console -- server-side log of a failed target query; the view shows the error state
-      console.error(targetError);
+      // The view shows the error state.
+      log.error("Failed to load dashboard target", { date, error: targetError });
       target = { kind: "error" };
     }
   }

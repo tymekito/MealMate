@@ -5,6 +5,7 @@ import RecipeForm from "@/components/recipes/RecipeForm";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import type { IngredientOption } from "@/lib/services/recipe-form";
 import { getRecipe, listIngredientNames, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
@@ -32,8 +33,8 @@ if (supabase !== null) {
       }
     }
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log of a failed recipe query; the page shows a message
-    console.error(error);
+    // The page shows a message.
+    log.error("Failed to load recipe for editing", { recipeId: id, error });
     loadFailed = true;
   }
 }

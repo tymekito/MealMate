@@ -1,6 +1,7 @@
 ---
 import RecipeList from "@/components/recipes/RecipeList.astro";
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import { listRecipes, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
 import type { RecipeLibrary } from "@/types";
@@ -29,8 +30,8 @@ if (supabase === null) {
       })),
     };
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log of a failed recipes query; the view shows the error state
-    console.error(error);
+    // The view shows the error state.
+    log.error("Failed to load recipes", { error });
     library = { kind: "error", query };
   }
 }

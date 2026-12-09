@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
+import { log } from "@/lib/log";
 import {
   attachRecipePhoto,
   readRecipeForm,
@@ -65,8 +66,8 @@ export const PUT: APIRoute = async (context) => {
     if (error instanceof UnknownIngredientError) {
       return unknownIngredientResponse(error);
     }
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Updating a recipe failed", error);
+    // The member gets a generic error.
+    log.error("Updating a recipe failed", { recipeId, error });
     return Response.json({ error: "save_failed" }, { status: 500 });
   }
 
@@ -82,8 +83,8 @@ export const PUT: APIRoute = async (context) => {
     try {
       await setRecipePhotoPath(supabase, recipeId, null);
     } catch (error) {
-      // eslint-disable-next-line no-console -- server-side log; the recipe is saved, the photo stays
-      console.error("Clearing the recipe photo path failed", error);
+      // The recipe is saved, the photo stays.
+      log.error("Clearing the recipe photo path failed", { recipeId, error });
       return Response.json({ error: "save_failed" }, { status: 500 });
     }
     await removeRecipePhotos(supabase, [oldPhotoPath]);
@@ -112,8 +113,8 @@ export const DELETE: APIRoute = async (context) => {
   try {
     result = await deleteRecipe(supabase, id.data);
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Deleting a recipe failed", error);
+    // The member gets a generic error.
+    log.error("Deleting a recipe failed", { recipeId: id.data, error });
     return Response.json({ error: "delete_failed" }, { status: 500 });
   }
   if (!result.deleted) {

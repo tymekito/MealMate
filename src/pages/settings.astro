@@ -1,5 +1,6 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import {
   KCAL_TARGET_MAX,
   KCAL_TARGET_MIN,
@@ -19,8 +20,8 @@ if (supabase) {
   try {
     target = await getTargetForDate(supabase, todayInAppTimeZone());
   } catch (loadError) {
-    // eslint-disable-next-line no-console -- server-side log of a failed target query; the page shows a message
-    console.error(loadError);
+    // The page shows a message.
+    log.error("Failed to load daily target", { error: loadError });
     loadFailed = true;
   }
 }

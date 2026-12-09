@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { log } from "@/lib/log";
 import { shoppingErrorMessage, shoppingInputSchema, type ShoppingErrorKey } from "@/lib/services/shopping-list";
 import { createShoppingList, NoPlannedMealsError } from "@/lib/services/shopping-list-repository";
 import { createClient } from "@/lib/supabase";
@@ -55,8 +56,8 @@ export const POST: APIRoute = async (context) => {
     if (error instanceof NoPlannedMealsError) {
       return failed("no_meals");
     }
-    // eslint-disable-next-line no-console -- server-side log; the member gets a generic error
-    console.error("Creating a shopping list failed", error);
+    // The member gets a generic error.
+    log.error("Creating a shopping list failed", { error });
     return failed("save_failed");
   }
 

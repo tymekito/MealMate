@@ -1,6 +1,7 @@
 ---
 import NewShoppingListView from "@/components/shopping/NewShoppingListView.astro";
 import Layout from "@/layouts/Layout.astro";
+import { log } from "@/lib/log";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { shiftDate } from "@/lib/services/meal-plan";
 import { checkedProgress, dayOptions, LIST_WINDOW_DAYS, shoppingErrorMessage } from "@/lib/services/shopping-list";
@@ -31,8 +32,8 @@ if (supabase !== null) {
       current: current === null ? null : { dates: current.dates, ...checkedProgress(current.items) },
     };
   } catch (error) {
-    // eslint-disable-next-line no-console -- server-side log of a failed plan or list query; the view shows the error state
-    console.error(error);
+    // The view shows the error state.
+    log.error("Failed to load plan and shopping list for a new list", { error });
     state = { kind: "error" };
   }
 }
