@@ -1,7 +1,7 @@
 ---
 change_id: structured-logger-and-error-cause
 title: Wspólny logger i helper błędów zachowujący cause
-status: implemented
+status: impl_reviewed
 created: 2026-12-09
 updated: 2026-12-09
 archived_at: null

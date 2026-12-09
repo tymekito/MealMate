@@ -297,4 +297,207 @@ describe("log robustness and masking", () => {
     expect(spies.warn).toHaveBeenCalledTimes(1);
     expect(lastLine(spies.warn)).toMatchObject({ level: "warn", message: "weird" });
   });
+
+  it("keeps the context and the serialised error when a field cannot be serialised", () => {
+    const bad = {
+      toJSON: () => {
+        throw new Error("no json");
+      },
+    };
+
+    runWithRequestContext({ requestId: "r9", method: "GET", route: "/x" }, () => {
+      log.error("weird", { bad, error: dbError("Failed to load", { message: "reset", code: "08006" }) });
+    });
+
+    expect(lastLine(spies.error)).toMatchObject({
+      level: "error",
+      message: "weird",
+      requestId: "r9",
+      route: "/x",
+      logError: expect.any(String) as string,
+      error: { name: "DataAccessError", code: "08006", cause: { message: "reset", code: "08006" } },
+    });
+    expect(lastLine(spies.error)).not.toHaveProperty("bad");
+  });
+});
+
+describe("log value scrubbing", () => {
+  const errorLine = (source: { message: string; code: string; details?: string }) => {
+    log.error("failed", { error: dbError("Failed to save recipe", source) });
+    return JSON.stringify(lastLine(spies.error));
+  };
+
+  it("removes row values from a unique violation but keeps the column and the code", () => {
+    const line = errorLine({
+      message: 'duplicate key value violates unique constraint "recipes_name_key"',
+      code: "23505",
+      details: "Key (name)=(Pierogi ruskie) already exists.",
+    });
+
+    expect(line).not.toContain("Pierogi");
+    expect(line).toContain("Key (name)=(…) already exists.");
+    expect(line).toContain("recipes_name_key");
+    expect(line).toContain("23505");
+  });
+
+  it("removes values from a foreign key violation with several columns", () => {
+    const line = errorLine({
+      message: "insert violates foreign key constraint",
+      code: "23503",
+      details: 'Key (recipe_id, user_id)=(11111111-1111, secret-user) is not present in table "recipes".',
+    });
+
+    expect(line).not.toContain("secret-user");
+    expect(line).toContain("(recipe_id, user_id)=(…)");
+  });
+
+  it("removes the failing row of a not-null violation", () => {
+    const line = errorLine({
+      message: 'null value in column "name" violates not-null constraint',
+      code: "23502",
+      details: "Failing row contains (abc-123, Tajny przepis, null).",
+    });
+
+    expect(line).not.toContain("Tajny przepis");
+    expect(line).toContain("Failing row contains (…)");
+  });
+
+  it("removes the rejected input from a type error in the message, the cause and the stack", () => {
+    const error = dbError("Failed to load daily target", {
+      message: 'invalid input syntax for type date: "moja-prywatna-wartosc"',
+      code: "22007",
+    });
+    log.error("failed", { error });
+    const line = JSON.stringify(lastLine(spies.error));
+
+    expect(line).not.toContain("moja-prywatna-wartosc");
+    expect(line).toContain('invalid input syntax for type date: \\"…\\"');
+    expect(line).toContain("22007");
+  });
+
+  it("leaves the error object itself, and so the message shown to users, unchanged", () => {
+    const error = dbError("Failed to load daily target", {
+      message: 'invalid input syntax for type date: "x"',
+      code: "22007",
+    });
+    log.error("failed", { error });
+
+    expect(error.message).toBe('Failed to load daily target: invalid input syntax for type date: "x"');
+  });
+
+  it("does not copy arbitrary properties of an error (headers, request body)", () => {
+    const error = Object.assign(new Error("upstream failed"), {
+      headers: { authorization: "Bearer abc" },
+      body: { prompt: "tajny przepis" },
+      config: { apiKey: "k" },
+    });
+
+    const line = JSON.stringify(serializeError(error));
+
+    expect(line).not.toContain("Bearer");
+    expect(line).not.toContain("tajny przepis");
+    expect(line).not.toContain("apiKey");
+  });
+});
+
+describe("log masking of keys and objects", () => {
+  it("masks keys that end in key, token, session, jwt, credentials, in singular and plural forms", () => {
+    log.info("x", {
+      secretKey: "a",
+      SUPABASE_KEY: "b",
+      serviceRoleKey: "c",
+      emailAddress: "d",
+      jwt: "e",
+      bearer: "f",
+      session: "g",
+      sessionId: "h",
+      credentials: "i",
+      passwords: "j",
+      secrets: "k",
+      recipeId: "ok",
+      inputTokens: 12,
+      tokenCount: 3,
+    });
+
+    const line = lastLine(spies.info);
+    for (const key of [
+      "secretKey",
+      "SUPABASE_KEY",
+      "serviceRoleKey",
+      "emailAddress",
+      "jwt",
+      "bearer",
+      "session",
+      "sessionId",
+      "credentials",
+      "passwords",
+      "secrets",
+    ]) {
+      expect(line[key]).toBe("[redacted]");
+    }
+    expect(line).toMatchObject({ recipeId: "ok", inputTokens: 12, tokenCount: 3 });
+  });
+
+  it("does not walk class instances, so their contents cannot leak", () => {
+    class Holder {
+      userEmail = "a@b.pl";
+      note = "tajna notatka";
+    }
+
+    log.info("x", {
+      holder: new Holder(),
+      meta: new Headers({ "x-note": "tajne" }),
+      pairs: new Map([["a", "tajne"]]),
+    });
+
+    const line = lastLine(spies.info);
+    expect(line).toMatchObject({ holder: "[object Holder]", meta: "[object Headers]", pairs: "[object Map]" });
+    expect(JSON.stringify(line)).not.toMatch(/tajn|a@b\.pl/);
+  });
+
+  it("logs a Date as an ISO string", () => {
+    log.info("x", { day: new Date("2026-12-09T10:00:00.000Z") });
+
+    expect(lastLine(spies.info).day).toBe("2026-12-09T10:00:00.000Z");
+  });
+});
+
+describe("log size limits", () => {
+  it("caps a long array and a long string field", () => {
+    log.info("x", { ids: Array.from({ length: 1000 }, (_, i) => i), text: "t".repeat(10_000) });
+
+    const line = lastLine(spies.info);
+    const ids = line.ids as unknown[];
+    expect(ids).toHaveLength(51);
+    expect(ids.at(-1)).toBe("[+950 more]");
+    expect((line.text as string).length).toBeLessThan(2100);
+  });
+
+  it("caps an object with many keys", () => {
+    const wide = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`k${i}`, i]));
+
+    log.info("x", { wide });
+
+    const keys = Object.keys(lastLine(spies.info).wide as Record<string, unknown>);
+    expect(keys).toHaveLength(51);
+    expect(keys.at(-1)).toBe("[truncated]");
+  });
+
+  it("bounds the work for a wide, deep structure", () => {
+    const level = (depth: number): unknown =>
+      depth === 0 ? "leaf" : Array.from({ length: 50 }, () => level(depth - 1));
+
+    log.info("x", { big: level(4) });
+
+    // 50^4 leaves would be megabytes; the node budget keeps the line small and says that it cut the rest.
+    const line = spies.info.mock.calls.at(-1)?.[0] as string;
+    expect(line.length).toBeLessThan(20_000);
+    expect(line).toContain("[truncated]");
+  });
+
+  it("truncates a very long message", () => {
+    log.info("m".repeat(10_000));
+
+    expect((lastLine(spies.info).message as string).length).toBeLessThan(2100);
+  });
 });

@@ -29,12 +29,19 @@ export function setRequestUserId(id: string): void {
   }
 }
 
-/** Builds a context from the `cf-ray` header (UUID fallback) and the route pattern (pathname fallback). */
-export function createRequestContext(request: Request, routePattern: string, pathname: string): RequestContext {
+// A Cloudflare Ray ID: 16 hex digits and the data-centre code. Anything else (a client can send any header when the
+// request did not pass through Cloudflare) is ignored, so the id stays short and well-formed.
+const CF_RAY_FORMAT = /^[0-9a-f]{16}-[A-Za-z]{3}$/;
+
+/**
+ * Builds a context from the `cf-ray` header (UUID fallback) and the route pattern. A request without a route pattern
+ * is logged as `unmatched` rather than by its pathname, which is client-controlled and has unbounded variety.
+ */
+export function createRequestContext(request: Request, routePattern: string): RequestContext {
   const cfRay = request.headers.get("cf-ray");
   return {
-    requestId: cfRay !== null && cfRay !== "" ? cfRay : crypto.randomUUID(),
+    requestId: cfRay !== null && CF_RAY_FORMAT.test(cfRay) ? cfRay : crypto.randomUUID(),
     method: request.method,
-    route: routePattern === "" ? pathname : routePattern,
+    route: routePattern === "" ? "unmatched" : routePattern,
   };
 }

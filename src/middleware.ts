@@ -6,7 +6,7 @@ const PROTECTED_ROUTES = ["/dashboard", "/chat", "/settings", "/recipes", "/plan
 
 export const onRequest = defineMiddleware((context, next) =>
   // The whole request (auth, redirects, page render, route handler) runs inside the request context.
-  runWithRequestContext(createRequestContext(context.request, context.routePattern, context.url.pathname), async () => {
+  runWithRequestContext(createRequestContext(context.request, context.routePattern), async () => {
     const supabase = createClient(context.request.headers, context.cookies);
 
     if (supabase) {

@@ -71,11 +71,11 @@ describe("request context", () => {
 });
 
 describe("createRequestContext", () => {
-  it("uses the cf-ray header as the request id", () => {
-    const request = new Request("https://example.com/recipes/1", { headers: { "cf-ray": "8a1b2c3d4e-WAW" } });
+  it("uses a well-formed cf-ray header as the request id", () => {
+    const request = new Request("https://example.com/recipes/1", { headers: { "cf-ray": "8a1b2c3d4e5f6a7b-WAW" } });
 
-    expect(createRequestContext(request, "/recipes/[id]", "/recipes/1")).toEqual({
-      requestId: "8a1b2c3d4e-WAW",
+    expect(createRequestContext(request, "/recipes/[id]")).toEqual({
+      requestId: "8a1b2c3d4e5f6a7b-WAW",
       method: "GET",
       route: "/recipes/[id]",
     });
@@ -84,23 +84,32 @@ describe("createRequestContext", () => {
   it("falls back to a UUID without cf-ray, different per request", () => {
     const request = new Request("https://example.com/", { method: "POST" });
 
-    const first = createRequestContext(request, "/", "/");
-    const second = createRequestContext(request, "/", "/");
+    const first = createRequestContext(request, "/");
+    const second = createRequestContext(request, "/");
 
     expect(first.requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(first.requestId).not.toBe(second.requestId);
     expect(first.method).toBe("POST");
   });
 
-  it("falls back to the pathname for an unknown route pattern", () => {
-    const request = new Request("https://example.com/nope");
+  it.each(["x".repeat(5000), "not-a-ray", "8a1b2c3d4e5f6a7b-WAW-extra", "8a1b2c3d4e-WAW", "8A1B2C3D4E5F6A7B-WAW"])(
+    "ignores a malformed cf-ray header and uses a UUID (%#)",
+    (value) => {
+      const request = new Request("https://example.com/", { headers: { "cf-ray": value } });
 
-    expect(createRequestContext(request, "", "/nope").route).toBe("/nope");
+      expect(createRequestContext(request, "/").requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);
+    },
+  );
+
+  it("logs a request without a route pattern as unmatched, not by its pathname", () => {
+    const request = new Request("https://example.com/nope/123");
+
+    expect(createRequestContext(request, "").route).toBe("unmatched");
   });
 
   it("starts without a user", () => {
     const request = new Request("https://example.com/");
 
-    expect(createRequestContext(request, "/", "/").userId).toBeUndefined();
+    expect(createRequestContext(request, "/").userId).toBeUndefined();
   });
 });
