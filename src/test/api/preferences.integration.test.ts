@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/database.types";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { getTargetForDate } from "@/lib/services/daily-targets-repository";
@@ -28,29 +28,51 @@ describe("daily target form route", () => {
     holder.client = supabase;
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+    holder.client = supabase;
+  });
+
   function submit(fields: Record<string, string>) {
     return POST(routeContext({ request: formRequest("/api/preferences", fields), userId }));
   }
 
   async function saveBaseline(kcalTarget: string, mealsPerDay: string) {
     const saved = redirectTarget(await submit({ kcalTarget, mealsPerDay }));
-    expect(saved.pathname).toBe("/settings");
-    expect(saved.searchParams.get("saved")).toBe("1");
+    expect(saved.pathname).toBe("/dashboard");
   }
 
   async function readToday() {
     return getTargetForDate(supabase, todayInAppTimeZone());
   }
 
-  it("saves a valid form: trimmed text becomes integers and the redirect says saved", async () => {
+  it("saves a valid form: trimmed text becomes integers and the redirect goes to the dashboard", async () => {
     const response = await submit({ kcalTarget: " 2000 ", mealsPerDay: "4" });
 
     const target = redirectTarget(response);
     expect(target.status).toBe(302);
-    expect(target.pathname).toBe("/settings");
-    expect(target.searchParams.get("saved")).toBe("1");
+    expect(target.pathname).toBe("/dashboard");
+    expect(target.searchParams.get("saved")).toBeNull();
     expect(await readToday()).toMatchObject({ kcalTarget: 2000, mealsPerDay: 4 });
   });
+
+  it("returns to the plan day given in next after a valid save", async () => {
+    const target = redirectTarget(await submit({ kcalTarget: "2000", mealsPerDay: "4", next: "/plan/2026-12-09" }));
+
+    expect(target.status).toBe(302);
+    expect(target.pathname).toBe("/plan/2026-12-09");
+    expect(await readToday()).toMatchObject({ kcalTarget: 2000, mealsPerDay: 4 });
+  });
+
+  it.each(["//evil.com", "https://evil.com", "/settings", "/plan/2026-02-30", "/dashboard?x=1"])(
+    "ignores the disallowed next %s and returns to the dashboard",
+    async (next) => {
+      const target = redirectTarget(await submit({ kcalTarget: "2000", mealsPerDay: "4", next }));
+
+      expect(target.pathname).toBe("/dashboard");
+      expect(target.searchParams.size).toBe(0);
+    },
+  );
 
   it("a second save on the same day overwrites the first", async () => {
     await saveBaseline("2000", "4");
@@ -69,6 +91,54 @@ describe("daily target form route", () => {
     expect(target.pathname).toBe("/settings");
     expect(target.searchParams.get("error")).toBe("Dzienny cel kalorii musi wynosić od 800 do 6000 kcal.");
     expect(target.searchParams.get("saved")).toBeNull();
+    expect(await readToday()).toMatchObject({ kcalTarget: 2000, mealsPerDay: 4 });
+  });
+
+  it("keeps next on the settings redirect when validation fails", async () => {
+    await saveBaseline("2000", "4");
+
+    const target = redirectTarget(await submit({ kcalTarget: "799", mealsPerDay: "4", next: "/plan/2026-12-09" }));
+
+    expect(target.pathname).toBe("/settings");
+    expect(target.searchParams.get("error")).toBe("Dzienny cel kalorii musi wynosić od 800 do 6000 kcal.");
+    expect(target.searchParams.get("next")).toBe("/plan/2026-12-09");
+    expect(await readToday()).toMatchObject({ kcalTarget: 2000, mealsPerDay: 4 });
+  });
+
+  it("replaces a disallowed next with the dashboard on the settings redirect when validation fails", async () => {
+    const target = redirectTarget(await submit({ kcalTarget: "799", mealsPerDay: "4", next: "//evil.com" }));
+
+    expect(target.pathname).toBe("/settings");
+    expect(target.searchParams.get("error")).toBe("Dzienny cel kalorii musi wynosić od 800 do 6000 kcal.");
+    expect(target.searchParams.get("next")).toBe("/dashboard");
+  });
+
+  it("when saving fails: logs the error, answers with the save message and keeps next", async () => {
+    await saveBaseline("2000", "4");
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failingClient = {
+      from: () => ({
+        upsert: () => ({
+          select: () => ({ single: () => Promise.resolve({ data: null, error: { message: "write refused" } }) }),
+        }),
+      }),
+    } as unknown as SupabaseClient<Database>;
+    holder.client = failingClient;
+
+    let target: ReturnType<typeof redirectTarget>;
+    try {
+      target = redirectTarget(await submit({ kcalTarget: "2500", mealsPerDay: "3", next: "/plan/2026-12-09" }));
+    } finally {
+      holder.client = supabase;
+    }
+
+    expect(target.status).toBe(302);
+    expect(target.pathname).toBe("/settings");
+    expect(target.searchParams.get("error")).toBe("Nie udało się zapisać celu");
+    expect(target.searchParams.get("next")).toBe("/plan/2026-12-09");
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    const logged = JSON.parse(String(errorLog.mock.calls[0]?.[0])) as { level: string; message: string };
+    expect(logged).toMatchObject({ level: "error", message: "Failed to save daily target" });
     expect(await readToday()).toMatchObject({ kcalTarget: 2000, mealsPerDay: 4 });
   });
 
@@ -103,6 +173,7 @@ describe("daily target form route", () => {
     expect(target.status).toBe(302);
     expect(target.pathname).toBe("/settings");
     expect(target.searchParams.get("error")).toBe("Nieprawidłowe dane formularza.");
+    expect(target.searchParams.get("next")).toBe("/dashboard");
     expect(await readToday()).toMatchObject({ kcalTarget: 2000, mealsPerDay: 4 });
   });
 
