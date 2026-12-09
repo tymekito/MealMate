@@ -173,29 +173,29 @@ Brak zmian w danych. Zakładka lub link `/settings?saved=1` z historii przegląd
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe helpera przechodzą: `npm test -- return-path`
-- [x] 1.2 Testy integracyjne trasy przechodzą: `npm run test:integration -- preferences`
-- [x] 1.3 Lint przechodzi: `npm run lint`
-- [x] 1.4 Sprawdzanie typów przechodzi: `npx astro check`
+- [x] 1.1 Testy jednostkowe helpera przechodzą: `npm test -- return-path` — a6e1237
+- [x] 1.2 Testy integracyjne trasy przechodzą: `npm run test:integration -- preferences` — a6e1237
+- [x] 1.3 Lint przechodzi: `npm run lint` — a6e1237
+- [x] 1.4 Sprawdzanie typów przechodzi: `npx astro check` — a6e1237
 
 #### Manual
 
-- [x] 1.5 Zapis poprawnego celu z formularza `/settings` otwartego bez parametru przenosi na `/dashboard`, a karta „Dzienny cel” pokazuje nową wartość
+- [x] 1.5 Zapis poprawnego celu z formularza `/settings` otwartego bez parametru przenosi na `/dashboard`, a karta „Dzienny cel” pokazuje nową wartość — a6e1237
 
 ### Phase 2: Formularz i linki niosą next
 
 #### Automated
 
-- [ ] 2.1 Lint, w tym kontrola tokenów UI, przechodzi: `npm run lint && npm run lint:ui`
-- [ ] 2.2 Sprawdzanie typów przechodzi: `npx astro check`
-- [ ] 2.3 Wszystkie testy jednostkowe przechodzą: `npm test`
-- [ ] 2.4 Wszystkie testy integracyjne przechodzą: `npm run test:integration`
-- [ ] 2.5 Build produkcyjny przechodzi: `npm run build`
+- [x] 2.1 Lint, w tym kontrola tokenów UI, przechodzi: `npm run lint && npm run lint:ui`
+- [x] 2.2 Sprawdzanie typów przechodzi: `npx astro check`
+- [x] 2.3 Wszystkie testy jednostkowe przechodzą: `npm test`
+- [x] 2.4 Wszystkie testy integracyjne przechodzą: `npm run test:integration`
+- [x] 2.5 Build produkcyjny przechodzi: `npm run build`
 
 #### Manual
 
-- [ ] 2.6 Z dashboardu: „Ustaw cel”/„Zmień” → zapis → wracasz na dashboard i karta pokazuje nową wartość
-- [ ] 2.7 Z dnia planu bez celu: „Ustaw cel” → zapis → wracasz na ten sam dzień planu i suma dnia pokazuje cel
-- [ ] 2.8 Błędna wartość (np. 799 kcal) zostawia na formularzu z komunikatem, a po poprawieniu zapis wraca do miejsca wejścia
-- [ ] 2.9 Ręcznie wpisany `/settings?next=//evil.com` po zapisie ląduje na `/dashboard`, nie na obcej domenie
-- [ ] 2.10 Link „← Wróć” bez zapisu prowadzi do miejsca wejścia
+- [x] 2.6 Z dashboardu: „Ustaw cel”/„Zmień” → zapis → wracasz na dashboard i karta pokazuje nową wartość
+- [x] 2.7 Z dnia planu bez celu: „Ustaw cel” → zapis → wracasz na ten sam dzień planu i suma dnia pokazuje cel
+- [x] 2.8 Błędna wartość (np. 799 kcal) zostawia na formularzu z komunikatem, a po poprawieniu zapis wraca do miejsca wejścia
+- [x] 2.9 Ręcznie wpisany `/settings?next=//evil.com` po zapisie ląduje na `/dashboard`, nie na obcej domenie
+- [x] 2.10 Link „← Wróć” bez zapisu prowadzi do miejsca wejścia

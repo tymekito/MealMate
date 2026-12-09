@@ -62,7 +62,10 @@ const missing = day.meals.flatMap((meal) => {
         <p class="text-card-foreground text-2xl font-semibold tabular-nums">{totals.kcal} kcal</p>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-muted-foreground text-sm">Posiłki: {mealsCount}</p>
-          <a href="/settings" class:list={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11")}>
+          <a
+            href={`/settings?next=/plan/${day.date}`}
+            class:list={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-11")}
+          >
             Ustaw cel
           </a>
         </div>

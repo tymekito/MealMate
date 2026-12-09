@@ -1,6 +1,7 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import { log } from "@/lib/log";
+import { settingsReturnPath } from "@/lib/return-path";
 import {
   KCAL_TARGET_MAX,
   KCAL_TARGET_MIN,
@@ -26,7 +27,8 @@ if (supabase) {
   }
 }
 
-const saved = Astro.url.searchParams.get("saved") === "1";
+const returnPath = settingsReturnPath(Astro.url.searchParams.get("next"));
+const returnLabel = returnPath.startsWith("/plan/") ? "← Wróć do planu" : "← Wróć do dashboardu";
 const error =
   Astro.url.searchParams.get("error") ?? (loadFailed ? "Nie udało się wczytać bieżącego celu. Odśwież stronę." : null);
 
@@ -41,16 +43,12 @@ const inputClass =
         Dzienny cel
       </h1>
 
-      {saved && (
-        <p class="mb-4 rounded-lg border border-green-500/30 bg-green-900/30 px-3 py-2 text-sm text-green-200">
-          Zapisano. Cel obowiązuje od dziś.
-        </p>
-      )}
       {error && (
         <p class="mb-4 rounded-lg border border-red-500/30 bg-red-900/30 px-3 py-2 text-sm text-red-300">{error}</p>
       )}
 
       <form method="POST" action="/api/preferences" class="space-y-4" novalidate>
+        <input type="hidden" name="next" value={returnPath} />
         <div>
           <label for="kcalTarget" class="mb-1 block text-sm text-blue-100/80">
             Kalorie na dzień (kcal)
@@ -96,8 +94,8 @@ const inputClass =
       </form>
 
       <p class="mt-6 text-center">
-        <a href="/dashboard" class="inline-flex h-11 items-center text-sm text-purple-300 hover:underline">
-          ← Wróć do dashboardu
+        <a href={returnPath} class="inline-flex h-11 items-center text-sm text-purple-300 hover:underline">
+          {returnLabel}
         </a>
       </p>
     </div>
