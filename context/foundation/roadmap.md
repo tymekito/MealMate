@@ -9,7 +9,7 @@ main_goal: low-complexity
 top_blocker: decisions
 milestone_id: mvp-manual-and-chat-flows
 milestone_seq: 1
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: MealMate
@@ -20,7 +20,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-1: MVP — ręczny rdzeń i skróty czatowe** — Status: open
+**M-1: MVP — ręczny rdzeń i skróty czatowe** — Status: done
 
 - **Intent:** Dostarczyć kompletny, widoczny dla użytkownika przepływ MealMate — od biblioteki przepisów, przez plan dnia, po listę zakupów — zarówno ręcznie, jak i przez czat — tak aby rodzina mogła faktycznie zrezygnować z płatnych aplikacji.
 - **Source materials:** `context/foundation/prd.md` (v1)
@@ -243,7 +243,7 @@ Issues live in the private repo `tymekito/MealMate` (labels `foundation` / `slic
 
 ## Milestone History
 
-(Empty — first milestone.)
+- **M-1: MVP — ręczny rdzeń i skróty czatowe** (`mvp-manual-and-chat-flows`) — closed 2026-12-09. Rodzina ma kompletny przepływ: biblioteka przepisów, plan dnia z celem kcal i lista zakupów — ręcznie oraz przez czat (dodanie przepisu, przepisu z linku, dania do planu, listy zakupów).
 
 ## Done
 
