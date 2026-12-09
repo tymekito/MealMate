@@ -317,22 +317,22 @@ Sprawdzenie na prawdziwych stronach i prawdziwym modelu, że narzędzie `strict`
 
 #### Automated
 
-- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 2.2 Lint przechodzi: `npm run lint`
-- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [x] 2.4 Build przechodzi: `npm run build`
-- [x] 2.5 Testy integracyjne przepływu z linku i dotychczasowe przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test` — 441240b
+- [x] 2.2 Lint przechodzi: `npm run lint` — 441240b
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check` — 441240b
+- [x] 2.4 Build przechodzi: `npm run build` — 441240b
+- [x] 2.5 Testy integracyjne przepływu z linku i dotychczasowe przechodzą: `npm run test:integration` — 441240b
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 3.2 Lint przechodzi: `npm run lint`
-- [ ] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 3.4 Build przechodzi: `npm run build`
-- [ ] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
-- [ ] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
+- [x] 3.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 3.2 Lint przechodzi: `npm run lint`
+- [x] 3.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 3.4 Build przechodzi: `npm run build`
+- [x] 3.5 Smoke test przechodzi na lokalnym preview: `npm run smoke`
+- [x] 3.6 Testy integracyjne przechodzą: `npm run test:integration`
 
 #### Manual
 
