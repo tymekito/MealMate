@@ -315,27 +315,27 @@ Brak migracji danych. Format wpisów w Workers Logs zmienia się z tekstu + obie
 
 #### Automated
 
-- [x] 3.1 Lint przechodzi bez ostrzeżeń o nieużywanych dyrektywach: `npm run lint`
-- [x] 3.2 Testy jednostkowe i integracyjne przechodzą: `npm test` oraz `npm run test:integration`
-- [x] 3.3 Build przechodzi: `npm run build`
-- [x] 3.4 Poza modułem loggera nie ma wywołań `console.*` w `src/` (grep zwraca 0 wierszy)
+- [x] 3.1 Lint przechodzi bez ostrzeżeń o nieużywanych dyrektywach: `npm run lint` — 312b998
+- [x] 3.2 Testy jednostkowe i integracyjne przechodzą: `npm test` oraz `npm run test:integration` — 312b998
+- [x] 3.3 Build przechodzi: `npm run build` — 312b998
+- [x] 3.4 Poza modułem loggera nie ma wywołań `console.*` w `src/` (grep zwraca 0 wierszy) — 312b998
 
 #### Manual
 
-- [x] 3.5 Wymuszony błąd w trasie API i na stronie daje w terminalu jedną linię JSON z `route`, `requestId`, `userId` i łańcuchem `cause` z `code`
-- [x] 3.6 Ten sam wymuszony błąd pokazuje użytkownikowi dokładnie ten sam komunikat lub kartę błędu co przed zmianą
+- [x] 3.5 Wymuszony błąd w trasie API i na stronie daje w terminalu jedną linię JSON z `route`, `requestId`, `userId` i łańcuchem `cause` z `code` — 312b998
+- [x] 3.6 Ten sam wymuszony błąd pokazuje użytkownikowi dokładnie ten sam komunikat lub kartę błędu co przed zmianą — 312b998
 
 ### Phase 4: Egzekwowanie i dokumentacja
 
 #### Automated
 
-- [ ] 4.1 Lint przechodzi z regułą `no-console` na `error`: `npm run lint`
-- [ ] 4.2 Celowo dodane `console.log` w pliku `src/` powoduje błąd `npm run lint` (kontrola negatywna, następnie wycofane)
-- [ ] 4.3 Typy, testy jednostkowe i build przechodzą: `npx astro check`, `npm test`, `npm run build`
-- [ ] 4.4 Testy integracyjne przechodzą: `npm run test:integration`
-- [ ] 4.5 Test dymny przechodzi na uruchomionym serwerze: `npm run smoke`
+- [x] 4.1 Lint przechodzi z regułą `no-console` na `error`: `npm run lint`
+- [x] 4.2 Celowo dodane `console.log` w pliku `src/` powoduje błąd `npm run lint` (kontrola negatywna, następnie wycofane)
+- [x] 4.3 Typy, testy jednostkowe i build przechodzą: `npx astro check`, `npm test`, `npm run build`
+- [x] 4.4 Testy integracyjne przechodzą: `npm run test:integration`
+- [x] 4.5 Test dymny przechodzi na uruchomionym serwerze: `npm run smoke`
 
 #### Manual
 
-- [ ] 4.6 Nowa pozycja w `CLAUDE.md` jest czytelna i nie dubluje istniejących reguł
+- [x] 4.6 Nowa pozycja w `CLAUDE.md` jest czytelna i nie dubluje istniejących reguł
 - [ ] 4.7 Po wdrożeniu (opcjonalnie, osobny krok) wymuszony błąd na produkcji pokazuje w Workers Logs pola `route`, `requestId`, `userId` i `error.cause` jako przeszukiwalne

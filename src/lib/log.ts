@@ -177,7 +177,7 @@ function emit(level: Level, message: string, fields: LogFields | undefined): voi
     line = JSON.stringify({ level, message: safeString(message), logError: "log fields could not be serialised" });
   }
 
-  /* eslint-disable no-console -- this module is the single place allowed to write to the console */
+  // This module is the single place allowed to write to the console (see the `no-console` override in eslint.config.js).
   switch (level) {
     case "debug":
       console.debug(line);
@@ -192,7 +192,6 @@ function emit(level: Level, message: string, fields: LogFields | undefined): voi
       console.error(line);
       break;
   }
-  /* eslint-enable no-console */
 }
 
 export const log = {
