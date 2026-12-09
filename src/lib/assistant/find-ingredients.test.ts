@@ -41,6 +41,17 @@ describe("find_ingredients", () => {
     );
   });
 
+  it('never says "użyj tej nazwy" for a more specific phrase than the catalog name inside it', async () => {
+    const { tool } = setup([ingredient("1", "masło"), ingredient("2", "ser")]);
+
+    const result = await tool.run({ names: ["masło orzechowe", "serek wiejski"] }, ctx);
+
+    expect(result.split("\n")).toEqual([
+      "masło orzechowe → podobne w katalogu: „masło” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych",
+      "serek wiejski → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych",
+    ]);
+  });
+
   it("says a phrase missing from the catalog will be saved as a new ingredient without nutrition values", async () => {
     const { tool } = setup();
 
@@ -57,7 +68,7 @@ describe("find_ingredients", () => {
     expect(result.split("\n")).toEqual([
       "jajko → w katalogu: „jajko” — użyj tej nazwy",
       "kardamon → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych",
-      "mąka pszenna typ 450 → w katalogu: „mąka pszenna” — użyj tej nazwy",
+      "mąka pszenna typ 450 → podobne w katalogu: „mąka pszenna” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych",
       "ser → pasuje kilka: ser biały, ser feta, ser żółty — zapytaj użytkownika, którego użyć; nie wybieraj sam",
     ]);
   });

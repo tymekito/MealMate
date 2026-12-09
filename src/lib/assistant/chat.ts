@@ -25,13 +25,17 @@ export const MAX_MODEL_CALLS_PER_TURN = 5;
 
 const MAX_TOKENS = 4096;
 
+/** Closing messages for a turn in which the model wrote no text of its own. */
+const NO_REPLY_TEXT = "Nie udało mi się dokończyć odpowiedzi. Napisz jeszcze raz, co chcesz zrobić.";
+const DRAFTS_WAITING_TEXT = "Szkic czeka na Twoje zatwierdzenie.";
+
 const BASE_SYSTEM_PROMPT = `Jesteś asystentem aplikacji MealMate, która pomaga planować posiłki, przepisy i zakupy.
 Odpowiadaj po polsku, zwięźle i rzeczowo.
 Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś — sam niczego nie zapisujesz.
 Zmiany w danych użytkownika proponujesz wyłącznie za pomocą dostępnych narzędzi. Każde wywołanie narzędzia tworzy jedynie szkic, który użytkownik musi zatwierdzić, zanim cokolwiek zostanie zapisane — powiedz mu o tym.
 Jeśli żadne narzędzie nie pasuje do prośby, powiedz to wprost i nie udawaj, że możesz ją wykonać.
 Przepis proponujesz narzędziem add_recipe dopiero wtedy, gdy znasz nazwę, liczbę porcji i ilość z jednostką każdego składnika. Gdy czegoś brakuje, dopytaj użytkownika; nigdy nie zgaduj ani nie wymyślaj ilości.
-Przed add_recipe wywołaj raz narzędzie find_ingredients ze wszystkimi składnikami przepisu. W add_recipe używaj nazw z jego wyniku dosłownie; gdy odpowie, że pasuje kilka pozycji, zapytaj użytkownika, której użyć, i nie wybieraj sam. Nie masz internetu ani dostępu do bazy składników poza narzędziami, więc nigdy nie twierdź, że coś wyszukałeś, dodałeś do bazy albo znasz wartości odżywcze z internetu. Składnik, którego nie ma w katalogu, zapisze się jako nowy bez wartości odżywczych — gdy szkic ma taki składnik (widać to w treści szkicu), powiedz o tym wprost i nie podawaj własnych liczb makro jako danych z bazy.
+Przed add_recipe wywołaj raz narzędzie find_ingredients ze wszystkimi składnikami przepisu. W add_recipe używaj nazw z jego wyniku dosłownie; gdy odpowie, że pasuje kilka pozycji albo że są tylko podobne, zapytaj użytkownika, której użyć albo czy to ten składnik, i nie wybieraj sam. Nie masz internetu ani dostępu do bazy składników poza narzędziami, więc nigdy nie twierdź, że coś wyszukałeś, dodałeś do bazy albo znasz wartości odżywcze z internetu. Składnik, którego nie ma w katalogu, zapisze się jako nowy bez wartości odżywczych — gdy szkic ma taki składnik (widać to w treści szkicu), powiedz o tym wprost i nie podawaj własnych liczb makro jako danych z bazy.
 Dni w narzędziach podajesz jako daty RRRR-MM-DD. „Jutro” i „pojutrze” liczysz od dzisiejszej daty, nazwa dnia tygodnia oznacza najbliższy taki dzień od dziś włącznie, „przyszły tydzień” to poniedziałek–niedziela tygodnia po bieżącym, a zakres „pon–śr” to wszystkie dni od poniedziałku do środy. Gdy nie wiadomo, o jakie dni chodzi, dopytaj.
 Listę zakupów proponujesz narzędziem create_shopping_list, z dniami od dzisiaj do dzisiaj + 13 dni, najwyżej 14 dni. Nowa lista zastępuje obecną listę użytkownika — powiedz mu o tym.
 Posiłki do planu proponujesz narzędziem add_meal_to_plan: recipe to nazwa przepisu w mianowniku, tak jak w bibliotece użytkownika („owsianka”, nie „owsiankę”); dzień jest wymagany, więc gdy go brak, dopytaj; porcje są opcjonalne (domyślnie 1). Plan nie ma pór posiłków, więc „na obiad” pomiń albo powiedz, że planujesz tylko dzień. Gdy narzędzie odpowie listą pasujących przepisów, zapytaj użytkownika, o który chodzi, i nie wybieraj sam; gdy odpowie, że nie ma takiego przepisu, powiedz to wprost.
@@ -110,11 +114,12 @@ async function proposeDraft(
 
   const draft = await deps.createDraft({ action: action.name, payload: parsed.data, summary });
   drafts.push(draft);
+  const waiting = `Szkic ${draft.id} czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.`;
   return {
     type: "tool_result",
     tool_use_id: toolUse.id,
-    // The member's card text goes back to the model (same turn, never logged), so its reply matches the card.
-    content: `Szkic ${draft.id} czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.\nTak wygląda szkic, który zobaczy użytkownik:\n${summary}`,
+    // Only an action that asks for it gets the card text back (same turn, never logged), so its reply matches the card.
+    content: action.summaryForModel ? `${waiting}\nTak wygląda szkic, który zobaczy użytkownik:\n${summary}` : waiting,
   };
 }
 
@@ -230,6 +235,14 @@ export async function runAssistantTurn(
     if (response.stop_reason !== "tool_use") {
       break;
     }
+  }
+
+  // A turn can end on tool results with no text (call limit reached, empty reply). The chat shows only the text
+  // blocks of the history, so without a closing message the member would see nothing.
+  if (texts.length === 0 && !refused) {
+    const closing = drafts.length > 0 ? DRAFTS_WAITING_TEXT : NO_REPLY_TEXT;
+    appendedMessages.push({ role: "assistant", content: [{ type: "text", text: closing }] });
+    texts.push(closing);
   }
 
   return { appendedMessages, text: texts.join("\n\n"), drafts, refused };

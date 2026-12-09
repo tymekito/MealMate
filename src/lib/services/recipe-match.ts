@@ -1,3 +1,5 @@
+import { normalizeName } from "./normalize-name";
+
 /** A recipe as the matcher needs it: enough to tell recipes apart and to name them to the member. */
 export interface RecipeRef {
   id: string;
@@ -10,11 +12,6 @@ export interface RecipeRef {
  */
 export type RecipeMatch =
   { kind: "found"; recipe: RecipeRef } | { kind: "none" } | { kind: "ambiguous"; candidates: RecipeRef[] };
-
-/** Trimmed, inner whitespace collapsed, lower case in Polish: the form names are compared in. */
-function normalize(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("pl");
-}
 
 /**
  * Finds the recipe a member's phrase means, e.g. "owsianka" among "Owsianka" and "Owsianka z bananem".
@@ -29,13 +26,13 @@ function normalize(value: string): string {
  * Pure: the caller loads the member's recipes.
  */
 export function matchRecipeName(recipes: readonly RecipeRef[], phrase: string): RecipeMatch {
-  const wanted = normalize(phrase);
+  const wanted = normalizeName(phrase);
   if (wanted === "") {
     return { kind: "none" };
   }
 
-  const exact = recipes.filter((recipe) => normalize(recipe.name) === wanted);
-  const matches = exact.length > 0 ? exact : recipes.filter((recipe) => normalize(recipe.name).includes(wanted));
+  const exact = recipes.filter((recipe) => normalizeName(recipe.name) === wanted);
+  const matches = exact.length > 0 ? exact : recipes.filter((recipe) => normalizeName(recipe.name).includes(wanted));
 
   if (matches.length === 0) {
     return { kind: "none" };

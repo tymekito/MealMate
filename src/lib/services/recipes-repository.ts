@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import { dbError } from "@/lib/data-access-error";
 import { log } from "@/lib/log";
+import { fetchAllPages } from "@/lib/services/fetch-all-pages";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
 import {
   RECIPE_PHOTOS_BUCKET,
@@ -346,11 +347,22 @@ export async function listRecipeNames(supabase: SupabaseClient<Database>): Promi
   return data;
 }
 
-/** All catalog ingredients (id and name) sorted by name, for the recipe form's suggestions. */
-export async function listIngredientNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
-  const { data, error } = await supabase.from("ingredients").select("id, name").order("name", { ascending: true });
-  if (error) {
-    throw dbError("Failed to load ingredient names", error);
-  }
-  return data;
+/**
+ * All catalog ingredients (id and name) sorted by name, for the recipe form's suggestions, the draft's
+ * summary and the chat's ingredient lookup. Read in pages: the shared catalog only grows, and one query
+ * would be cut to the API's row cap without an error.
+ */
+export function listIngredientNames(supabase: SupabaseClient<Database>): Promise<{ id: string; name: string }[]> {
+  return fetchAllPages("ingredients", async (from, to) => {
+    const { data, error, count } = await supabase
+      .from("ingredients")
+      .select("id, name", { count: "exact" })
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) {
+      throw dbError("Failed to load ingredient names", error);
+    }
+    return { rows: data, total: count ?? from + data.length };
+  });
 }

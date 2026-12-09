@@ -96,7 +96,8 @@ describe("find_ingredients against the database", () => {
 
     expect(result.split("\n")).toEqual([
       `${seedName.toUpperCase()} → w katalogu: „${seedName}” — użyj tej nazwy`,
-      "cukier biały → w katalogu: „cukier” — użyj tej nazwy",
+      // A more specific phrase than the catalog's "cukier" is only similar: the member is asked, nothing is swapped.
+      "cukier biały → podobne w katalogu: „cukier” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych",
       `${stem} → pasuje kilka: ${stem} biały, ${stem} chudy — zapytaj użytkownika, którego użyć; nie wybieraj sam`,
       `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`,
     ]);
@@ -104,12 +105,12 @@ describe("find_ingredients against the database", () => {
     expect(await ingredientCount(a, asked)).toBe(before);
   });
 
-  it("matches a phrase shorter than the catalog name and a longer one that contains it", async () => {
+  it("finds a phrase shorter than the catalog name, and only calls a longer one that contains it similar", async () => {
     const result = await findIngredientsTool.run({ names: [kasza, `${kasza} jaglana typ 2`] }, ctx());
 
     expect(result.split("\n")).toEqual([
       `${kasza} → w katalogu: „${kasza} jaglana” — użyj tej nazwy`,
-      `${kasza} jaglana typ 2 → w katalogu: „${kasza} jaglana” — użyj tej nazwy`,
+      `${kasza} jaglana typ 2 → podobne w katalogu: „${kasza} jaglana” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych`,
     ]);
   });
 

@@ -293,5 +293,7 @@ export const addRecipeAction: AssistantAction<AddRecipeInput> = {
     "Nazwy składników najpierw sprawdź narzędziem find_ingredients i użyj nazw z katalogu dosłownie; składnik spoza katalogu zapisze się bez wartości odżywczych.",
   inputSchema: addRecipeInputSchema,
   summarize: summarizeAddRecipe,
+  // The card says which ingredients are new and left out of the macros; the model's reply must agree with it.
+  summaryForModel: true,
   execute: executeAddRecipe,
 };

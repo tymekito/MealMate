@@ -46,6 +46,12 @@ export interface AssistantAction<TInput = unknown> {
    * never write. It may throw `DraftRejectedError` to refuse the proposal with a reason for the member.
    */
   summarize(input: TInput, ctx: AssistantActionContext): string | Promise<string>;
+  /**
+   * Whether the model gets the draft card's text back with the proposal's result, so its reply can agree with
+   * what the member sees (for example which ingredients are new). Off by default: a summary may hold the
+   * member's data (planned meals, recipe names), which the model does not need for most actions.
+   */
+  summaryForModel?: boolean;
   execute(ctx: AssistantActionContext, input: TInput): Promise<AssistantActionResult>;
 }
 

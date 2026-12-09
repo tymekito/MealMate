@@ -41,11 +41,45 @@ describe("matchIngredientName", () => {
     });
   });
 
-  it("matches a name contained in the phrase", () => {
+  it("only calls a name similar when it sits inside a longer phrase, never found", () => {
     expect(matchIngredientName(catalog, "mąka pszenna typ 450")).toEqual({
-      kind: "found",
-      ingredient: ingredient("1", "mąka pszenna"),
+      kind: "similar",
+      candidates: [ingredient("1", "mąka pszenna")],
     });
+  });
+
+  it("lists every name inside the phrase as similar, sorted by name", () => {
+    const names = [ingredient("1", "mąka"), ingredient("2", "mąka pszenna"), ingredient("3", "ser")];
+
+    expect(matchIngredientName(names, "mąka pszenna typ 450")).toEqual({
+      kind: "similar",
+      candidates: [ingredient("1", "mąka"), ingredient("2", "mąka pszenna")],
+    });
+  });
+
+  it("does not take a more specific phrase for the generic ingredient it contains", () => {
+    const names = [ingredient("1", "masło"), ingredient("2", "mleko"), ingredient("3", "ser"), ingredient("4", "ryż")];
+
+    // Each of these is a different product than the catalog name inside it: never `found`.
+    for (const [phrase, name] of [
+      ["masło orzechowe", "masło"],
+      ["mleko kokosowe", "mleko"],
+      ["serek wiejski", "ser"],
+      ["mąka ryżowa", "ryż"],
+    ] as const) {
+      const match = matchIngredientName(names, phrase);
+      expect(match.kind).not.toBe("found");
+      if (match.kind === "similar") {
+        expect(match.candidates.map((candidate) => candidate.name)).toEqual([name]);
+      }
+    }
+  });
+
+  it("compares whole words: a name is not found inside a longer word", () => {
+    // "ryż" is a substring of "ryżowa", "ser" of "serek", but neither is a word of the other string.
+    expect(matchIngredientName([ingredient("1", "mąka ryżowa")], "ryż")).toEqual({ kind: "none" });
+    expect(matchIngredientName([ingredient("1", "serek wiejski")], "ser")).toEqual({ kind: "none" });
+    expect(matchIngredientName([ingredient("1", "ryż")], "mąka ryżowa")).toEqual({ kind: "none" });
   });
 
   it("is ambiguous when several names fit and none equals the phrase, candidates sorted by name", () => {
@@ -71,12 +105,12 @@ describe("matchIngredientName", () => {
     });
   });
 
-  it("is ambiguous when a phrase contains one name and is contained in another", () => {
+  it("prefers names that contain the phrase over names inside it", () => {
     const names = [ingredient("1", "mąka"), ingredient("2", "mąka pszenna typ 450 bio")];
 
     expect(matchIngredientName(names, "mąka pszenna")).toEqual({
-      kind: "ambiguous",
-      candidates: [ingredient("1", "mąka"), ingredient("2", "mąka pszenna typ 450 bio")],
+      kind: "found",
+      ingredient: ingredient("2", "mąka pszenna typ 450 bio"),
     });
   });
 
@@ -93,9 +127,10 @@ describe("matchIngredientName", () => {
     // "ma" is a substring of "mama mia" and of "mama", but at two characters it may not match by containment.
     expect(matchIngredientName([ingredient("1", "mama mia")], "ma")).toEqual({ kind: "none" });
     expect(matchIngredientName(catalog, "mama")).toEqual({ kind: "none" });
+    // The 2-character name "ma" inside the phrase is ignored; only "jajko" is similar.
     expect(matchIngredientName(catalog, "jajko ma")).toEqual({
-      kind: "found",
-      ingredient: ingredient("5", "jajko"),
+      kind: "similar",
+      candidates: [ingredient("5", "jajko")],
     });
   });
 

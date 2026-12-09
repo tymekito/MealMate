@@ -330,6 +330,10 @@ describe("addRecipeAction", () => {
     expect(addRecipeAction.description).toContain("find_ingredients");
     expect(addRecipeAction.description).toContain("składnik spoza katalogu zapisze się bez wartości odżywczych");
   });
+
+  it("asks for the card's text in the proposal's result, so the model's reply agrees with the new-ingredient flags", () => {
+    expect(addRecipeAction.summaryForModel).toBe(true);
+  });
 });
 
 describe("servingsLabel", () => {

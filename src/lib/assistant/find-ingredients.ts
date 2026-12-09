@@ -54,8 +54,10 @@ export interface FindIngredientsDeps {
   listIngredientNames: (ctx: ReadToolContext) => Promise<IngredientRef[]>;
 }
 
-function candidateNames(candidates: readonly IngredientRef[]): string {
-  const listed = candidates.slice(0, MAX_CANDIDATES_LISTED).map((candidate) => candidate.name);
+function candidateNames(candidates: readonly IngredientRef[], quote = false): string {
+  const listed = candidates
+    .slice(0, MAX_CANDIDATES_LISTED)
+    .map((candidate) => (quote ? `„${candidate.name}”` : candidate.name));
   const more = candidates.length - listed.length;
   return more > 0 ? `${listed.join(", ")} (i ${String(more)} innych)` : listed.join(", ");
 }
@@ -67,6 +69,8 @@ function lineFor(phrase: string, match: IngredientMatch): string {
       return `${phrase} → w katalogu: „${match.ingredient.name}” — użyj tej nazwy`;
     case "ambiguous":
       return `${phrase} → pasuje kilka: ${candidateNames(match.candidates)} — zapytaj użytkownika, którego użyć; nie wybieraj sam`;
+    case "similar":
+      return `${phrase} → podobne w katalogu: ${candidateNames(match.candidates, true)} — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych`;
     case "none":
       return `${phrase} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`;
   }
@@ -79,7 +83,7 @@ export function createFindIngredientsTool(deps: FindIngredientsDeps): AssistantR
     description:
       "Sprawdza w katalogu składników, co oznaczają podane nazwy składników przepisu, i dla każdej nazwy zwraca jedną linię: pozycję z katalogu, kilka pasujących pozycji albo brak. " +
       "Niczego nie zapisuje. Wywołaj przed add_recipe, raz, ze wszystkimi składnikami przepisu naraz. " +
-      "Nazw z wyniku użyj w add_recipe dosłownie. Gdy pasuje kilka pozycji, zapytaj użytkownika, którą wybrać.",
+      "Nazw z wyniku użyj w add_recipe dosłownie. Gdy pasuje kilka pozycji albo wynik mówi tylko o podobnych, zapytaj użytkownika, którą wybrać albo czy to ten składnik.",
     inputSchema: findIngredientsInputSchema,
     failureMessage: "Nie udało się sprawdzić katalogu składników. Spróbuj ponownie.",
     async run(input, ctx) {

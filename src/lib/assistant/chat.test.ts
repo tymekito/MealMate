@@ -102,7 +102,7 @@ function setup(responses: Anthropic.Message[]) {
     today: "2026-11-27",
     model: MODEL,
   };
-  return { deps, createMessage, createDraft, recordUsage, execute, context };
+  return { deps, createMessage, createDraft, recordUsage, execute, context, addItem };
 }
 
 const history: Anthropic.MessageParam[] = [{ role: "user", content: "Dodaj 2 mleka do listy zakupów" }];
@@ -255,13 +255,26 @@ describe("runAssistantTurn", () => {
     const [toolResult] = toolResults(result.appendedMessages[1]);
     expect(toolResult).toMatchObject({ type: "tool_result", tool_use_id: "tu_1" });
     expect(toolResult).not.toHaveProperty("is_error");
-    // The model gets the card's text too, so its reply can agree with what the member sees.
-    expect(toolResult.content).toContain(
+    // An action that does not ask for it gets no card text: its summary may hold the member's data.
+    expect(toolResult.content).toBe(
       "Szkic draft-1 czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.",
     );
-    expect(toolResult.content).toContain("Tak wygląda szkic, który zobaczy użytkownik:\nDodaj mleko × 2");
     // The second call sees the proposal and its result.
     expect(createMessage.mock.calls[1]?.[0].messages).toEqual([...history, ...result.appendedMessages.slice(0, 2)]);
+  });
+
+  it("hands the model the card's text with the proposal's result only for an action that asks for it", async () => {
+    const { deps, addItem } = setup([
+      response("tool_use", [toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 })]),
+      response("end_turn", [text("Szkic gotowy.")]),
+    ]);
+
+    const result = await runAssistantTurn({ ...deps, actions: [{ ...addItem, summaryForModel: true }] }, history);
+
+    const [toolResult] = toolResults(result.appendedMessages[1]);
+    expect(toolResult.content).toBe(
+      "Szkic draft-1 czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.\nTak wygląda szkic, który zobaczy użytkownik:\nDodaj mleko × 2",
+    );
   });
 
   it("hands the member's context to summarize and uses an async summary as the draft's summary", async () => {
@@ -441,7 +454,8 @@ describe("runAssistantTurn", () => {
     expect(MAX_MODEL_CALLS_PER_TURN).toBe(5);
     expect(createMessage).toHaveBeenCalledTimes(5);
     expect(recordUsage).toHaveBeenCalledTimes(5);
-    // Every tool_use still gets its result, so the history stays valid.
+    // Every tool_use still gets its result, so the history stays valid; the turn then closes with a message of
+    // its own, since the model never wrote one.
     expect(result.appendedMessages.map((message) => message.role)).toEqual([
       "assistant",
       "user",
@@ -453,7 +467,50 @@ describe("runAssistantTurn", () => {
       "user",
       "assistant",
       "user",
+      "assistant",
     ]);
+  });
+
+  it("closes a turn that ends without any text, in the reply and as the last message of the history", async () => {
+    const { deps } = setup([
+      response("tool_use", [toolUse("tu_1", "add_shopping_item", { name: "mleko", quantity: 2 })]),
+    ]);
+
+    const result = await runAssistantTurn(deps, history);
+
+    // The chat shows only the text blocks of the history, so the closing message has to be one of them.
+    expect(result.drafts).toHaveLength(MAX_MODEL_CALLS_PER_TURN);
+    expect(result.text).toBe("Szkic czeka na Twoje zatwierdzenie.");
+    expect(result.appendedMessages.at(-1)).toEqual({
+      role: "assistant",
+      content: [{ type: "text", text: "Szkic czeka na Twoje zatwierdzenie." }],
+    });
+  });
+
+  it("closes a turn that used up its calls on a read tool without proposing anything", async () => {
+    const { deps } = setup([response("tool_use", [toolUse("tu_1", "read_recipe_page", { url: "https://a.pl" })])]);
+    const { tool } = readTool(() => Promise.resolve("Strona bez przepisu."));
+
+    const result = await runAssistantTurn({ ...deps, readTools: [tool] }, history);
+
+    expect(result.drafts).toEqual([]);
+    expect(result.text).toBe("Nie udało mi się dokończyć odpowiedzi. Napisz jeszcze raz, co chcesz zrobić.");
+    expect(result.appendedMessages.at(-1)).toEqual({
+      role: "assistant",
+      content: [{ type: "text", text: result.text }],
+    });
+  });
+
+  it("adds no closing message when the model wrote text or refused", async () => {
+    const replied = setup([response("end_turn", [text("Cześć!")])]);
+    const repliedResult = await runAssistantTurn(replied.deps, history);
+    expect(repliedResult.appendedMessages).toHaveLength(1);
+
+    const refused = setup([response("refusal", [])]);
+    const refusedResult = await runAssistantTurn(refused.deps, history);
+    expect(refusedResult.refused).toBe(true);
+    expect(refusedResult.text).toBe("");
+    expect(refusedResult.appendedMessages).toEqual([]);
   });
 
   it("appends model responses unchanged, thinking blocks included, followed by tool results", async () => {

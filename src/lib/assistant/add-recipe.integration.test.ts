@@ -251,7 +251,7 @@ describe("add_recipe against the database", () => {
           type: "tool_use",
           id: "tu_1",
           name: "find_ingredients",
-          input: { names: ["mąka pszenna typ 450", unknown] },
+          input: { names: ["MĄKA PSZENNA", unknown] },
           caller: { type: "direct" },
         },
       ]),
@@ -314,7 +314,7 @@ describe("add_recipe against the database", () => {
     );
     expect(results).toHaveLength(2);
     expect(results[0].split("\n")).toEqual([
-      "mąka pszenna typ 450 → w katalogu: „mąka pszenna” — użyj tej nazwy",
+      "MĄKA PSZENNA → w katalogu: „mąka pszenna” — użyj tej nazwy",
       `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`,
     ]);
     expect(results[1]).toContain(
