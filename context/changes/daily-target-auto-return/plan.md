@@ -186,16 +186,16 @@ Brak zmian w danych. Zakładka lub link `/settings?saved=1` z historii przegląd
 
 #### Automated
 
-- [x] 2.1 Lint, w tym kontrola tokenów UI, przechodzi: `npm run lint && npm run lint:ui`
-- [x] 2.2 Sprawdzanie typów przechodzi: `npx astro check`
-- [x] 2.3 Wszystkie testy jednostkowe przechodzą: `npm test`
-- [x] 2.4 Wszystkie testy integracyjne przechodzą: `npm run test:integration`
-- [x] 2.5 Build produkcyjny przechodzi: `npm run build`
+- [x] 2.1 Lint, w tym kontrola tokenów UI, przechodzi: `npm run lint && npm run lint:ui` — 850cd78
+- [x] 2.2 Sprawdzanie typów przechodzi: `npx astro check` — 850cd78
+- [x] 2.3 Wszystkie testy jednostkowe przechodzą: `npm test` — 850cd78
+- [x] 2.4 Wszystkie testy integracyjne przechodzą: `npm run test:integration` — 850cd78
+- [x] 2.5 Build produkcyjny przechodzi: `npm run build` — 850cd78
 
 #### Manual
 
-- [x] 2.6 Z dashboardu: „Ustaw cel”/„Zmień” → zapis → wracasz na dashboard i karta pokazuje nową wartość
-- [x] 2.7 Z dnia planu bez celu: „Ustaw cel” → zapis → wracasz na ten sam dzień planu i suma dnia pokazuje cel
-- [x] 2.8 Błędna wartość (np. 799 kcal) zostawia na formularzu z komunikatem, a po poprawieniu zapis wraca do miejsca wejścia
-- [x] 2.9 Ręcznie wpisany `/settings?next=//evil.com` po zapisie ląduje na `/dashboard`, nie na obcej domenie
-- [x] 2.10 Link „← Wróć” bez zapisu prowadzi do miejsca wejścia
+- [x] 2.6 Z dashboardu: „Ustaw cel”/„Zmień” → zapis → wracasz na dashboard i karta pokazuje nową wartość — 850cd78
+- [x] 2.7 Z dnia planu bez celu: „Ustaw cel” → zapis → wracasz na ten sam dzień planu i suma dnia pokazuje cel — 850cd78
+- [x] 2.8 Błędna wartość (np. 799 kcal) zostawia na formularzu z komunikatem, a po poprawieniu zapis wraca do miejsca wejścia — 850cd78
+- [x] 2.9 Ręcznie wpisany `/settings?next=//evil.com` po zapisie ląduje na `/dashboard`, nie na obcej domenie — 850cd78
+- [x] 2.10 Link „← Wróć” bez zapisu prowadzi do miejsca wejścia — 850cd78

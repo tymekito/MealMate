@@ -1,7 +1,7 @@
 ---
 change_id: daily-target-auto-return
 title: Powrót po ustawieniu celu dziennego bez klikania „Wróć”
-status: implementing
+status: implemented
 created: 2026-12-09
 updated: 2026-12-09
 archived_at: null
