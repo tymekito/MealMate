@@ -5,7 +5,7 @@ import { z } from "zod";
 import { runAssistantTurn } from "@/lib/assistant/chat";
 import { resolveAssistantGateway } from "@/lib/assistant/gateway";
 import { isBudgetExhausted } from "@/lib/assistant/pricing";
-import { assistantActions } from "@/lib/assistant/registry";
+import { assistantActions, assistantReadTools } from "@/lib/assistant/registry";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { createClient } from "@/lib/supabase";
@@ -69,6 +69,7 @@ export const POST: APIRoute = async (context) => {
         createDraft: (input) => repository.createDraft(input),
         recordUsage: (model, usage) => repository.recordUsage(model, usage),
         actions: assistantActions,
+        readTools: assistantReadTools,
         context: { supabase, userId: context.locals.user.id },
         today: todayInAppTimeZone(),
         model: gateway.model,

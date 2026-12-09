@@ -78,6 +78,7 @@ async function proposeViaModel(user: TestUser, input: unknown) {
       createDraft: (draft) => repository.createDraft(draft),
       recordUsage: vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve()),
       actions: [addRecipeAction],
+      readTools: [],
       context: { supabase: user.supabase, userId: user.userId },
       today: todayInAppTimeZone(),
       model: MODEL,

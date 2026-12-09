@@ -49,23 +49,72 @@ export interface AssistantAction<TInput = unknown> {
   execute(ctx: AssistantActionContext, input: TInput): Promise<AssistantActionResult>;
 }
 
+/** A strict, closed Claude tool definition from a zod object schema. */
+function toStrictTool(kind: string, name: string, description: string, inputSchema: z.ZodType): Anthropic.Tool {
+  const { $schema: _schema, ...schema } = z.toJSONSchema(inputSchema);
+  if (schema.type !== "object") {
+    throw new Error(`Assistant ${kind} "${name}" must use an object input schema`);
+  }
+  return {
+    name,
+    description,
+    // Strict tools require closed objects; enforce it even if the zod schema was loose.
+    input_schema: { ...schema, type: "object", additionalProperties: false },
+    strict: true,
+  };
+}
+
 /** Turns registry actions into strict Claude tool definitions. */
 export function toTools(actions: AssistantAction[]): Anthropic.Tool[] {
-  return actions.map((action) => {
-    const { $schema: _schema, ...schema } = z.toJSONSchema(action.inputSchema);
-    if (schema.type !== "object") {
-      throw new Error(`Assistant action "${action.name}" must use an object input schema`);
-    }
-    return {
-      name: action.name,
-      description: action.description,
-      // Strict tools require closed objects; enforce it even if the zod schema was loose.
-      input_schema: { ...schema, type: "object", additionalProperties: false },
-      strict: true,
-    };
-  });
+  return actions.map((action) => toStrictTool("action", action.name, action.description, action.inputSchema));
 }
 
 export function findActionIn(actions: AssistantAction[], name: string): AssistantAction | undefined {
   return actions.find((action) => action.name === name);
+}
+
+/** What a read tool may use about the turn it runs in. */
+export interface ReadToolContext {
+  /**
+   * The addresses the member typed in their own messages (normalised with `URL.href`). A tool that
+   * fetches an address must refuse any other one: model output and tool results are not the member's words.
+   */
+  memberUrls: string[];
+}
+
+/**
+ * Thrown by a read tool for an expected failure the model should hear about (an address the member did
+ * not type, a page that cannot be read). The message must be Polish; it is handed to the model as the
+ * tool's error and is not logged.
+ */
+export class ReadToolError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ReadToolError";
+  }
+}
+
+/**
+ * A tool that reads data for the model and proposes nothing: its text result goes straight back to the
+ * model in the same turn. It writes nothing and never creates a draft; changes still go through an
+ * `AssistantAction` and the member's approval.
+ */
+export interface AssistantReadTool<TInput = unknown> {
+  /** Tool name, snake_case, unique across actions and read tools. */
+  name: string;
+  /** Tool description for the model. */
+  description: string;
+  /** Strict object schema; also the source of the tool's JSON Schema. */
+  inputSchema: z.ZodType<TInput>;
+  /** Reads and returns the text the model gets as the tool result; may throw `ReadToolError`. */
+  run(input: TInput, ctx: ReadToolContext): Promise<string>;
+}
+
+/** Turns read tools into strict Claude tool definitions, by the same rules as `toTools`. */
+export function toReadTools(tools: AssistantReadTool[]): Anthropic.Tool[] {
+  return tools.map((tool) => toStrictTool("read tool", tool.name, tool.description, tool.inputSchema));
+}
+
+export function findReadToolIn(tools: AssistantReadTool[], name: string): AssistantReadTool | undefined {
+  return tools.find((tool) => tool.name === name);
 }

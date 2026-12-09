@@ -41,16 +41,49 @@ const modelRecipeSchema = z.object({
     .optional()
     .describe("Kroki przygotowania, jeden krok w wierszu. Pomiń, jeśli użytkownik ich nie podał."),
   ingredients: z.array(modelLineSchema).describe("Składniki z ilościami; co najmniej jeden."),
+  source: z
+    .string()
+    .optional()
+    .describe("Adres strony, z której pochodzi przepis. Podaj tylko dla przepisu z linku; w innym wypadku pomiń."),
 });
 
 type ModelRecipe = z.infer<typeof modelRecipeSchema>;
 
-/** The model's recipe as the recipe form's input: each ingredient by name, steps defaulting to none. */
+const SOURCE_MAX_LENGTH = 500;
+const SOURCE_PREFIX = "Źródło: ";
+
+/** The page address the recipe came from: `http`/`https`, no whitespace, at most 500 characters. */
+function isValidSource(source: string): boolean {
+  if (source.length > SOURCE_MAX_LENGTH || /\s/.test(source)) {
+    return false;
+  }
+  try {
+    const { protocol } = new URL(source);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** The steps with a closing "Źródło: <address>" line when the recipe has a source (that line alone when there are no steps). */
+function stepsWithSource(steps: string | undefined, source: string | undefined): string {
+  if (source === undefined) {
+    return steps ?? "";
+  }
+  const line = `${SOURCE_PREFIX}${source.trim()}`;
+  const body = (steps ?? "").trim();
+  return body === "" ? line : `${body}\n${line}`;
+}
+
+/**
+ * The model's recipe as the recipe form's input: each ingredient by name, steps defaulting to none,
+ * the source (when given) as the steps' last line.
+ */
 export function toRecipeInput(input: ModelRecipe): unknown {
   return {
     name: input.name,
     servings: input.servings,
-    steps: input.steps ?? "",
+    steps: stepsWithSource(input.steps, input.source),
     ingredients: input.ingredients.map((line) => ({ newName: line.name, quantity: line.quantity, unit: line.unit })),
   };
 }
@@ -62,6 +95,9 @@ function modelPath(path: PropertyKey[]): PropertyKey[] {
 
 /** What the model may send: a recipe that passes every limit of the recipe form. */
 export const addRecipeInputSchema = modelRecipeSchema.superRefine((input, ctx) => {
+  if (input.source !== undefined && !isValidSource(input.source.trim())) {
+    ctx.addIssue({ code: "custom", message: "Nieprawidłowy adres źródła.", path: ["source"] });
+  }
   const parsed = recipeInputSchema.safeParse(toRecipeInput(input));
   if (parsed.success) {
     return;

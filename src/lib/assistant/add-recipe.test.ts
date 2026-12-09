@@ -104,7 +104,70 @@ describe("addRecipeInputSchema", () => {
   });
 });
 
+describe("addRecipeInputSchema source", () => {
+  const SOURCE = "https://przepisy.example.pl/owsianka";
+
+  it("accepts an http or https address up to 500 characters", () => {
+    expect(addRecipeInputSchema.safeParse(recipe({ source: SOURCE })).success).toBe(true);
+    expect(addRecipeInputSchema.safeParse(recipe({ source: "http://example.pl/x" })).success).toBe(true);
+    expect(addRecipeInputSchema.safeParse(recipe({ source: `https://example.pl/${"a".repeat(480)}` })).success).toBe(
+      true,
+    );
+  });
+
+  it("rejects an address that is not http(s), is not an address, has whitespace or is longer than 500 characters", () => {
+    const rejected = [
+      "ftp://example.pl/x",
+      "owsianka",
+      "https://example.pl/a b",
+      "",
+      `https://example.pl/${"a".repeat(500)}`,
+    ];
+
+    for (const source of rejected) {
+      expect(issues(recipe({ source })), source).toEqual([
+        { path: ["source"], message: "Nieprawidłowy adres źródła." },
+      ]);
+    }
+  });
+
+  it("still holds the steps to the form's limit after the source line is added", () => {
+    expect(issues(recipe({ steps: "a".repeat(4990), source: SOURCE }))).toEqual([
+      { path: ["steps"], message: "Kroki przygotowania mogą mieć najwyżej 5000 znaków." },
+    ]);
+    expect(addRecipeInputSchema.safeParse(recipe({ steps: "a".repeat(4900), source: SOURCE })).success).toBe(true);
+  });
+
+  it("is idempotent and keeps the source in the payload instead of merging it into the steps", () => {
+    const once = addRecipeInputSchema.parse(recipe({ source: SOURCE }));
+    const twice = addRecipeInputSchema.parse(once);
+
+    expect(twice).toEqual(once);
+    expect(once.source).toBe(SOURCE);
+    expect(once.steps).toBe("Wymieszać.\nUsmażyć.");
+  });
+});
+
 describe("toRecipeInput", () => {
+  const SOURCE = "https://przepisy.example.pl/owsianka";
+
+  it("appends the source as the last line of the steps", () => {
+    expect(toRecipeInput(recipe({ source: SOURCE }))).toMatchObject({
+      steps: `Wymieszać.\nUsmażyć.\nŹródło: ${SOURCE}`,
+    });
+  });
+
+  it("makes the source line the only step when there are no steps", () => {
+    const { steps: _steps, ...withoutSteps } = recipe({ source: SOURCE });
+
+    expect(toRecipeInput(withoutSteps)).toMatchObject({ steps: `Źródło: ${SOURCE}` });
+    expect(toRecipeInput(recipe({ steps: "  ", source: SOURCE }))).toMatchObject({ steps: `Źródło: ${SOURCE}` });
+  });
+
+  it("leaves the steps as they are without a source", () => {
+    expect(toRecipeInput(recipe())).toMatchObject({ steps: "Wymieszać.\nUsmażyć." });
+  });
+
   it("names every line as a new-by-name ingredient and defaults the steps to none", () => {
     const { steps: _steps, ...withoutSteps } = recipe();
 
@@ -153,8 +216,11 @@ describe("the add_recipe tool", () => {
     expect(unsupported).toEqual([]);
   });
 
-  it("asks for steps optionally and the rest as required", () => {
-    expect(tool.input_schema).toMatchObject({ required: ["name", "servings", "ingredients"] });
+  it("asks for steps and the source optionally and the rest as required", () => {
+    expect(tool.input_schema).toMatchObject({
+      required: ["name", "servings", "ingredients"],
+      properties: { source: { type: "string" } },
+    });
   });
 });
 
@@ -198,6 +264,15 @@ describe("renderRecipePreview", () => {
 
   it("omits the steps section when there are no steps", () => {
     expect(renderRecipePreview(preview(FULL_LINES, { steps: "" }))).not.toContain("Kroki:");
+  });
+
+  it("shows the source line as the last line of the steps", () => {
+    const parsed = addRecipeInputSchema.parse(recipe({ source: "https://przepisy.example.pl/owsianka" }));
+    const steps = (toRecipeInput(parsed) as { steps: string }).steps;
+
+    expect(renderRecipePreview(preview(FULL_LINES, { steps }))).toContain(
+      "Kroki:\nWymieszać.\nUsmażyć.\nŹródło: https://przepisy.example.pl/owsianka\n\nMakro łącznie",
+    );
   });
 
   it("flags a new ingredient and leaves it out of the macros", () => {

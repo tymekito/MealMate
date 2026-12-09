@@ -145,6 +145,7 @@ function proposeViaModel(
       createDraft: (input) => repository.createDraft(input),
       recordUsage: vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve()),
       actions,
+      readTools: [],
       context: { supabase: user.supabase, userId: user.userId },
       today: todayInAppTimeZone(),
       model: MODEL,

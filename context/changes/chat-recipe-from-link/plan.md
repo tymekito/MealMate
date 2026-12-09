@@ -309,19 +309,19 @@ Sprawdzenie na prawdziwych stronach i prawdziwym modelu, że narzędzie `strict`
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — fea54a5
+- [x] 1.2 Lint przechodzi: `npm run lint` — fea54a5
+- [x] 1.3 Sprawdzenie typów przechodzi: `npx astro check` — fea54a5
 
 ### Phase 2: Narzędzie odczytu w pętli czatu i `add_recipe` ze źródłem
 
 #### Automated
 
-- [ ] 2.1 Testy jednostkowe przechodzą: `npm test`
-- [ ] 2.2 Lint przechodzi: `npm run lint`
-- [ ] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
-- [ ] 2.4 Build przechodzi: `npm run build`
-- [ ] 2.5 Testy integracyjne przepływu z linku i dotychczasowe przechodzą: `npm run test:integration`
+- [x] 2.1 Testy jednostkowe przechodzą: `npm test`
+- [x] 2.2 Lint przechodzi: `npm run lint`
+- [x] 2.3 Sprawdzenie typów przechodzi: `npx astro check`
+- [x] 2.4 Build przechodzi: `npm run build`
+- [x] 2.5 Testy integracyjne przepływu z linku i dotychczasowe przechodzą: `npm run test:integration`
 
 ### Phase 3: Weryfikacja na żywo i wdrożenie
 
