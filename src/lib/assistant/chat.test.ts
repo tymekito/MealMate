@@ -196,6 +196,22 @@ describe("runAssistantTurn", () => {
     expect(system).toContain("Dzisiaj jest piątek, 27 listopada 2026 (2026-11-27).");
   });
 
+  // Sentinel: model behaviour cannot be unit-tested, so the key sentences of the prompt are pinned against accidental removal.
+  it("tells the model to look ingredients up, that it has no internet or database access, and that a new ingredient has no nutrition values", async () => {
+    const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
+
+    await runAssistantTurn(deps, history);
+
+    const { system } = createMessage.mock.calls[0]?.[0] ?? {};
+    expect(system).toContain(
+      "Przed add_recipe wywołaj raz narzędzie find_ingredients ze wszystkimi składnikami przepisu",
+    );
+    expect(system).toContain("Po odczytaniu strony, przed add_recipe, wywołaj find_ingredients");
+    expect(system).toContain("Nie masz internetu ani dostępu do bazy składników poza narzędziami");
+    expect(system).toContain("zapisze się jako nowy bez wartości odżywczych");
+    expect(system).toContain("Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś");
+  });
+
   it("sends no tools when the registry is empty", async () => {
     const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
 
@@ -237,11 +253,13 @@ describe("runAssistantTurn", () => {
     expect(result.text).toBe("Przygotowałem szkic do zatwierdzenia.");
 
     const [toolResult] = toolResults(result.appendedMessages[1]);
-    expect(toolResult).toEqual({
-      type: "tool_result",
-      tool_use_id: "tu_1",
-      content: "Szkic draft-1 czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.",
-    });
+    expect(toolResult).toMatchObject({ type: "tool_result", tool_use_id: "tu_1" });
+    expect(toolResult).not.toHaveProperty("is_error");
+    // The model gets the card's text too, so its reply can agree with what the member sees.
+    expect(toolResult.content).toContain(
+      "Szkic draft-1 czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.",
+    );
+    expect(toolResult.content).toContain("Tak wygląda szkic, który zobaczy użytkownik:\nDodaj mleko × 2");
     // The second call sees the proposal and its result.
     expect(createMessage.mock.calls[1]?.[0].messages).toEqual([...history, ...result.appendedMessages.slice(0, 2)]);
   });

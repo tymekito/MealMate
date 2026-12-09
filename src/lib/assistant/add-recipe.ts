@@ -256,7 +256,7 @@ export function recipeSavedMessage(name: string, summary: RecipeNutritionSummary
     return `${saved}.`;
   }
   if (!summary.complete) {
-    return `${saved}. Makro jest niepełne — uzupełnij wartości odżywcze składników.`;
+    return `${saved}. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu.`;
   }
   return `${saved} (${formatMacros(summary.perServing).kcal} kcal na porcję).`;
 }
@@ -289,7 +289,8 @@ export const addRecipeAction: AssistantAction<AddRecipeInput> = {
   description:
     "Proponuje dodanie przepisu do biblioteki użytkownika; przepis zapisze się dopiero po zatwierdzeniu szkicu. " +
     "Wywołaj to narzędzie tylko wtedy, gdy znasz nazwę przepisu, liczbę porcji oraz ilość z jednostką każdego składnika. " +
-    "Jeśli czegoś brakuje, zapytaj użytkownika — nie zgaduj i nie wymyślaj ilości.",
+    "Jeśli czegoś brakuje, zapytaj użytkownika — nie zgaduj i nie wymyślaj ilości. " +
+    "Nazwy składników najpierw sprawdź narzędziem find_ingredients i użyj nazw z katalogu dosłownie; składnik spoza katalogu zapisze się bez wartości odżywczych.",
   inputSchema: addRecipeInputSchema,
   summarize: summarizeAddRecipe,
   execute: executeAddRecipe,

@@ -250,31 +250,31 @@ Brak migracji bazy. Zmiana jest wsteczna: istniejące szkice i przepisy działaj
 
 #### Automated
 
-- [x] 1.1 Testy dopasowywacza przechodzą: `npm test -- ingredient-match`
-- [x] 1.2 Testy narzędzia `find_ingredients` przechodzą: `npm test -- find-ingredients`
-- [x] 1.3 Testy pętli czatu i narzędzi odczytu przechodzą (limit 5, kontekst z sesją): `npm test -- assistant`
-- [x] 1.4 Test integracyjny `find_ingredients` na seedzie, bez zapisu do `ingredients`: `npm run test:integration`
-- [x] 1.5 Cały zestaw unit: `npm test`
-- [x] 1.6 Lint: `npm run lint`
-- [x] 1.7 Sprawdzenie typów Astro: `npx astro check`
-- [x] 1.8 Strażnik tokenów UI: `npm run lint:ui`
+- [x] 1.1 Testy dopasowywacza przechodzą: `npm test -- ingredient-match` — 850fca3
+- [x] 1.2 Testy narzędzia `find_ingredients` przechodzą: `npm test -- find-ingredients` — 850fca3
+- [x] 1.3 Testy pętli czatu i narzędzi odczytu przechodzą (limit 5, kontekst z sesją): `npm test -- assistant` — 850fca3
+- [x] 1.4 Test integracyjny `find_ingredients` na seedzie, bez zapisu do `ingredients`: `npm run test:integration` — 850fca3
+- [x] 1.5 Cały zestaw unit: `npm test` — 850fca3
+- [x] 1.6 Lint: `npm run lint` — 850fca3
+- [x] 1.7 Sprawdzenie typów Astro: `npx astro check` — 850fca3
+- [x] 1.8 Strażnik tokenów UI: `npm run lint:ui` — 850fca3
 
 ### Phase 2: Szczery agent
 
 #### Automated
 
-- [ ] 2.1 Testy tekstów i wyniku szkicu przechodzą (sentinel promptu, opis `add_recipe`, treść karty, komunikat po zapisie): `npm test -- assistant`
-- [ ] 2.2 Test integracyjny przepływu przechodzi: `npm run test:integration`
-- [ ] 2.3 Cały zestaw unit: `npm test`
-- [ ] 2.4 Lint: `npm run lint`
-- [ ] 2.5 Sprawdzenie typów Astro: `npx astro check`
-- [ ] 2.6 Strażnik tokenów UI: `npm run lint:ui`
-- [ ] 2.7 Build: `npm run build`
+- [x] 2.1 Testy tekstów i wyniku szkicu przechodzą (sentinel promptu, opis `add_recipe`, treść karty, komunikat po zapisie): `npm test -- assistant`
+- [x] 2.2 Test integracyjny przepływu przechodzi: `npm run test:integration`
+- [x] 2.3 Cały zestaw unit: `npm test`
+- [x] 2.4 Lint: `npm run lint`
+- [x] 2.5 Sprawdzenie typów Astro: `npx astro check`
+- [x] 2.6 Strażnik tokenów UI: `npm run lint:ui`
+- [x] 2.7 Build: `npm run build`
 
 #### Manual
 
-- [ ] 2.8 Znane składniki pod inną nazwą: karta pokazuje nazwę z katalogu, przy kilku pasujących agent pyta
-- [ ] 2.9 Składnik spoza katalogu: agent mówi wprost, że zapisze się bez wartości odżywczych, nie twierdzi o internecie ani bazie; karta zgodna z bąblem
-- [ ] 2.10 Przepis z linku: krok `find_ingredients` przed szkicem, tekst zgodny z kartą
-- [ ] 2.11 Komunikat po zatwierdzeniu szkicu z nowym składnikiem nie mówi „uzupełnij wartości”
-- [ ] 2.12 Przepis z linkiem i wieloma składnikami mieści się w limicie wywołań (jest odpowiedź, bez błędu)
+- [x] 2.8 Znane składniki pod inną nazwą: karta pokazuje nazwę z katalogu, przy kilku pasujących agent pyta
+- [x] 2.9 Składnik spoza katalogu: agent mówi wprost, że zapisze się bez wartości odżywczych, nie twierdzi o internecie ani bazie; karta zgodna z bąblem
+- [x] 2.10 Przepis z linku: krok `find_ingredients` przed szkicem, tekst zgodny z kartą
+- [x] 2.11 Komunikat po zatwierdzeniu szkicu z nowym składnikiem nie mówi „uzupełnij wartości”
+- [x] 2.12 Przepis z linkiem i wieloma składnikami mieści się w limicie wywołań (jest odpowiedź, bez błędu)

@@ -5,6 +5,7 @@ import type { Database } from "@/db/database.types";
 import { addRecipeAction } from "@/lib/assistant/add-recipe";
 import { runAssistantTurn } from "@/lib/assistant/chat";
 import { approveDraft, rejectDraft, type ApproveDraftDeps } from "@/lib/assistant/drafts";
+import { findIngredientsTool } from "@/lib/assistant/find-ingredients";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
 import { getRecipe, saveRecipe } from "@/lib/services/recipes-repository";
@@ -222,7 +223,7 @@ describe("add_recipe against the database", () => {
 
     expect(result).toMatchObject({ ok: true, draft: { status: "applied" } });
     expect((await draftRow(a, draft.id)).result_message).toBe(
-      `Dodano przepis „${name}”. Makro jest niepełne — uzupełnij wartości odżywcze składników.`,
+      `Dodano przepis „${name}”. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu.`,
     );
     const added = await ingredientsNamed(a, exotic);
     expect(added).toHaveLength(1);
@@ -239,6 +240,98 @@ describe("add_recipe against the database", () => {
     expect(again.summary).not.toContain("(nowy składnik)");
     await approveDraft(approvalDeps(a), again.id);
     expect(await ingredientsNamed(a, exotic)).toHaveLength(1);
+  });
+
+  it("looks the ingredients up first: the draft uses the catalog's name, flags the unknown one, and the model gets the card's text", async () => {
+    const unknown = uniqueName("Kardamon");
+    const name = uniqueName("Przepis z wyszukiwaniem");
+    const scripted = [
+      response("tool_use", [
+        {
+          type: "tool_use",
+          id: "tu_1",
+          name: "find_ingredients",
+          input: { names: ["mąka pszenna typ 450", unknown] },
+          caller: { type: "direct" },
+        },
+      ]),
+      response("tool_use", [
+        {
+          type: "tool_use",
+          id: "tu_2",
+          name: "add_recipe",
+          // The catalog's own name for the first line, the unknown one as it is.
+          input: {
+            name,
+            servings: 1,
+            ingredients: [
+              { name: "mąka pszenna", quantity: 100, unit: "g" },
+              { name: unknown, quantity: 1, unit: "tsp" },
+            ],
+          },
+          caller: { type: "direct" },
+        },
+      ]),
+      response("end_turn", [{ type: "text", text: "Szkic gotowy.", citations: null }]),
+    ];
+    let next = 0;
+    const createMessage = vi.fn((_params: Anthropic.MessageCreateParamsNonStreaming) => {
+      const message = scripted[Math.min(next, scripted.length - 1)];
+      next += 1;
+      return Promise.resolve(message);
+    });
+    const repository = createAssistantRepository(a.supabase);
+
+    const result = await runAssistantTurn(
+      {
+        createMessage,
+        createDraft: (draft) => repository.createDraft(draft),
+        recordUsage: vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve()),
+        actions: [addRecipeAction],
+        readTools: [findIngredientsTool],
+        context: { supabase: a.supabase, userId: a.userId },
+        today: todayInAppTimeZone(),
+        model: MODEL,
+      },
+      [{ role: "user", content: "Dodaj przepis z mąką i kardamonem" }],
+    );
+
+    expect(createMessage).toHaveBeenCalledTimes(3);
+    expect(result.drafts).toHaveLength(1);
+    const draft = result.drafts[0];
+    // The card: the catalog's name without a flag, the unknown ingredient flagged and left out of the macros.
+    expect(draft.summary).toContain(`- 100 g mąka pszenna\n- 1 łyżeczka ${unknown} (nowy składnik)`);
+    expect(draft.summary).not.toContain("mąka pszenna (nowy składnik)");
+    expect(draft.summary).toContain(`Nie wliczono do makro: ${unknown} (nowy składnik, brak wartości odżywczych).`);
+
+    // The model's two tool results: the lookup answer, then the draft's text with the card's content.
+    const results = result.appendedMessages.flatMap((message) =>
+      message.role === "user" && Array.isArray(message.content)
+        ? message.content.flatMap((block) =>
+            block.type === "tool_result" && typeof block.content === "string" ? [block.content] : [],
+          )
+        : [],
+    );
+    expect(results).toHaveLength(2);
+    expect(results[0].split("\n")).toEqual([
+      "mąka pszenna typ 450 → w katalogu: „mąka pszenna” — użyj tej nazwy",
+      `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`,
+    ]);
+    expect(results[1]).toContain(
+      `Szkic ${draft.id} czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.`,
+    );
+    expect(results[1]).toContain(`Tak wygląda szkic, który zobaczy użytkownik:\n${draft.summary}`);
+    // Neither the lookup nor the proposal touched the catalog.
+    expect(await ingredientsNamed(a, unknown)).toEqual([]);
+
+    const approved = await approveDraft(approvalDeps(a), draft.id);
+
+    expect(approved).toMatchObject({ ok: true, draft: { status: "applied" } });
+    const message = (await draftRow(a, draft.id)).result_message;
+    expect(message).toBe(
+      `Dodano przepis „${name}”. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu.`,
+    );
+    expect(message).not.toContain("uzupełnij");
   });
 
   it("explains a catalog ingredient that cannot be counted without dropping its line", async () => {

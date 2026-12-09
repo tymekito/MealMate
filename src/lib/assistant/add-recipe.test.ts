@@ -324,6 +324,14 @@ describe("renderRecipePreview", () => {
   });
 });
 
+describe("addRecipeAction", () => {
+  // Sentinel: the model reads this description, so its key sentence must not be dropped by accident.
+  it("tells the model to check ingredient names with find_ingredients and that a new one has no nutrition values", () => {
+    expect(addRecipeAction.description).toContain("find_ingredients");
+    expect(addRecipeAction.description).toContain("składnik spoza katalogu zapisze się bez wartości odżywczych");
+  });
+});
+
 describe("servingsLabel", () => {
   it.each([
     [1, "1 porcja"],
@@ -348,7 +356,7 @@ describe("recipeSavedMessage", () => {
     const incomplete = preview([known("mąka pszenna", 100, "g"), known("przyprawa domowa", 1, "tsp")]).nutrition;
 
     expect(recipeSavedMessage("Owsianka", incomplete)).toBe(
-      "Dodano przepis „Owsianka”. Makro jest niepełne — uzupełnij wartości odżywcze składników.",
+      "Dodano przepis „Owsianka”. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu.",
     );
   });
 
