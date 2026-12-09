@@ -263,18 +263,18 @@ Brak migracji bazy. Zmiana jest wsteczna: istniejące szkice i przepisy działaj
 
 #### Automated
 
-- [x] 2.1 Testy tekstów i wyniku szkicu przechodzą (sentinel promptu, opis `add_recipe`, treść karty, komunikat po zapisie): `npm test -- assistant`
-- [x] 2.2 Test integracyjny przepływu przechodzi: `npm run test:integration`
-- [x] 2.3 Cały zestaw unit: `npm test`
-- [x] 2.4 Lint: `npm run lint`
-- [x] 2.5 Sprawdzenie typów Astro: `npx astro check`
-- [x] 2.6 Strażnik tokenów UI: `npm run lint:ui`
-- [x] 2.7 Build: `npm run build`
+- [x] 2.1 Testy tekstów i wyniku szkicu przechodzą (sentinel promptu, opis `add_recipe`, treść karty, komunikat po zapisie): `npm test -- assistant` — ad1de2b
+- [x] 2.2 Test integracyjny przepływu przechodzi: `npm run test:integration` — ad1de2b
+- [x] 2.3 Cały zestaw unit: `npm test` — ad1de2b
+- [x] 2.4 Lint: `npm run lint` — ad1de2b
+- [x] 2.5 Sprawdzenie typów Astro: `npx astro check` — ad1de2b
+- [x] 2.6 Strażnik tokenów UI: `npm run lint:ui` — ad1de2b
+- [x] 2.7 Build: `npm run build` — ad1de2b
 
 #### Manual
 
-- [x] 2.8 Znane składniki pod inną nazwą: karta pokazuje nazwę z katalogu, przy kilku pasujących agent pyta
-- [x] 2.9 Składnik spoza katalogu: agent mówi wprost, że zapisze się bez wartości odżywczych, nie twierdzi o internecie ani bazie; karta zgodna z bąblem
-- [x] 2.10 Przepis z linku: krok `find_ingredients` przed szkicem, tekst zgodny z kartą
-- [x] 2.11 Komunikat po zatwierdzeniu szkicu z nowym składnikiem nie mówi „uzupełnij wartości”
-- [x] 2.12 Przepis z linkiem i wieloma składnikami mieści się w limicie wywołań (jest odpowiedź, bez błędu)
+- [x] 2.8 Znane składniki pod inną nazwą: karta pokazuje nazwę z katalogu, przy kilku pasujących agent pyta — ad1de2b
+- [x] 2.9 Składnik spoza katalogu: agent mówi wprost, że zapisze się bez wartości odżywczych, nie twierdzi o internecie ani bazie; karta zgodna z bąblem — ad1de2b
+- [x] 2.10 Przepis z linku: krok `find_ingredients` przed szkicem, tekst zgodny z kartą — ad1de2b
+- [x] 2.11 Komunikat po zatwierdzeniu szkicu z nowym składnikiem nie mówi „uzupełnij wartości” — ad1de2b
+- [x] 2.12 Przepis z linkiem i wieloma składnikami mieści się w limicie wywołań (jest odpowiedź, bez błędu) — ad1de2b

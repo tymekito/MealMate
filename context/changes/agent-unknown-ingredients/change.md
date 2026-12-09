@@ -1,7 +1,7 @@
 ---
 change_id: agent-unknown-ingredients
 title: Składniki spoza katalogu dodawane przez agenta: brak makro i mylące twierdzenia agenta
-status: implementing
+status: implemented
 created: 2026-12-09
 updated: 2026-12-09
 archived_at: null
