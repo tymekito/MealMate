@@ -42,7 +42,11 @@ import {
  *   - `anon` has table privileges but no policy: select returns an empty result (no error), insert
  *     fails with `42501`, update/delete match 0 rows, except UPDATE on `shopping_list_items`, whose
  *     table privilege is revoked from `anon` in the migration, so it fails with `42501`. All three
- *     functions (`save_recipe`, `replace_shopping_list`, `ai_cost_this_month`) fail with `42501`.
+ *     functions (`save_recipe`, `replace_shopping_list`, `ai_cost_this_month`) fail with `42501`;
+ *   - the shared `ingredients` catalog: any member may update the four nutrition columns of any row
+ *     (policy + `update (kcal_per_100g, ...)` column grant), a `name` update fails with `42501`, a delete
+ *     matches 0 rows, anon's update matches 0 rows, and values outside the table's CHECK constraints
+ *     fail with `23514`.
  *
  * What is pinned for tables without an update policy (meal_plan_entries, shopping_lists, ai_usage) or
  * without a delete policy (shopping_list_items, daily_targets, assistant_drafts, ai_usage): B's
@@ -644,30 +648,116 @@ describe("database isolation between two users (REST and RPC)", () => {
       expect((await visibleRows(b.supabase, "unit_conversions")).length).toBeGreaterThan(0);
     });
 
-    it("ingredients: B cannot rename or delete a catalog row", async () => {
-      // A catalog row created by this test through the one allowed write (name-only insert as the
-      // member), so a regressed policy only damages a row this test owns, never a shared seed row.
-      const created = await a.supabase
-        .from("ingredients")
-        .insert({ name: uniqueName("Isolation catalog") })
-        .select("id")
-        .single();
+    /** A name-only catalog row created by `a` (the one allowed insert), so every case below only touches a row this test owns. */
+    async function seedCatalogRow(): Promise<{ id: string; name: string }> {
+      const name = uniqueName("Isolation catalog");
+      const created = await a.supabase.from("ingredients").insert({ name }).select("id").single();
       if (created.error) {
         throw new Error(`Seeding a catalog ingredient failed: ${created.error.message}`);
       }
-      const id = created.data.id;
+      return { id: created.data.id, name };
+    }
+
+    const NUTRITION_COLUMNS = {
+      kcal_per_100g: 120,
+      protein_per_100g: 4.5,
+      fat_per_100g: 1.2,
+      carbs_per_100g: 20.3,
+    };
+
+    it("ingredients: B can change the four nutrition values of A's row, and A sees the change", async () => {
+      const { id, name } = await seedCatalogRow();
       const before = await snapshot(a.supabase, "ingredients", id);
-      expect(before).toBeDefined();
+      expect(before).toMatchObject({ name, kcal_per_100g: null });
       // The catalog is shared: B reads the same row.
       expect(await snapshot(b.supabase, "ingredients", id)).toEqual(before);
 
-      const update = await rest(b.supabase, "ingredients").update({ name: "hijacked" }).eq("id", id).select();
+      const result = await rest(b.supabase, "ingredients").update(NUTRITION_COLUMNS).eq("id", id).select();
+
+      expect(result.error).toBeNull();
+      expect(result.data).toHaveLength(1);
+      // Read back by the other member, not from the response of the call under test.
+      expect(await snapshot(a.supabase, "ingredients", id)).toEqual({ ...before, ...NUTRITION_COLUMNS });
+      // A member can correct a filled row again.
+      const again = await rest(a.supabase, "ingredients")
+        .update({ ...NUTRITION_COLUMNS, kcal_per_100g: 130 })
+        .eq("id", id)
+        .select();
+      expect(again.error).toBeNull();
+      expect(await snapshot(b.supabase, "ingredients", id)).toMatchObject({ kcal_per_100g: 130 });
+    });
+
+    it("ingredients: B cannot rename a catalog row (column privilege)", async () => {
+      const { id } = await seedCatalogRow();
+      const before = await snapshot(a.supabase, "ingredients", id);
+
+      // Alone and next to an allowed column: the whole statement is refused, nothing is half applied.
+      const rename = await rest(b.supabase, "ingredients").update({ name: "hijacked" }).eq("id", id).select();
+      const mixed = await rest(b.supabase, "ingredients")
+        .update({ ...NUTRITION_COLUMNS, name: "hijacked" })
+        .eq("id", id)
+        .select();
+
+      expectRefused(rename);
+      expectRefused(mixed);
+      expect(await snapshot(a.supabase, "ingredients", id)).toEqual(before);
+    });
+
+    it("ingredients: B cannot delete a catalog row", async () => {
+      const { id } = await seedCatalogRow();
+      const before = await snapshot(a.supabase, "ingredients", id);
+
       const remove = await rest(b.supabase, "ingredients").delete().eq("id", id).select();
 
-      expectNothingMatched(update);
       expectNothingMatched(remove);
-      expect(await snapshot(b.supabase, "ingredients", id)).toEqual(before);
       expect(await snapshot(a.supabase, "ingredients", id)).toEqual(before);
+    });
+
+    it("ingredients: anon cannot change the nutrition values of a catalog row", async () => {
+      const { id } = await seedCatalogRow();
+      const before = await snapshot(a.supabase, "ingredients", id);
+
+      const update = await rest(anon, "ingredients").update(NUTRITION_COLUMNS).eq("id", id).select();
+
+      expectNothingMatched(update);
+      expect(await snapshot(a.supabase, "ingredients", id)).toEqual(before);
+    });
+
+    it.each([
+      ["kcal with a fraction", { kcal_per_100g: 120.5, protein_per_100g: 4, fat_per_100g: 1, carbs_per_100g: 20 }],
+      ["kcal above 900", { kcal_per_100g: 901, protein_per_100g: 4, fat_per_100g: 1, carbs_per_100g: 20 }],
+      ["negative kcal", { kcal_per_100g: -1, protein_per_100g: 4, fat_per_100g: 1, carbs_per_100g: 20 }],
+      ["protein above 100", { kcal_per_100g: 400, protein_per_100g: 101, fat_per_100g: 0, carbs_per_100g: 0 }],
+      ["fat above 100", { kcal_per_100g: 400, protein_per_100g: 0, fat_per_100g: 100.5, carbs_per_100g: 0 }],
+      ["carbs above 100", { kcal_per_100g: 400, protein_per_100g: 0, fat_per_100g: 0, carbs_per_100g: 101.5 }],
+      ["macros summing to 102", { kcal_per_100g: 400, protein_per_100g: 34, fat_per_100g: 34, carbs_per_100g: 34 }],
+      ["only some of the four values", { kcal_per_100g: 120, protein_per_100g: 4 }],
+    ])("ingredients: the database refuses %s", async (_label, values) => {
+      const { id } = await seedCatalogRow();
+      const before = await snapshot(a.supabase, "ingredients", id);
+
+      const result = await rest(b.supabase, "ingredients").update(values).eq("id", id).select();
+
+      // check_violation from ingredients_nutrition_ranges / ingredients_nutrition_all_or_none.
+      expect(result.error?.code).toBe("23514");
+      expect(await snapshot(a.supabase, "ingredients", id)).toEqual(before);
+    });
+
+    it("ingredients: the limits themselves are accepted (kcal 900, one macro 100, macros summing to 101)", async () => {
+      const { id } = await seedCatalogRow();
+
+      const edge = await rest(b.supabase, "ingredients")
+        .update({ kcal_per_100g: 900, protein_per_100g: 100, fat_per_100g: 1, carbs_per_100g: 0 })
+        .eq("id", id)
+        .select();
+
+      expect(edge.error).toBeNull();
+      expect(await snapshot(a.supabase, "ingredients", id)).toMatchObject({
+        kcal_per_100g: 900,
+        protein_per_100g: 100,
+        fat_per_100g: 1,
+        carbs_per_100g: 0,
+      });
     });
 
     it("unit_conversions: B cannot change or delete a conversion", async () => {

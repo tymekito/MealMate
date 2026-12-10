@@ -7,6 +7,7 @@ import type { RecipeDetail, RecipeNutritionSummary } from "@/types";
 import { createSignedInClient, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
 
 type RecipeLine = RecipeInput["ingredients"][number];
+type SaveRecipeArgs = Database["public"]["Functions"]["save_recipe"]["Args"];
 
 /*
  * Recipe macros through the real repositories and the local database: recipes saved with
@@ -171,5 +172,198 @@ describe("recipe macros against the database", () => {
     const accepted = await supabase.from("ingredients").insert({ name: nameOnly }).select("id");
     expect(accepted.error).toBeNull();
     expect(accepted.data).toHaveLength(1);
+  });
+
+  describe("save_recipe with per-line nutrition (ingredient values written atomically with the recipe)", () => {
+    const NUTRITION = { kcal: 200, protein: 10, fat: 5, carbs: 30 };
+
+    /**
+     * `save_recipe` straight through the RPC, where `p_recipe_id: null` creates a recipe. The generated types do not
+     * model nullable function arguments, so the cast mirrors the one in `saveRecipe` (recipes-repository.ts).
+     */
+    function callSaveRecipe(args: Omit<SaveRecipeArgs, "p_recipe_id"> & { p_recipe_id: string | null }) {
+      return supabase.rpc("save_recipe", args as SaveRecipeArgs);
+    }
+
+    /** The catalog row(s) with this name as the member sees them (read from the database, not from a call's response). */
+    async function catalogRows(name: string) {
+      const { data, error } = await supabase
+        .from("ingredients")
+        .select("id, name, kcal_per_100g, protein_per_100g, fat_per_100g, carbs_per_100g")
+        .eq("name", name);
+      if (error) {
+        throw new Error(`Reading the catalog failed: ${error.message}`);
+      }
+      return data;
+    }
+
+    async function recipesNamed(name: string) {
+      const { data, error } = await supabase.from("recipes").select("id, name, servings").eq("name", name);
+      if (error) {
+        throw new Error(`Reading recipes failed: ${error.message}`);
+      }
+      return data;
+    }
+
+    /** A name-only catalog row inserted by the member (the one allowed insert); returns its id. */
+    async function insertBareIngredient(prefix: string): Promise<{ id: string; name: string }> {
+      const name = uniqueName(prefix);
+      const { data, error } = await supabase.from("ingredients").insert({ name }).select("id").single();
+      if (error) {
+        throw new Error(`Seeding an ingredient failed: ${error.message}`);
+      }
+      return { id: data.id, name };
+    }
+
+    it("saves the recipe and the nutrition of a new ingredient, and the macros of the recipe are complete", async () => {
+      const recipeName = uniqueName("Przepis z wartościami");
+      const ingredientName = uniqueName("groszek");
+
+      const { data, error } = await callSaveRecipe({
+        p_recipe_id: null,
+        p_name: recipeName,
+        p_servings: 1,
+        p_steps: "",
+        p_lines: [{ new_name: ingredientName, quantity: 50, unit: "g", nutrition: NUTRITION }],
+      });
+
+      expect(error).toBeNull();
+      expect(await recipesNamed(recipeName)).toHaveLength(1);
+      expect(await catalogRows(ingredientName)).toMatchObject([
+        { kcal_per_100g: 200, protein_per_100g: 10, fat_per_100g: 5, carbs_per_100g: 30 },
+      ]);
+      // 50 g = half of the per-100 g values.
+      const { summary } = await readRecipe(data ?? "");
+      expect(summary.complete).toBe(true);
+      expect(summary.totals).toEqual({ kcal: 100, protein: 5, fat: 2.5, carbs: 15 });
+    });
+
+    it("overwrites the nutrition of an existing ingredient given by id, and fills a name found in the catalog", async () => {
+      const bare = await insertBareIngredient("sos do nadpisania");
+      const byName = await insertBareIngredient("sos po nazwie");
+
+      const first = await callSaveRecipe({
+        p_recipe_id: null,
+        p_name: uniqueName("Nadpisanie"),
+        p_servings: 1,
+        p_steps: "",
+        p_lines: [
+          { ingredient_id: bare.id, quantity: 10, unit: "g", nutrition: NUTRITION },
+          // The name already exists (case-insensitively): reused, and its values are filled in.
+          { new_name: byName.name.toUpperCase(), quantity: 10, unit: "g", nutrition: NUTRITION },
+        ],
+      });
+      expect(first.error).toBeNull();
+      expect(await catalogRows(bare.name)).toMatchObject([{ id: bare.id, kcal_per_100g: 200 }]);
+      expect(await catalogRows(byName.name)).toMatchObject([{ id: byName.id, kcal_per_100g: 200 }]);
+
+      const corrected = { kcal: 300, protein: 20, fat: 15, carbs: 40 };
+      const second = await callSaveRecipe({
+        p_recipe_id: null,
+        p_name: uniqueName("Poprawka"),
+        p_servings: 1,
+        p_steps: "",
+        p_lines: [{ ingredient_id: bare.id, quantity: 10, unit: "g", nutrition: corrected }],
+      });
+      expect(second.error).toBeNull();
+      expect(await catalogRows(bare.name)).toMatchObject([
+        { kcal_per_100g: 300, protein_per_100g: 20, fat_per_100g: 15, carbs_per_100g: 40 },
+      ]);
+    });
+
+    it("leaves the nutrition of an ingredient alone when its line carries none", async () => {
+      const filled = await insertBareIngredient("sos wypełniony");
+      const fill = await supabase
+        .from("ingredients")
+        .update({ kcal_per_100g: 50, protein_per_100g: 1, fat_per_100g: 1, carbs_per_100g: 10 })
+        .eq("id", filled.id);
+      expect(fill.error).toBeNull();
+
+      const { error } = await callSaveRecipe({
+        p_recipe_id: null,
+        p_name: uniqueName("Bez wartości"),
+        p_servings: 1,
+        p_steps: "",
+        p_lines: [{ ingredient_id: filled.id, quantity: 10, unit: "g" }],
+      });
+
+      expect(error).toBeNull();
+      expect(await catalogRows(filled.name)).toMatchObject([{ kcal_per_100g: 50, protein_per_100g: 1 }]);
+    });
+
+    it.each([
+      ["kcal with a fraction", { kcal: 200.5, protein: 10, fat: 5, carbs: 30 }],
+      ["kcal above 900", { kcal: 901, protein: 10, fat: 5, carbs: 30 }],
+      ["protein above 100", { kcal: 400, protein: 101, fat: 0, carbs: 0 }],
+      ["macros summing to 102", { kcal: 400, protein: 34, fat: 34, carbs: 34 }],
+    ])("a bad value (%s) saves neither the recipe nor the new ingredients", async (_label, nutrition) => {
+      const recipeName = uniqueName("Przepis z błędem");
+      const goodName = uniqueName("dobry składnik");
+      const badName = uniqueName("zły składnik");
+
+      const { error } = await callSaveRecipe({
+        p_recipe_id: null,
+        p_name: recipeName,
+        p_servings: 1,
+        p_steps: "",
+        p_lines: [
+          { new_name: goodName, quantity: 10, unit: "g", nutrition: NUTRITION },
+          { new_name: badName, quantity: 10, unit: "g", nutrition },
+        ],
+      });
+
+      expect(error?.code).toBe("23514");
+      // The state of the database, not the response: nothing of the call is left behind.
+      expect(await recipesNamed(recipeName)).toEqual([]);
+      expect(await catalogRows(goodName)).toEqual([]);
+      expect(await catalogRows(badName)).toEqual([]);
+    });
+
+    it("a bad value on an update leaves the recipe, its lines and the ingredient nutrition untouched", async () => {
+      const existing = await insertBareIngredient("sos istniejący");
+      const recipeName = uniqueName("Do zmiany");
+      const recipe = await saveRecipe(supabase, null, {
+        name: recipeName,
+        servings: 2,
+        steps: "stare kroki",
+        ingredients: [{ ingredientId: EGG, quantity: 1, unit: "piece" }],
+      });
+      const before = await readRecipe(recipe);
+
+      const { error } = await callSaveRecipe({
+        p_recipe_id: recipe,
+        p_name: uniqueName("Zmieniona nazwa"),
+        p_servings: 9,
+        p_steps: "nowe kroki",
+        p_lines: [{ ingredient_id: existing.id, quantity: 10, unit: "g", nutrition: { ...NUTRITION, kcal: 901 } }],
+      });
+
+      expect(error?.code).toBe("23514");
+      expect(await readRecipe(recipe)).toEqual(before);
+      expect(await catalogRows(existing.name)).toMatchObject([{ kcal_per_100g: null }]);
+    });
+
+    it.each([
+      ["a missing key", { kcal: 200, protein: 10, fat: 5 }],
+      ["a string instead of a number", { kcal: "200", protein: 10, fat: 5, carbs: 30 }],
+      ["a null value", { kcal: 200, protein: null, fat: 5, carbs: 30 }],
+      ["an array instead of an object", [200, 10, 5, 30]],
+      ["a string instead of an object", "200/10/5/30"],
+    ])("a malformed nutrition (%s) is rejected with 22023 and nothing is saved", async (_label, nutrition) => {
+      const recipeName = uniqueName("Zły kształt");
+      const ingredientName = uniqueName("składnik zły kształt");
+
+      const { error } = await callSaveRecipe({
+        p_recipe_id: null,
+        p_name: recipeName,
+        p_servings: 1,
+        p_steps: "",
+        p_lines: [{ new_name: ingredientName, quantity: 10, unit: "g", nutrition }],
+      });
+
+      expect(error?.code).toBe("22023");
+      expect(await recipesNamed(recipeName)).toEqual([]);
+      expect(await catalogRows(ingredientName)).toEqual([]);
+    });
   });
 });
