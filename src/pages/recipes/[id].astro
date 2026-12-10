@@ -1,13 +1,14 @@
 ---
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import DeleteRecipeButton from "@/components/recipes/DeleteRecipeButton";
+import RecipeIngredientItem from "@/components/recipes/RecipeIngredientItem.astro";
 import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Layout from "@/layouts/Layout.astro";
 import { log } from "@/lib/log";
 import { recipeWarningMessage } from "@/lib/services/recipe-form";
-import { stepsToList, unitLabel } from "@/lib/services/recipes";
+import { stepsToList } from "@/lib/services/recipes";
 import { getRecipe, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,6 @@ if (!loadFailed && recipe === null) {
   Astro.response.status = 404;
 }
 
-const quantityFormat = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2, useGrouping: false });
 const steps = recipe ? stepsToList(recipe.steps) : [];
 // Set by the recipe form after a save that only partly succeeded; unknown values show nothing.
 const warning = recipeWarningMessage(Astro.url.searchParams.get("warning"));
@@ -118,14 +118,9 @@ const backLinkClass = cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-11
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ul class="flex flex-col gap-2">
+              <ul class="flex flex-col gap-3">
                 {recipe.ingredients.map((line) => (
-                  <li>
-                    <span class="font-medium tabular-nums">
-                      {quantityFormat.format(line.quantity)} {unitLabel(line.unit)}
-                    </span>{" "}
-                    {line.ingredientName}
-                  </li>
+                  <RecipeIngredientItem line={line} idPrefix={`ingredient-${String(line.position)}`} />
                 ))}
               </ul>
             </CardContent>

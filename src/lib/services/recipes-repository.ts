@@ -139,17 +139,18 @@ export async function getRecipe(supabase: SupabaseClient<Database>, id: string):
     return null;
   }
 
+  const catalog = await loadIngredientCatalog(
+    supabase,
+    data.recipe_ingredients.map((line) => line.ingredient_id),
+  );
   const ingredients: RecipeIngredientLine[] = data.recipe_ingredients.map((line) => ({
     ingredientId: line.ingredient_id,
     ingredientName: line.ingredients.name,
     quantity: line.quantity,
     unit: line.unit,
     position: line.position,
+    nutritionPer100g: catalog.ingredients.get(line.ingredient_id)?.nutritionPer100g ?? null,
   }));
-  const catalog = await loadIngredientCatalog(
-    supabase,
-    ingredients.map((line) => line.ingredientId),
-  );
 
   return {
     id: data.id,

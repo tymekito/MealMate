@@ -58,6 +58,8 @@ export interface RecipeIngredientLine {
   quantity: number;
   unit: MeasureUnit;
   position: number;
+  /** The ingredient's values per 100 g from the catalog; `null` while they are not filled in. */
+  nutritionPer100g: NutritionValues | null;
 }
 
 /** A recipe's macros: the whole recipe (`totals`) and one serving, plus the lines not counted. */

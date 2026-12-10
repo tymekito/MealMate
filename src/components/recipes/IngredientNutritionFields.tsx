@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useNutritionFields } from "@/components/hooks/useNutritionFields";
 import { FieldError } from "@/components/recipes/FieldError";
@@ -26,6 +27,8 @@ export interface IngredientNutritionFieldsProps {
   defaultOpen?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Shown at the end of the panel, below the fields (e.g. the caller's save button); hidden with the panel. */
+  children?: ReactNode;
 }
 
 const FIELD_META: Record<NutritionField, { name: string; unit: string; inputMode: "numeric" | "decimal" }> = {
@@ -51,6 +54,7 @@ export function IngredientNutritionFields({
   defaultOpen = false,
   disabled = false,
   className,
+  children,
 }: IngredientNutritionFieldsProps) {
   const hasErrors = rowError !== undefined || NUTRITION_FIELDS.some((field) => errors[field] !== undefined);
   const { open, toggle, texts, changeColumn, endEdit } = useNutritionFields({
@@ -130,6 +134,7 @@ export function IngredientNutritionFields({
           );
         })}
         <FieldError id={rowErrorId} message={rowError} />
+        {children}
       </div>
     </div>
   );

@@ -111,8 +111,14 @@ describe("recipe macros against the database", () => {
   it("flags an ingredient with no nutrition and counts only the rest (1 tsp przyprawa domowa + 1 jajko)", async () => {
     const recipe = await createRecipe("Jajko w przyprawach", 1, [seedLine(SPICE, 1, "tsp"), seedLine(EGG, 1, "piece")]);
 
-    const { summary } = await readRecipe(recipe.id);
+    const { summary, ingredients } = await readRecipe(recipe.id);
 
+    // Each line carries its ingredient's values per 100 g (the recipe page starts its editors from them):
+    // the seed's jajko has them, przyprawa domowa has none.
+    expect(ingredients.map((line) => ({ ingredientId: line.ingredientId, nutrition: line.nutritionPer100g }))).toEqual([
+      { ingredientId: SPICE, nutrition: null },
+      { ingredientId: EGG, nutrition: { kcal: 143, protein: 12.6, fat: 9.9, carbs: 0.7 } },
+    ]);
     expect(summary.complete).toBe(false);
     // przyprawa domowa: generic tsp 5 g converts, but the seed has no nutrition values for it.
     expect(missingNames(summary)).toEqual([{ ingredientName: "przyprawa domowa", reason: "missing_nutrition" }]);
@@ -131,6 +137,7 @@ describe("recipe macros against the database", () => {
     const detail = await readRecipe(recipe.id);
 
     expect(detail.ingredients.map((line) => line.ingredientName)).toEqual([sauceName]);
+    expect(detail.ingredients.map((line) => line.nutritionPer100g)).toEqual([null]);
     expect(detail.summary.complete).toBe(false);
     // 50 g needs no conversion; save_recipe adds the ingredient by name only, so it has no nutrition.
     expect(missingNames(detail.summary)).toEqual([{ ingredientName: sauceName, reason: "missing_nutrition" }]);

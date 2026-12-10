@@ -6,14 +6,22 @@ if (!import.meta.env.DEV) {
 import DashboardView from "@/components/dashboard/DashboardView.astro";
 import AddMealView from "@/components/plan/AddMealView.astro";
 import DayPlanView from "@/components/plan/DayPlanView.astro";
+import type { IngredientNutritionEditorPreview } from "@/components/hooks/useIngredientNutritionEditor";
 import type { RecipeFormInitial, RecipeFormPreview } from "@/components/hooks/useRecipeForm";
 import RecipeForm from "@/components/recipes/RecipeForm";
+import RecipeIngredientItem from "@/components/recipes/RecipeIngredientItem.astro";
 import RecipeList from "@/components/recipes/RecipeList.astro";
 import RecipeMacros from "@/components/recipes/RecipeMacros.astro";
 import NewShoppingListView from "@/components/shopping/NewShoppingListView.astro";
 import ShoppingItemRow from "@/components/shopping/ShoppingItemRow";
 import ShoppingListView from "@/components/shopping/ShoppingListView.astro";
 import Layout from "@/layouts/Layout.astro";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  NO_NUTRITION_ERRORS,
+  checkNutritionDraft,
+  nutritionSaveFeedback,
+} from "@/lib/services/ingredient-nutrition-request";
 import {
   FIX_FIELDS_MESSAGE,
   NETWORK_ERROR_MESSAGE,
@@ -36,6 +44,7 @@ import type {
   DayPlan,
   PlanMeal,
   RecipeLibrary,
+  RecipeIngredientLine,
   RecipeListItem,
   RecipeNutritionSummary,
   ShoppingAmount,
@@ -376,6 +385,79 @@ const macrosStates: { id: string; label: string; summary: RecipeNutritionSummary
   { id: "macros-partial", label: "RecipeMacros — niepełne", summary: partialSummary },
 ];
 
+// Ingredient lines of the recipe page. "Przyprawa domowa" is the line the partial macros above leave out.
+const lineWithValues: RecipeIngredientLine = {
+  ingredientId: "00000000-0000-4000-8000-000000000061",
+  ingredientName: "Mleko 2%",
+  quantity: 0.5,
+  unit: "l",
+  position: 1,
+  nutritionPer100g: { kcal: 50, protein: 3.4, fat: 2, carbs: 4.8 },
+};
+const lineWithoutValues: RecipeIngredientLine = {
+  ingredientId: "00000000-0000-4000-8000-000000000003",
+  ingredientName: "przyprawa domowa",
+  quantity: 1.5,
+  unit: "tsp",
+  position: 2,
+  nutritionPer100g: null,
+};
+// The errors come from the real helpers: values the schema rejects (client check, same placement as a 400)
+// and a failed request that has nothing to say about the fields.
+const badDraft: NutritionDraft = { kcal: "160,5", protein: "abc", fat: "", carbs: "8,5" };
+const badCheck = checkNutritionDraft(badDraft);
+const badErrors = badCheck.ok ? NO_NUTRITION_ERRORS : badCheck.errors;
+const serverFailure = nutritionSaveFeedback(500, null);
+
+const ingredientStates: {
+  id: string;
+  label: string;
+  withMacros?: boolean;
+  lines: { line: RecipeIngredientLine; preview?: IngredientNutritionEditorPreview }[];
+}[] = [
+  {
+    id: "ingredients-lines",
+    label: "składniki — bez wartości („Uzupełnij”, żółte) i z wartościami („Edytuj”), wartości niepełne",
+    withMacros: true,
+    lines: [{ line: lineWithValues }, { line: lineWithoutValues }],
+  },
+  {
+    id: "ingredients-open-empty",
+    label: "składnik bez wartości — edytor rozwinięty, puste pola",
+    lines: [{ line: lineWithoutValues, preview: { open: true } }],
+  },
+  {
+    id: "ingredients-open-filled",
+    label: "składnik z wartościami — edytor rozwinięty, pola wstępnie wypełnione",
+    lines: [{ line: lineWithValues, preview: { open: true } }],
+  },
+  {
+    id: "ingredients-saving",
+    label: "zapisywanie — kontrolki wyłączone",
+    lines: [{ line: lineWithValues, preview: { open: true, status: "saving" } }],
+  },
+  {
+    id: "ingredients-invalid",
+    label: "błąd zapisu — komunikat i błędy pól (liczba, brakująca wartość)",
+    lines: [
+      {
+        line: lineWithoutValues,
+        preview: { values: badDraft, status: "error", errors: badErrors, message: FIX_FIELDS_MESSAGE },
+      },
+    ],
+  },
+  {
+    id: "ingredients-server-error",
+    label: "błąd zapisu — komunikat serwera, wartości zachowane",
+    lines: [
+      {
+        line: lineWithValues,
+        preview: { open: true, status: "error", errors: serverFailure, message: serverFailure.message },
+      },
+    ],
+  },
+];
+
 // Recipe form fixtures. The forms render on the server only (no client directive), so nothing is sent.
 const formIngredients: IngredientOption[] = [
   { id: "00000000-0000-4000-8000-000000000021", name: "Cynamon", hasNutrition: true },
@@ -386,6 +468,7 @@ const formIngredients: IngredientOption[] = [
 ];
 const formMatch = createIngredientMatcher(formIngredients);
 const formNeedsNutrition = createNutritionEligibility(formIngredients);
+const milkNutrition = { kcal: 50, protein: 3.4, fat: 2, carbs: 4.8 };
 const editInitial: RecipeFormInitial = {
   id: "00000000-0000-4000-8000-000000000011",
   name: "Owsianka z jabłkiem",
@@ -393,10 +476,38 @@ const editInitial: RecipeFormInitial = {
   steps: "Zagotuj mleko.\nWsyp płatki i gotuj 5 minut.\nDodaj pokrojone jabłko i cynamon.",
   photoPath: "fixture/owsianka.png",
   ingredients: [
-    { ingredientId: formIngredients[2].id, ingredientName: "Mleko", quantity: 0.5, unit: "l", position: 1 },
-    { ingredientId: formIngredients[3].id, ingredientName: "Płatki owsiane", quantity: 80, unit: "g", position: 2 },
-    { ingredientId: formIngredients[1].id, ingredientName: "Jabłko", quantity: 1, unit: "piece", position: 3 },
-    { ingredientId: formIngredients[0].id, ingredientName: "Cynamon", quantity: 0.5, unit: "tsp", position: 4 },
+    {
+      ingredientId: formIngredients[2].id,
+      ingredientName: "Mleko",
+      quantity: 0.5,
+      unit: "l",
+      position: 1,
+      nutritionPer100g: milkNutrition,
+    },
+    {
+      ingredientId: formIngredients[3].id,
+      ingredientName: "Płatki owsiane",
+      quantity: 80,
+      unit: "g",
+      position: 2,
+      nutritionPer100g: { kcal: 372, protein: 13.5, fat: 7, carbs: 58.7 },
+    },
+    {
+      ingredientId: formIngredients[1].id,
+      ingredientName: "Jabłko",
+      quantity: 1,
+      unit: "piece",
+      position: 3,
+      nutritionPer100g: { kcal: 52, protein: 0.3, fat: 0.2, carbs: 13.8 },
+    },
+    {
+      ingredientId: formIngredients[0].id,
+      ingredientName: "Cynamon",
+      quantity: 0.5,
+      unit: "tsp",
+      position: 4,
+      nutritionPer100g: { kcal: 247, protein: 4, fat: 1.2, carbs: 80.6 },
+    },
   ],
   updatedAt: "2026-11-15T10:00:00.000Z",
 };
@@ -820,6 +931,46 @@ const matrix: { state: string; status: "pokazane" | "N/A"; note: string }[] = [
           <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
             <div class="w-full max-w-2xl">
               <RecipeMacros summary={summary} />
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <header class="flex flex-col gap-2">
+        <h2 class="text-2xl font-semibold">Składniki przepisu</h2>
+        <p class="text-muted-foreground text-sm">
+          Linie składników na stronie przepisu z edytorem wartości odżywczych, renderowane po stronie serwera (bez
+          wysyłki).
+        </p>
+      </header>
+
+      {ingredientStates.map(({ id, label, withMacros, lines }) => (
+        <section aria-labelledby={`state-${id}`} class="flex flex-col gap-3">
+          <h3 id={`state-${id}`} class="text-lg font-semibold">
+            {label}
+          </h3>
+          <div class="bg-cosmic border-border flex justify-center rounded-xl border px-4 py-8">
+            <div class="flex w-full max-w-2xl flex-col gap-6">
+              {withMacros && <RecipeMacros summary={partialSummary} />}
+              <Card className="backdrop-blur-xl">
+                <CardHeader>
+                  <CardTitle>
+                    <h4>Składniki</h4>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul class="flex flex-col gap-3">
+                    {lines.map(({ line, preview }) => (
+                      <RecipeIngredientItem
+                        line={line}
+                        idPrefix={`${id}-${String(line.position)}`}
+                        interactive={false}
+                        preview={preview}
+                      />
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </section>

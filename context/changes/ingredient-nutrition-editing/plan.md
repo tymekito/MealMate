@@ -381,28 +381,28 @@ Test przeglądarkowy obu ścieżek, aktualizacja dokumentów, które zakazywały
 
 #### Automated
 
-- [x] 3.1 Testy jednostkowe (payload z wartościami, mapowanie błędów, helpery komponentu) przechodzą: `npm test`
-- [x] 3.2 Lint i strażnik tokenów przechodzą: `npm run lint` oraz `npm run lint:ui`
-- [x] 3.3 Kontrola typów i build przechodzą: `npx astro check` oraz `npm run build`
+- [x] 3.1 Testy jednostkowe (payload z wartościami, mapowanie błędów, helpery komponentu) przechodzą: `npm test` — 9116ce3
+- [x] 3.2 Lint i strażnik tokenów przechodzą: `npm run lint` oraz `npm run lint:ui` — 9116ce3
+- [x] 3.3 Kontrola typów i build przechodzą: `npx astro check` oraz `npm run build` — 9116ce3
 
 #### Manual
 
-- [x] 3.4 W formularzu nowy składnik jest żółty, przycisk „Uzupełnij wartości” rozwija pola, a pola 100 g i 1 kg są sprzężone (np. 15,5 g/kg daje 1,6 g/100 g); kcal nie przyjmuje przecinka
-- [x] 3.5 Zapis przepisu z wartościami zapisuje je w katalogu, a przepis pokazuje pełne makro
-- [x] 3.6 Stany w `/dev/kitchen-sink` wyglądają poprawnie (kontrast żółtego, fokus, obsługa jedną ręką na telefonie)
+- [x] 3.4 W formularzu nowy składnik jest żółty, przycisk „Uzupełnij wartości” rozwija pola, a pola 100 g i 1 kg są sprzężone (np. 15,5 g/kg daje 1,6 g/100 g); kcal nie przyjmuje przecinka — 9116ce3
+- [x] 3.5 Zapis przepisu z wartościami zapisuje je w katalogu, a przepis pokazuje pełne makro — 9116ce3
+- [x] 3.6 Stany w `/dev/kitchen-sink` wyglądają poprawnie (kontrast żółtego, fokus, obsługa jedną ręką na telefonie) — 9116ce3
 
 ### Phase 4: Strona przepisu
 
 #### Automated
 
-- [ ] 4.1 Testy jednostkowe i integracyjne `getRecipe` z wartościami składników przechodzą: `npm test` oraz `npm run test:integration`
-- [ ] 4.2 Lint, strażnik tokenów, typy i build przechodzą: `npm run lint`, `npm run lint:ui`, `npx astro check`, `npm run build`
+- [x] 4.1 Testy jednostkowe i integracyjne `getRecipe` z wartościami składników przechodzą: `npm test` oraz `npm run test:integration`
+- [x] 4.2 Lint, strażnik tokenów, typy i build przechodzą: `npm run lint`, `npm run lint:ui`, `npx astro check`, `npm run build`
 
 #### Manual
 
-- [ ] 4.3 Na stronie przepisu każdy składnik ma przycisk „Uzupełnij” (brak wartości) albo „Edytuj” (są wartości), zapis odświeża makro
-- [ ] 4.4 Błąd zapisu (np. sieć, wartość poza zakresem) jest widoczny przy składniku, a przycisk wraca do stanu wyjściowego
-- [ ] 4.5 Stany strony w `/dev/kitchen-sink` wyglądają poprawnie
+- [x] 4.3 Na stronie przepisu każdy składnik ma przycisk „Uzupełnij” (brak wartości) albo „Edytuj” (są wartości), zapis odświeża makro
+- [x] 4.4 Błąd zapisu (np. sieć, wartość poza zakresem) jest widoczny przy składniku, a przycisk wraca do stanu wyjściowego
+- [x] 4.5 Stany strony w `/dev/kitchen-sink` wyglądają poprawnie
 
 ### Phase 5: Testy E2E, dokumenty i wdrożenie
 

@@ -15,6 +15,8 @@ interface Props {
 const { summary } = Astro.props;
 const totals = formatMacros(summary.totals);
 const perServing = formatMacros(summary.perServing);
+// Only a missing nutrition value can be fixed on the recipe page (the ingredient list below has the editors).
+const hasMissingNutrition = summary.missing.some((line) => line.reason === "missing_nutrition");
 
 const rows = [
   { label: "Kalorie", total: `${totals.kcal} kcal`, serving: `${perServing.kcal} kcal` },
@@ -71,6 +73,7 @@ const rows = [
             </li>
           ))}
         </ul>
+        {hasMissingNutrition && <p>Uzupełnij wartości przy składnikach poniżej.</p>}
       </div>
     )}
   </CardContent>
