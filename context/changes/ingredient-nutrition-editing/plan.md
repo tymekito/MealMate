@@ -395,21 +395,21 @@ Test przeglądarkowy obu ścieżek, aktualizacja dokumentów, które zakazywały
 
 #### Automated
 
-- [x] 4.1 Testy jednostkowe i integracyjne `getRecipe` z wartościami składników przechodzą: `npm test` oraz `npm run test:integration`
-- [x] 4.2 Lint, strażnik tokenów, typy i build przechodzą: `npm run lint`, `npm run lint:ui`, `npx astro check`, `npm run build`
+- [x] 4.1 Testy jednostkowe i integracyjne `getRecipe` z wartościami składników przechodzą: `npm test` oraz `npm run test:integration` — 2c08ad7
+- [x] 4.2 Lint, strażnik tokenów, typy i build przechodzą: `npm run lint`, `npm run lint:ui`, `npx astro check`, `npm run build` — 2c08ad7
 
 #### Manual
 
-- [x] 4.3 Na stronie przepisu każdy składnik ma przycisk „Uzupełnij” (brak wartości) albo „Edytuj” (są wartości), zapis odświeża makro
-- [x] 4.4 Błąd zapisu (np. sieć, wartość poza zakresem) jest widoczny przy składniku, a przycisk wraca do stanu wyjściowego
-- [x] 4.5 Stany strony w `/dev/kitchen-sink` wyglądają poprawnie
+- [x] 4.3 Na stronie przepisu każdy składnik ma przycisk „Uzupełnij” (brak wartości) albo „Edytuj” (są wartości), zapis odświeża makro — 2c08ad7
+- [x] 4.4 Błąd zapisu (np. sieć, wartość poza zakresem) jest widoczny przy składniku, a przycisk wraca do stanu wyjściowego — 2c08ad7
+- [x] 4.5 Stany strony w `/dev/kitchen-sink` wyglądają poprawnie — 2c08ad7
 
 ### Phase 5: Testy E2E, dokumenty i wdrożenie
 
 #### Automated
 
-- [ ] 5.1 Testy E2E (nowy spec i dotychczasowe) przechodzą: `npm run test:e2e`
-- [ ] 5.2 Pełny zestaw przechodzi: `npm test`, `npm run test:integration`, `npm run lint`, `npm run lint:ui`, `npx astro check`
+- [x] 5.1 Testy E2E (nowy spec i dotychczasowe) przechodzą: `npm run test:e2e`
+- [x] 5.2 Pełny zestaw przechodzi: `npm test`, `npm run test:integration`, `npm run lint`, `npm run lint:ui`, `npx astro check`
 - [ ] 5.3 CI na `main` po wypchnięciu jest zielone: `gh run list --branch main`
 
 #### Manual
