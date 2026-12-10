@@ -410,11 +410,11 @@ Test przeglądarkowy obu ścieżek, aktualizacja dokumentów, które zakazywały
 
 - [x] 5.1 Testy E2E (nowy spec i dotychczasowe) przechodzą: `npm run test:e2e` — a11b5fd
 - [x] 5.2 Pełny zestaw przechodzi: `npm test`, `npm run test:integration`, `npm run lint`, `npm run lint:ui`, `npx astro check` — a11b5fd
-- [x] 5.3 CI na `main` po wypchnięciu jest zielone: `gh run list --branch main`
+- [x] 5.3 CI na `main` po wypchnięciu jest zielone: `gh run list --branch main` — 92f5376
 
 #### Manual
 
-- [x] 5.4 Zapytanie kontrolne na zrzucie produkcyjnego katalogu: 0 wierszy łamiących nowe ograniczenia (przed `db push`)
-- [x] 5.5 Migracja wgrana (`npx supabase db push --linked`), potem wdrożenie (`npm run deploy`), oba za zgodą użytkownika
-- [x] 5.6 Na produkcji: uzupełnienie wartości składnika z formularza i ze strony przepisu działa, makro się przelicza
-- [x] 5.7 Zmiany w `test-plan.md` §6.4 i PRD przejrzane
+- [x] 5.4 Zapytanie kontrolne na zrzucie produkcyjnego katalogu: 0 wierszy łamiących nowe ograniczenia (przed `db push`) — 92f5376
+- [x] 5.5 Migracja wgrana (`npx supabase db push --linked`), potem wdrożenie (`npm run deploy`), oba za zgodą użytkownika — 92f5376
+- [x] 5.6 Na produkcji: uzupełnienie wartości składnika z formularza i ze strony przepisu działa, makro się przelicza — 92f5376
+- [x] 5.7 Zmiany w `test-plan.md` §6.4 i PRD przejrzane — 92f5376
