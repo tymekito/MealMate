@@ -24,6 +24,7 @@ interface PayloadLine {
   newName?: string;
   quantity?: string;
   unit?: string;
+  nutrition?: Record<string, string>;
 }
 
 describe("recipe routes", () => {
@@ -179,6 +180,186 @@ describe("recipe routes", () => {
     expect(body.issues.map((issue) => issue.path)).toEqual(["ingredients.2.ingredientId"]);
     expect(await recipesNamed(name)).toHaveLength(0);
     expect(await ingredientsNamed(newIngredient)).toHaveLength(0);
+  });
+
+  describe("with nutrition values on a line (per 100 g, as the form sends them: strings with a dot)", () => {
+    /** The four values of a catalog row, read back through the member's client. */
+    async function nutritionOf(id: string) {
+      const { data, error } = await supabase
+        .from("ingredients")
+        .select("kcal_per_100g, protein_per_100g, fat_per_100g, carbs_per_100g")
+        .eq("id", id)
+        .single();
+      if (error) {
+        throw new Error(error.message);
+      }
+      return data;
+    }
+
+    /** A name-only catalog row, like the one a recipe without values leaves behind. */
+    async function emptyCatalogIngredient(): Promise<string> {
+      const { data, error } = await supabase
+        .from("ingredients")
+        .insert({ name: uniqueName("Pusty składnik") })
+        .select("id")
+        .single();
+      if (error) {
+        throw new Error(error.message);
+      }
+      return data.id;
+    }
+
+    const PEAS = { kcal: "81", protein: "5.4", fat: "0.4", carbs: "14.5" };
+    const PEAS_ROW = { kcal_per_100g: 81, protein_per_100g: 5.4, fat_per_100g: 0.4, carbs_per_100g: 14.5 };
+
+    it("create saves the recipe and the values: for a new ingredient and for a catalog one that had none", async () => {
+      const name = uniqueName("Zupa z wartościami");
+      const newIngredient = uniqueName("Groszek");
+      const emptyId = await emptyCatalogIngredient();
+
+      const response = await create(
+        payloadOf({
+          name,
+          ingredients: [
+            { newName: newIngredient, quantity: "100", unit: "g", nutrition: PEAS },
+            {
+              ingredientId: emptyId,
+              quantity: "50",
+              unit: "g",
+              nutrition: { kcal: "250", protein: "10", fat: "20.5", carbs: "30" },
+            },
+            // The same new ingredient again, in another letter case, with the same values: accepted.
+            { newName: newIngredient.toUpperCase(), quantity: "20", unit: "g", nutrition: PEAS },
+          ],
+        }),
+      );
+
+      const id = await createdId(response);
+      const recipe = await getRecipe(supabase, id);
+      expect(recipe?.ingredients.map((line) => [line.quantity, line.unit])).toEqual([
+        [100, "g"],
+        [50, "g"],
+        [20, "g"],
+      ]);
+      const created = await ingredientsNamed(newIngredient);
+      expect(created).toHaveLength(1);
+      expect(await nutritionOf(created[0]?.id ?? "")).toEqual(PEAS_ROW);
+      expect(await nutritionOf(emptyId)).toEqual({
+        kcal_per_100g: 250,
+        protein_per_100g: 10,
+        fat_per_100g: 20.5,
+        carbs_per_100g: 30,
+      });
+      // The line with the upper-case name resolved to the same catalog row.
+      expect(recipe?.ingredients[2]?.ingredientId).toBe(created[0]?.id);
+    });
+
+    it("create with values that break a limit answers 400 on that line and writes nothing", async () => {
+      const name = uniqueName("Odrzucone wartości");
+      const newIngredient = uniqueName("Składnik odrzucony");
+
+      const response = await create(
+        payloadOf({
+          name,
+          ingredients: [{ newName: newIngredient, quantity: "100", unit: "g", nutrition: { ...PEAS, kcal: "901" } }],
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      const body = (await response.json()) as { error: string; issues: { path: string }[] };
+      expect(body.error).toBe("validation");
+      expect(body.issues.map((issue) => issue.path)).toEqual(["ingredients.0.nutrition.kcal"]);
+      expect(await recipesNamed(name)).toHaveLength(0);
+      expect(await ingredientsNamed(newIngredient)).toHaveLength(0);
+    });
+
+    it("create with different values for the same ingredient answers 400 on the later line and writes nothing", async () => {
+      const name = uniqueName("Sprzeczne wartości");
+      const newIngredient = uniqueName("Składnik sprzeczny");
+
+      const response = await create(
+        payloadOf({
+          name,
+          ingredients: [
+            { newName: newIngredient, quantity: "100", unit: "g", nutrition: PEAS },
+            { newName: newIngredient.toLowerCase(), quantity: "20", unit: "g", nutrition: { ...PEAS, kcal: "82" } },
+          ],
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      const body = (await response.json()) as { issues: { path: string }[] };
+      expect(body.issues.map((issue) => issue.path)).toEqual(["ingredients.1.nutrition"]);
+      expect(await recipesNamed(name)).toHaveLength(0);
+      expect(await ingredientsNamed(newIngredient)).toHaveLength(0);
+    });
+
+    it("edit saves new values for an ingredient of the recipe and overwrites old ones", async () => {
+      const emptyId = await emptyCatalogIngredient();
+      const id = await createdId(
+        await create(
+          payloadOf({
+            name: uniqueName("Do uzupełnienia"),
+            ingredients: [{ ingredientId: emptyId, quantity: "100", unit: "g", nutrition: PEAS }],
+          }),
+        ),
+      );
+      expect(await nutritionOf(emptyId)).toEqual(PEAS_ROW);
+
+      const response = await update(
+        id,
+        payloadOf({
+          name: uniqueName("Po uzupełnieniu"),
+          ingredients: [{ ingredientId: emptyId, quantity: "120", unit: "g", nutrition: { ...PEAS, kcal: "90" } }],
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await nutritionOf(emptyId)).toEqual({ ...PEAS_ROW, kcal_per_100g: 90 });
+    });
+
+    it("edit with wrong values answers 400 and changes neither the recipe nor the ingredient", async () => {
+      const emptyId = await emptyCatalogIngredient();
+      const originalName = uniqueName("Przed błędnymi wartościami");
+      const id = await createdId(
+        await create(
+          payloadOf({
+            name: originalName,
+            servings: "2",
+            ingredients: [{ ingredientId: emptyId, quantity: "100", unit: "g", nutrition: PEAS }],
+          }),
+        ),
+      );
+      const attemptedName = uniqueName("Po błędnych wartościach");
+
+      const response = await update(
+        id,
+        payloadOf({
+          name: attemptedName,
+          servings: "6",
+          ingredients: [
+            { ingredientId: EGG, quantity: "1", unit: "piece" },
+            // 50 + 50 + 1.1 = 101.1 > 101.
+            {
+              ingredientId: emptyId,
+              quantity: "1",
+              unit: "g",
+              nutrition: { kcal: "400", protein: "50", fat: "50", carbs: "1.1" },
+            },
+          ],
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      const body = (await response.json()) as { issues: { path: string }[] };
+      expect(body.issues.map((issue) => issue.path)).toEqual(["ingredients.1.nutrition"]);
+      const recipe = await getRecipe(supabase, id);
+      expect(recipe?.name).toBe(originalName);
+      expect(recipe?.servings).toBe(2);
+      expect(recipe?.ingredients.map((line) => [line.ingredientId, line.quantity])).toEqual([[emptyId, 100]]);
+      expect(await nutritionOf(emptyId)).toEqual(PEAS_ROW);
+      expect(await recipesNamed(attemptedName)).toHaveLength(0);
+    });
   });
 
   it("edit replaces the name, servings and lines, in the new order", async () => {

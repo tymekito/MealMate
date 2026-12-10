@@ -357,25 +357,25 @@ Test przeglądarkowy obu ścieżek, aktualizacja dokumentów, które zakazywały
 
 #### Automated
 
-- [x] 1.1 Migracje i seed stosują się od zera: `npx supabase db reset`
-- [x] 1.2 Testy integracyjne RLS, ograniczeń i atomowości `save_recipe` przechodzą: `npm run test:integration`
-- [x] 1.3 Testy jednostkowe i lint przechodzą: `npm test` oraz `npm run lint`
+- [x] 1.1 Migracje i seed stosują się od zera: `npx supabase db reset` — adc5b4a
+- [x] 1.2 Testy integracyjne RLS, ograniczeń i atomowości `save_recipe` przechodzą: `npm run test:integration` — adc5b4a
+- [x] 1.3 Testy jednostkowe i lint przechodzą: `npm test` oraz `npm run lint` — adc5b4a
 
 #### Manual
 
-- [x] 1.4 SQL migracji przejrzany przez człowieka (polityka, uprawnienia kolumn, ograniczenia, funkcja)
+- [x] 1.4 SQL migracji przejrzany przez człowieka (polityka, uprawnienia kolumn, ograniczenia, funkcja) — adc5b4a
 
 ### Phase 2: Logika i API
 
 #### Automated
 
-- [ ] 2.1 Testy jednostkowe helperów, schematów i mapowania błędów przechodzą: `npm test`
-- [ ] 2.2 Testy integracyjne trasy PATCH i zapisu przepisu z wartościami przechodzą: `npm run test:integration`
-- [ ] 2.3 Typy i lint przechodzą: `npx astro check` oraz `npm run lint`
+- [x] 2.1 Testy jednostkowe helperów, schematów i mapowania błędów przechodzą: `npm test`
+- [x] 2.2 Testy integracyjne trasy PATCH i zapisu przepisu z wartościami przechodzą: `npm run test:integration`
+- [x] 2.3 Typy i lint przechodzą: `npx astro check` oraz `npm run lint`
 
 #### Manual
 
-- [ ] 2.4 Trasa PATCH sprawdzona ręcznie na lokalnym serwerze: 401 bez sesji, 400 dla złych danych, 404 dla nieistniejącego składnika, 200 dla poprawnych
+- [x] 2.4 Trasa PATCH sprawdzona ręcznie na lokalnym serwerze: 401 bez sesji, 400 dla złych danych, 404 dla nieistniejącego składnika, 200 dla poprawnych
 
 ### Phase 3: Wspólny komponent i formularz przepisu
 

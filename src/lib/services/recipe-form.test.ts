@@ -11,13 +11,14 @@ import {
   saveErrorMessage,
   validateRecipeForm,
   type RecipeFormRow,
+  type RecipePayload,
 } from "@/lib/services/recipe-form";
 
 const OATS_ID = "3f2b6c1e-8d4a-4f5b-9c2e-1a2b3c4d5e6f";
 const MILK_ID = "4a3c7d2f-9e5b-4a6c-8d3f-2b3c4d5e6f70";
 const match = createIngredientMatcher([
-  { id: OATS_ID, name: "Płatki owsiane" },
-  { id: MILK_ID, name: "Mleko" },
+  { id: OATS_ID, name: "Płatki owsiane", hasNutrition: true },
+  { id: MILK_ID, name: "Mleko", hasNutrition: false },
 ]);
 
 function row(key: string, ingredientText: string, quantity: string, unit: RecipeFormRow["unit"] = "g"): RecipeFormRow {
@@ -129,6 +130,56 @@ describe("validateRecipeForm + issuesToFieldErrors", () => {
     });
     expect(fieldErrors.fields).toEqual({ name: "pierwszy" });
     expect(general).toEqual(["Ilość musi być liczbą.", "Nieprawidłowe dane przepisu."]);
+  });
+});
+
+describe("nutrition on a payload line", () => {
+  const nutrition = { kcal: "155", protein: "1.6", fat: "0", carbs: "34.5" };
+
+  function issuesFor(ingredients: RecipePayload["ingredients"]) {
+    return validateRecipeForm({ name: "Zupa", servings: "2", steps: "", ingredients }, null);
+  }
+
+  it("is checked with the same schema and reported on the line's nutrition path", () => {
+    expect(issuesFor([{ newName: "Groszek", quantity: "100", unit: "g", nutrition }])).toEqual([]);
+
+    const issues = issuesFor([
+      { newName: "Groszek", quantity: "100", unit: "g", nutrition: { ...nutrition, kcal: "155.5", carbs: "x" } },
+      {
+        newName: "Marchew",
+        quantity: "50",
+        unit: "g",
+        nutrition: { kcal: "400", protein: "50", fat: "50", carbs: "1.1" },
+      },
+    ]);
+
+    expect(issues).toEqual([
+      { path: "ingredients.0.nutrition.kcal", message: "Kalorie muszą być liczbą całkowitą." },
+      { path: "ingredients.0.nutrition.carbs", message: "Węglowodany muszą być liczbą." },
+      {
+        path: "ingredients.1.nutrition",
+        message: "Białko, tłuszcz i węglowodany razem nie mogą przekraczać 101 g na 100 g.",
+      },
+    ]);
+  });
+
+  it("maps nutrition paths onto the row's nutrition error (the first message wins), not onto general errors", () => {
+    const { fieldErrors, general } = issuesToFieldErrors(
+      [
+        { path: "ingredients.0.nutrition.kcal", message: "Kalorie muszą być liczbą całkowitą." },
+        { path: "ingredients.0.nutrition.carbs", message: "Węglowodany muszą być liczbą." },
+        { path: "ingredients.1.nutrition", message: "Ten sam składnik ma w przepisie różne wartości odżywcze." },
+        { path: "ingredients.1.nutrition.unknown", message: "nieznane pole" },
+        { path: "ingredients.1.unit.kcal", message: "nie jest wartością" },
+      ],
+      ["a", "b"],
+    );
+
+    expect(fieldErrors.rows).toEqual({
+      a: { nutrition: "Kalorie muszą być liczbą całkowitą." },
+      b: { nutrition: "Ten sam składnik ma w przepisie różne wartości odżywcze." },
+    });
+    expect(general).toEqual(["nieznane pole", "nie jest wartością"]);
   });
 });
 

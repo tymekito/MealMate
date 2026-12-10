@@ -375,10 +375,10 @@ const macrosStates: { id: string; label: string; summary: RecipeNutritionSummary
 
 // Recipe form fixtures. The forms render on the server only (no client directive), so nothing is sent.
 const formIngredients: IngredientOption[] = [
-  { id: "00000000-0000-4000-8000-000000000021", name: "Cynamon" },
-  { id: "00000000-0000-4000-8000-000000000022", name: "Jabłko" },
-  { id: "00000000-0000-4000-8000-000000000023", name: "Mleko" },
-  { id: "00000000-0000-4000-8000-000000000024", name: "Płatki owsiane" },
+  { id: "00000000-0000-4000-8000-000000000021", name: "Cynamon", hasNutrition: true },
+  { id: "00000000-0000-4000-8000-000000000022", name: "Jabłko", hasNutrition: true },
+  { id: "00000000-0000-4000-8000-000000000023", name: "Mleko", hasNutrition: true },
+  { id: "00000000-0000-4000-8000-000000000024", name: "Płatki owsiane", hasNutrition: true },
 ];
 const editInitial: RecipeFormInitial = {
   id: "00000000-0000-4000-8000-000000000011",

@@ -4,6 +4,7 @@ import { dbError } from "@/lib/data-access-error";
 import { log } from "@/lib/log";
 import { fetchAllPages } from "@/lib/services/fetch-all-pages";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
+import type { IngredientOption } from "@/lib/services/recipe-form";
 import {
   RECIPE_PHOTOS_BUCKET,
   escapeLikePattern,
@@ -11,7 +12,7 @@ import {
   toRpcLines,
   type RecipeInput,
 } from "@/lib/services/recipes";
-import type { QuantityLine, RecipeDetail, RecipeIngredientLine, RecipeListItem } from "@/types";
+import type { NutritionValues, QuantityLine, RecipeDetail, RecipeIngredientLine, RecipeListItem } from "@/types";
 
 /** Columns of `recipe_ingredients` the macros need. */
 type RecipeLineRow = Pick<Tables<"recipe_ingredients">, "recipe_id" | "ingredient_id" | "quantity" | "unit">;
@@ -365,4 +366,57 @@ export function listIngredientNames(supabase: SupabaseClient<Database>): Promise
     }
     return { rows: data, total: count ?? from + data.length };
   });
+}
+
+/**
+ * All catalog ingredients sorted by name, with whether their nutrition values (per 100 g) are filled in,
+ * for the recipe form's suggestions. Read in pages like `listIngredientNames`. The four values are set
+ * together (check constraint `all_or_none`), so the kcal column tells whether they are filled in.
+ */
+export function listIngredientOptions(supabase: SupabaseClient<Database>): Promise<IngredientOption[]> {
+  return fetchAllPages("ingredients", async (from, to) => {
+    const { data, error, count } = await supabase
+      .from("ingredients")
+      .select("id, name, kcal_per_100g", { count: "exact" })
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) {
+      throw dbError("Failed to load ingredient options", error);
+    }
+    const rows = data.map((row) => ({ id: row.id, name: row.name, hasNutrition: row.kcal_per_100g !== null }));
+    return { rows, total: count ?? from + rows.length };
+  });
+}
+
+/**
+ * Sets the four nutrition values (per 100 g) of a catalog ingredient, which any member may do (the
+ * catalog is shared; RLS and the column grant allow nothing else). `false` when no such ingredient
+ * exists. Values outside the database's limits are rejected by its check constraint as an error;
+ * validate with `ingredientNutritionSchema` first.
+ */
+export async function updateIngredientNutrition(
+  supabase: SupabaseClient<Database>,
+  id: string,
+  values: NutritionValues,
+): Promise<boolean> {
+  // A malformed id cannot match any row; Postgres would reject it as an error instead.
+  if (!UUID_PATTERN.test(id)) {
+    return false;
+  }
+
+  const { data, error } = await supabase
+    .from("ingredients")
+    .update({
+      kcal_per_100g: values.kcal,
+      protein_per_100g: values.protein,
+      fat_per_100g: values.fat,
+      carbs_per_100g: values.carbs,
+    })
+    .eq("id", id)
+    .select("id");
+  if (error) {
+    throw dbError("Failed to update ingredient nutrition", error);
+  }
+  return data.length > 0;
 }

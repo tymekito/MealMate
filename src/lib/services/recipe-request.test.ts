@@ -92,6 +92,29 @@ describe("parseRecipeForm", () => {
     ]);
   });
 
+  it("keeps a line's nutrition as numbers and reports a bad value on that line's nutrition path", () => {
+    const nutrition = { kcal: "81", protein: "5.4", fat: "0.4", carbs: "14.5" };
+    const line = { newName: "Groszek", quantity: "100", unit: "g" };
+
+    const ok = parseRecipeForm(
+      formWith({ payload: JSON.stringify({ ...validPayload, ingredients: [{ ...line, nutrition }] }) }),
+    );
+    expect(ok.ok && ok.input.ingredients[0]?.nutrition).toEqual({ kcal: 81, protein: 5.4, fat: 0.4, carbs: 14.5 });
+
+    const bad = parseRecipeForm(
+      formWith({
+        payload: JSON.stringify({
+          ...validPayload,
+          ingredients: [{ ...line, nutrition: { ...nutrition, kcal: "901" } }],
+        }),
+      }),
+    );
+    expect(bad).toEqual({
+      ok: false,
+      issues: [{ path: "ingredients.0.nutrition.kcal", message: "Kalorie muszą wynosić od 0 do 900 kcal na 100 g." }],
+    });
+  });
+
   it("rejects a PDF or a too large photo under the path photo, even with a valid payload", () => {
     const pdf = parseRecipeForm(
       formWith({ payload: JSON.stringify(validPayload), photo: image("application/pdf", 1000) }),

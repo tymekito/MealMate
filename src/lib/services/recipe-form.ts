@@ -7,10 +7,11 @@ import type { MeasureUnit, RecipeIngredientLine, RecipeValidationIssue } from "@
  * client-side check or a `400` response) back onto the form's fields and rows.
  */
 
-/** A catalog ingredient offered as a suggestion. */
+/** A catalog ingredient offered as a suggestion; `hasNutrition` is false while its values per 100 g are missing. */
 export interface IngredientOption {
   id: string;
   name: string;
+  hasNutrition: boolean;
 }
 
 /** One ingredient row as typed: the raw texts are kept, so nothing the member entered is lost. */
@@ -29,7 +30,7 @@ export interface RecipeFormValues {
 }
 
 export type RecipeFormField = "name" | "servings" | "steps" | "photo" | "ingredients";
-export type RecipeRowField = "row" | "ingredient" | "quantity" | "unit";
+export type RecipeRowField = "row" | "ingredient" | "quantity" | "unit" | "nutrition";
 
 /** Error messages per form field and per row (by row `key`); the first message for a target wins. */
 export interface RecipeFieldErrors {
@@ -41,12 +42,20 @@ export const EMPTY_FIELD_ERRORS: RecipeFieldErrors = { fields: {}, rows: {} };
 
 export type IngredientRef = { ingredientId: string } | { newName: string };
 
+/** The four nutrition values of a line per 100 g as typed (dot decimals). */
+export interface NutritionPayload {
+  kcal: string;
+  protein: string;
+  fat: string;
+  carbs: string;
+}
+
 /** The recipe as sent in the `payload` field: numbers stay as typed (dot decimals), the schema converts them. */
 export interface RecipePayload {
   name: string;
   servings: string;
   steps: string;
-  ingredients: (IngredientRef & { quantity: string; unit: MeasureUnit })[];
+  ingredients: (IngredientRef & { quantity: string; unit: MeasureUnit; nutrition?: NutritionPayload })[];
 }
 
 function normalizeName(name: string): string {
@@ -130,6 +139,8 @@ export function validateRecipeForm(
 
 const FORM_FIELDS = new Set<string>(["name", "servings", "steps", "photo", "ingredients"]);
 const ROW_PATH = /^ingredients\.(\d+)(?:\.(\w+))?$/;
+// A value of the line's nutrition (`ingredients.<i>.nutrition.kcal`) is reported on the nutrition field.
+const NUTRITION_VALUE_PATH = /^(ingredients\.\d+\.nutrition)\.(?:kcal|protein|fat|carbs)$/;
 
 function rowField(segment: string | undefined): RecipeRowField {
   switch (segment) {
@@ -139,6 +150,8 @@ function rowField(segment: string | undefined): RecipeRowField {
       return "quantity";
     case "unit":
       return "unit";
+    case "nutrition":
+      return "nutrition";
     case "ingredientId":
     case "newName":
       return "ingredient";
@@ -149,8 +162,9 @@ function rowField(segment: string | undefined): RecipeRowField {
 
 /**
  * Places validation issues on the form: `name` / `servings` / `steps` / `photo` / `ingredients` on
- * their fields, `ingredients.<i>[.<field>]` on the row sent at index `i`. Anything else (`payload`,
- * an unknown path or row) is returned in `general`.
+ * their fields, `ingredients.<i>[.<field>]` on the row sent at index `i` (`ingredients.<i>.nutrition.<value>`
+ * counts as the row's `nutrition` field). Anything else (`payload`, an unknown path or row) is returned
+ * in `general`.
  */
 export function issuesToFieldErrors(
   issues: RecipeValidationIssue[],
@@ -166,7 +180,7 @@ export function issuesToFieldErrors(
       fields[field] ??= message;
       continue;
     }
-    const rowMatch = ROW_PATH.exec(path);
+    const rowMatch = ROW_PATH.exec(path.replace(NUTRITION_VALUE_PATH, "$1"));
     const key = rowMatch ? rowKeys[Number(rowMatch[1])] : undefined;
     if (rowMatch && key !== undefined) {
       const rowErrors = (rows[key] ??= {});

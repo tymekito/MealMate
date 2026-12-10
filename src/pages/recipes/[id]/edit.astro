@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Layout from "@/layouts/Layout.astro";
 import { log } from "@/lib/log";
 import type { IngredientOption } from "@/lib/services/recipe-form";
-import { getRecipe, listIngredientNames, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
+import { getRecipe, listIngredientOptions, signRecipePhotoUrls } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ if (supabase !== null) {
       // The form does not need the macros; leave them out of the island's props.
       const { summary: _summary, ...rest } = detail;
       recipe = rest;
-      ingredients = await listIngredientNames(supabase);
+      ingredients = await listIngredientOptions(supabase);
       if (detail.photoPath) {
         const urls = await signRecipePhotoUrls(supabase, [detail.photoPath]);
         photoUrl = urls.get(detail.photoPath);

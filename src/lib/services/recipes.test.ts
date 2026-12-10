@@ -159,6 +159,99 @@ describe("recipeInputSchema", () => {
     expect(recipeInputSchema.parse({ ...validInput, steps: "a".repeat(5000) }).steps).toHaveLength(5000);
   });
 
+  describe("nutrition on a line", () => {
+    const nutrition = { kcal: "155", protein: "1.6", fat: "0", carbs: "34.5" };
+    const MILK_ID = "4a3c7d2f-9e5b-4a6c-8d3f-2b3c4d5e6f70";
+
+    function parseLines(ingredients: Record<string, unknown>[]) {
+      return recipeInputSchema.safeParse({ ...validInput, ingredients });
+    }
+
+    function pathsOf(result: ReturnType<typeof parseLines>): string[] {
+      return result.error?.issues.map((issue) => issue.path.join(".")) ?? [];
+    }
+
+    it("is optional, and form strings become numbers", () => {
+      expect(recipeInputSchema.parse(validInput).ingredients[0]).not.toHaveProperty("nutrition");
+
+      const parsed = parseLines([{ newName: "Groszek", quantity: "100", unit: "g", nutrition }]);
+
+      expect(parsed.data?.ingredients[0]?.nutrition).toEqual({ kcal: 155, protein: 1.6, fat: 0, carbs: 34.5 });
+    });
+
+    it("puts the errors on the line's nutrition path, in Polish", () => {
+      const line = { newName: "Groszek", quantity: "100", unit: "g" };
+
+      const kcalFraction = parseLines([{ ...line, nutrition: { ...nutrition, kcal: "155.5" } }]);
+      expect(pathsOf(kcalFraction)).toEqual(["ingredients.0.nutrition.kcal"]);
+      expect(kcalFraction.error?.issues[0]?.message).toBe("Kalorie muszą być liczbą całkowitą.");
+
+      const comma = parseLines([{ ...line, nutrition: { ...nutrition, protein: "1,6" } }]);
+      expect(pathsOf(comma)).toEqual(["ingredients.0.nutrition.protein"]);
+
+      // 50 + 50 + 1.1 = 101.1 > 101: an issue of the whole values object.
+      const sum = parseLines([{ ...line, nutrition: { kcal: "400", protein: "50", fat: "50", carbs: "1.1" } }]);
+      expect(pathsOf(sum)).toEqual(["ingredients.0.nutrition"]);
+
+      const notAnObject = parseLines([{ ...line, nutrition: "dużo" }]);
+      expect(pathsOf(notAnObject)).toEqual(["ingredients.0.nutrition"]);
+      expect(notAnObject.error?.issues[0]?.message).toBe("Nieprawidłowe wartości odżywcze.");
+    });
+
+    it("accepts the same values on lines naming the same ingredient (same id, or same name in any case)", () => {
+      const sameId = parseLines([
+        { ingredientId: MILK_ID, quantity: "1", unit: "l", nutrition },
+        { ingredientId: MILK_ID.toUpperCase(), quantity: "2", unit: "l", nutrition: { ...nutrition, kcal: "155.0" } },
+        { ingredientId: MILK_ID, quantity: "3", unit: "l" },
+      ]);
+      expect(sameId.success).toBe(true);
+
+      const sameName = parseLines([
+        { newName: "Groszek", quantity: "1", unit: "g", nutrition },
+        { newName: "GROSZEK", quantity: "2", unit: "g", nutrition },
+      ]);
+      expect(sameName.success).toBe(true);
+    });
+
+    it("rejects different values for the same ingredient on the later line", () => {
+      const sameId = parseLines([
+        { ingredientId: MILK_ID, quantity: "1", unit: "l", nutrition },
+        { ingredientId: OATS_ID, quantity: "1", unit: "g", nutrition: { ...nutrition, kcal: "300" } },
+        { ingredientId: MILK_ID, quantity: "2", unit: "l", nutrition: { ...nutrition, kcal: "156" } },
+      ]);
+      expect(sameId.success).toBe(false);
+      expect(pathsOf(sameId)).toEqual(["ingredients.2.nutrition"]);
+      expect(sameId.error?.issues[0]?.message).toBe(
+        "Ten sam składnik ma w przepisie różne wartości odżywcze. Wpisz takie same albo podaj je tylko raz.",
+      );
+
+      const sameName = parseLines([
+        { newName: " Groszek ", quantity: "1", unit: "g", nutrition },
+        { newName: "groszek", quantity: "2", unit: "g", nutrition: { ...nutrition, carbs: "34.6" } },
+      ]);
+      expect(pathsOf(sameName)).toEqual(["ingredients.1.nutrition"]);
+    });
+
+    it("compares only lines of the same kind: an id line and a name line are never reported", () => {
+      const mixed = parseLines([
+        { ingredientId: MILK_ID, quantity: "1", unit: "l", nutrition },
+        { newName: "Mleko", quantity: "1", unit: "l", nutrition: { ...nutrition, kcal: "300" } },
+      ]);
+
+      expect(mixed.success).toBe(true);
+    });
+
+    it("does not crash on a malformed line next to a line with values", () => {
+      const result = parseLines([
+        { newName: "Groszek", quantity: "1", unit: "g", nutrition },
+        { newName: "Groszek", quantity: "1", unit: "g", nutrition: { kcal: "abc" } },
+      ]);
+
+      expect(result.success).toBe(false);
+      expect(pathsOf(result)).toContain("ingredients.1.nutrition.kcal");
+    });
+  });
+
   it("reports every problem of an empty form in Polish", () => {
     const result = recipeInputSchema.safeParse({ name: "", servings: "", ingredients: [{ quantity: "", unit: "" }] });
 
@@ -361,6 +454,34 @@ describe("toRpcLines", () => {
       { ingredient_id: OATS_ID, quantity: 80, unit: "g" },
       { new_name: "Mleko owsiane", quantity: 1, unit: "cup" },
     ]);
+  });
+
+  it("passes a line's nutrition as the four numbers per 100 g, and only on lines that have it", () => {
+    const input: RecipeInput = recipeInputSchema.parse({
+      ...validInput,
+      ingredients: [
+        { ingredientId: OATS_ID, quantity: 80, unit: "g" },
+        {
+          newName: "Groszek",
+          quantity: "1.5",
+          unit: "tbsp",
+          nutrition: { kcal: "81", protein: "5.4", fat: "0.4", carbs: "14.5" },
+        },
+      ],
+    });
+
+    const lines = toRpcLines(input);
+
+    expect(lines).toEqual([
+      { ingredient_id: OATS_ID, quantity: 80, unit: "g" },
+      {
+        new_name: "Groszek",
+        quantity: 1.5,
+        unit: "tbsp",
+        nutrition: { kcal: 81, protein: 5.4, fat: 0.4, carbs: 14.5 },
+      },
+    ]);
+    expect(lines[0]).not.toHaveProperty("nutrition");
   });
 });
 

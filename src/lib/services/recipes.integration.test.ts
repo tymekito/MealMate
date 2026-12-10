@@ -2,8 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/database.types";
 import type { RecipeInput } from "@/lib/services/recipes";
-import { getRecipe, listRecipes, saveRecipe } from "@/lib/services/recipes-repository";
-import type { RecipeDetail, RecipeNutritionSummary } from "@/types";
+import {
+  getRecipe,
+  listIngredientNames,
+  listIngredientOptions,
+  listRecipes,
+  saveRecipe,
+  updateIngredientNutrition,
+} from "@/lib/services/recipes-repository";
+import type { NutritionValues, RecipeDetail, RecipeNutritionSummary } from "@/types";
 import { createSignedInClient, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
 
 type RecipeLine = RecipeInput["ingredients"][number];
@@ -27,7 +34,6 @@ describe("recipe macros against the database", () => {
   let FLOUR: string;
   let AVOCADO: string;
   let SPICE: string;
-
   beforeAll(async () => {
     ({ supabase } = await createSignedInClient());
     const ids = await seedIngredientIds(supabase, ["jajko", "mąka pszenna", "awokado", "przyprawa domowa"]);
@@ -364,6 +370,64 @@ describe("recipe macros against the database", () => {
       expect(error?.code).toBe("22023");
       expect(await recipesNamed(recipeName)).toEqual([]);
       expect(await catalogRows(ingredientName)).toEqual([]);
+    });
+  });
+
+  describe("ingredient options and nutrition update", () => {
+    const VALUES: NutritionValues = { kcal: 200, protein: 10, fat: 5, carbs: 30 };
+
+    it("lists every catalog ingredient with whether it has nutrition values", async () => {
+      const emptyName = uniqueName("opcje bez wartości");
+      const filledName = uniqueName("opcje z wartościami");
+      await createRecipe("Opcje", 1, [newLine(emptyName, 1, "g"), newLine(filledName, 1, "g")]);
+      const filled = await supabase.from("ingredients").select("id").eq("name", filledName).single();
+      expect(filled.error).toBeNull();
+      expect(await updateIngredientNutrition(supabase, filled.data?.id ?? "", VALUES)).toBe(true);
+
+      const options = await listIngredientOptions(supabase);
+      const names = await listIngredientNames(supabase);
+
+      // Same rows, in the same order, as the plain name list.
+      expect(options.map(({ id, name }) => ({ id, name }))).toEqual(names);
+      expect(options.find((option) => option.name === emptyName)?.hasNutrition).toBe(false);
+      expect(options.find((option) => option.name === filledName)?.hasNutrition).toBe(true);
+      // Seed: jajko has values, "przyprawa domowa" has none.
+      expect(options.find((option) => option.id === EGG)?.hasNutrition).toBe(true);
+      expect(options.find((option) => option.id === SPICE)?.hasNutrition).toBe(false);
+    });
+
+    it("updateIngredientNutrition writes the four values and says false for an id that is not there", async () => {
+      const name = uniqueName("składnik do aktualizacji");
+      await createRecipe("Aktualizacja", 1, [newLine(name, 1, "g")]);
+      const row = await supabase.from("ingredients").select("id").eq("name", name).single();
+      const id = row.data?.id ?? "";
+
+      expect(await updateIngredientNutrition(supabase, id, VALUES)).toBe(true);
+      expect(await updateIngredientNutrition(supabase, crypto.randomUUID(), VALUES)).toBe(false);
+      expect(await updateIngredientNutrition(supabase, "not-a-uuid", VALUES)).toBe(false);
+
+      const stored = await supabase
+        .from("ingredients")
+        .select("kcal_per_100g, protein_per_100g, fat_per_100g, carbs_per_100g")
+        .eq("id", id)
+        .single();
+      expect(stored.data).toEqual({
+        kcal_per_100g: 200,
+        protein_per_100g: 10,
+        fat_per_100g: 5,
+        carbs_per_100g: 30,
+      });
+    });
+
+    it("updateIngredientNutrition throws a data access error when the database refuses the values", async () => {
+      const name = uniqueName("składnik odrzucony");
+      await createRecipe("Odrzucenie", 1, [newLine(name, 1, "g")]);
+      const row = await supabase.from("ingredients").select("id").eq("name", name).single();
+
+      // kcal above 900 breaks ingredients_nutrition_ranges (check_violation).
+      await expect(
+        updateIngredientNutrition(supabase, row.data?.id ?? "", { ...VALUES, kcal: 901 }),
+      ).rejects.toMatchObject({ name: "DataAccessError", code: "23514" });
     });
   });
 });

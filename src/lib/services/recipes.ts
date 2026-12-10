@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Constants } from "@/db/database.types";
+import { ingredientNutritionSchema, sameNutrition } from "@/lib/services/ingredient-nutrition";
 import { computeNutrition } from "@/lib/services/nutrition";
 import type {
   IngredientCatalog,
@@ -69,6 +70,8 @@ const recipeLineSchema = z
         .max(QUANTITY_MAX, `Ilość może wynosić najwyżej ${String(QUANTITY_MAX)}.`),
     ),
     unit: z.enum(Constants.public.Enums.measure_unit, { error: "Wybierz jednostkę z listy." }),
+    // Values per 100 g for the line's ingredient (new, or from the catalog without values), saved with the recipe.
+    nutrition: ingredientNutritionSchema.optional(),
   })
   .refine((line) => line.ingredientId === undefined || line.newName === undefined, {
     message: "Wybierz składnik z listy albo podaj nowy, nie oba naraz.",
@@ -77,34 +80,70 @@ const recipeLineSchema = z
     message: "Wybierz składnik z listy albo podaj nazwę nowego składnika.",
   });
 
+type RecipeLine = z.infer<typeof recipeLineSchema>;
+
+/** Which ingredient a line names, for comparing lines: the catalog id, or the new name in lower case. */
+function ingredientKey(line: RecipeLine): string | undefined {
+  if (line.ingredientId !== undefined) {
+    return `id:${line.ingredientId.toLowerCase()}`;
+  }
+  if (line.newName !== undefined) {
+    return `name:${line.newName.toLowerCase()}`;
+  }
+  return undefined;
+}
+
 /**
  * A recipe as entered in the form (or proposed by the assistant), with error messages in Polish.
  * Each ingredient line names either a catalog ingredient (`ingredientId`) or a new one by name
- * (`newName`), never both.
+ * (`newName`), never both. When several lines name the same ingredient (same id, or same name in
+ * any letter case) and more than one carries `nutrition`, the values must be identical; otherwise
+ * the later line gets the issue. An id and a name that point at the same catalog row cannot be
+ * told apart here; the database applies the last line's values then.
  */
-export const recipeInputSchema = z.object({
-  name: z
-    .string({ error: "Podaj nazwę przepisu." })
-    .trim()
-    .min(1, "Podaj nazwę przepisu.")
-    .max(RECIPE_NAME_MAX, `Nazwa przepisu może mieć najwyżej ${String(RECIPE_NAME_MAX)} znaków.`),
-  servings: numberField(
-    z
-      .number(numberError({ required: "Podaj liczbę porcji.", notNumber: "Liczba porcji musi być liczbą." }))
-      .int("Liczba porcji musi być liczbą całkowitą.")
-      .min(SERVINGS_MIN, servingsRange)
-      .max(SERVINGS_MAX, servingsRange),
-  ),
-  steps: z
-    .string({ error: "Kroki przygotowania muszą być tekstem." })
-    .trim()
-    .max(STEPS_MAX, `Kroki przygotowania mogą mieć najwyżej ${String(STEPS_MAX)} znaków.`)
-    .default(""),
-  ingredients: z
-    .array(recipeLineSchema, { error: "Dodaj co najmniej jeden składnik." })
-    .min(INGREDIENT_LINES_MIN, "Dodaj co najmniej jeden składnik.")
-    .max(INGREDIENT_LINES_MAX, `Przepis może mieć najwyżej ${String(INGREDIENT_LINES_MAX)} składników.`),
-});
+export const recipeInputSchema = z
+  .object({
+    name: z
+      .string({ error: "Podaj nazwę przepisu." })
+      .trim()
+      .min(1, "Podaj nazwę przepisu.")
+      .max(RECIPE_NAME_MAX, `Nazwa przepisu może mieć najwyżej ${String(RECIPE_NAME_MAX)} znaków.`),
+    servings: numberField(
+      z
+        .number(numberError({ required: "Podaj liczbę porcji.", notNumber: "Liczba porcji musi być liczbą." }))
+        .int("Liczba porcji musi być liczbą całkowitą.")
+        .min(SERVINGS_MIN, servingsRange)
+        .max(SERVINGS_MAX, servingsRange),
+    ),
+    steps: z
+      .string({ error: "Kroki przygotowania muszą być tekstem." })
+      .trim()
+      .max(STEPS_MAX, `Kroki przygotowania mogą mieć najwyżej ${String(STEPS_MAX)} znaków.`)
+      .default(""),
+    ingredients: z
+      .array(recipeLineSchema, { error: "Dodaj co najmniej jeden składnik." })
+      .min(INGREDIENT_LINES_MIN, "Dodaj co najmniej jeden składnik.")
+      .max(INGREDIENT_LINES_MAX, `Przepis może mieć najwyżej ${String(INGREDIENT_LINES_MAX)} składników.`),
+  })
+  .superRefine((input, ctx) => {
+    const firstValues = new Map<string, NutritionValues>();
+    input.ingredients.forEach((line, index) => {
+      const key = ingredientKey(line);
+      if (key === undefined || line.nutrition === undefined) {
+        return;
+      }
+      const first = firstValues.get(key);
+      if (first === undefined) {
+        firstValues.set(key, line.nutrition);
+      } else if (!sameNutrition(first, line.nutrition)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Ten sam składnik ma w przepisie różne wartości odżywcze. Wpisz takie same albo podaj je tylko raz.",
+          path: ["ingredients", index, "nutrition"],
+        });
+      }
+    });
+  });
 
 export type RecipeInput = z.infer<typeof recipeInputSchema>;
 
@@ -208,19 +247,32 @@ export function photoPathFor(userId: string, recipeId: string, fileId: string, e
   return `${userId}/${recipeId}/${fileId}.${ext}`;
 }
 
-/** One element of the `p_lines` argument of `save_recipe`. */
-export type RecipeRpcLine =
+/** One element of the `p_lines` argument of `save_recipe`; `nutrition` is per 100 g. */
+export type RecipeRpcLine = (
   | { ingredient_id: string; quantity: number; unit: MeasureUnit }
-  | { new_name: string; quantity: number; unit: MeasureUnit };
+  | { new_name: string; quantity: number; unit: MeasureUnit }
+) & { nutrition?: Record<keyof NutritionValues, number> }; // a mapped type, so it stays assignable to `Json`
 
 /** Maps validated recipe lines to the `p_lines` JSON array of `save_recipe`, in recipe order. */
 export function toRpcLines(input: Pick<RecipeInput, "ingredients">): RecipeRpcLine[] {
   return input.ingredients.map((line) => {
+    // Spelled out, so the RPC gets exactly the four numbers and nothing else.
+    const nutrition =
+      line.nutrition === undefined
+        ? {}
+        : {
+            nutrition: {
+              kcal: line.nutrition.kcal,
+              protein: line.nutrition.protein,
+              fat: line.nutrition.fat,
+              carbs: line.nutrition.carbs,
+            },
+          };
     if (line.ingredientId !== undefined) {
-      return { ingredient_id: line.ingredientId, quantity: line.quantity, unit: line.unit };
+      return { ingredient_id: line.ingredientId, quantity: line.quantity, unit: line.unit, ...nutrition };
     }
     if (line.newName !== undefined) {
-      return { new_name: line.newName, quantity: line.quantity, unit: line.unit };
+      return { new_name: line.newName, quantity: line.quantity, unit: line.unit, ...nutrition };
     }
     // Unreachable for input parsed by recipeInputSchema.
     throw new Error("Recipe line has neither ingredientId nor newName");

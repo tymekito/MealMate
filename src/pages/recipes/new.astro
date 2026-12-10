@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Layout from "@/layouts/Layout.astro";
 import { log } from "@/lib/log";
 import type { IngredientOption } from "@/lib/services/recipe-form";
-import { listIngredientNames } from "@/lib/services/recipes-repository";
+import { listIngredientOptions } from "@/lib/services/recipes-repository";
 import { createClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ let ingredients: IngredientOption[] = [];
 let loadFailed = supabase === null;
 if (supabase !== null) {
   try {
-    ingredients = await listIngredientNames(supabase);
+    ingredients = await listIngredientOptions(supabase);
   } catch (error) {
     // The page shows a message.
     log.error("Failed to load ingredients", { error });
