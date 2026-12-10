@@ -1,3 +1,5 @@
+import { NUTRITION_FIELDS, type NutritionField } from "@/lib/services/ingredient-nutrition";
+import { nutritionFillState, type NutritionDraft } from "@/lib/services/nutrition-draft";
 import { recipeInputSchema, validatePhoto } from "@/lib/services/recipes";
 import type { MeasureUnit, RecipeIngredientLine, RecipeValidationIssue } from "@/types";
 
@@ -20,6 +22,8 @@ export interface RecipeFormRow {
   ingredientText: string;
   quantity: string;
   unit: MeasureUnit;
+  /** The four nutrition values per 100 g as typed; only sent for a row that needs them (see `createNutritionEligibility`). */
+  nutrition?: NutritionDraft;
 }
 
 export interface RecipeFormValues {
@@ -30,7 +34,30 @@ export interface RecipeFormValues {
 }
 
 export type RecipeFormField = "name" | "servings" | "steps" | "photo" | "ingredients";
-export type RecipeRowField = "row" | "ingredient" | "quantity" | "unit" | "nutrition";
+/** The row error of one nutrition value (`ingredients.<i>.nutrition.<field>`). */
+export type NutritionRowField = "nutritionKcal" | "nutritionProtein" | "nutritionFat" | "nutritionCarbs";
+/** `nutrition` is an error about the values together (no single field), the rest sit on their field. */
+export type RecipeRowField = "row" | "ingredient" | "quantity" | "unit" | "nutrition" | NutritionRowField;
+
+const NUTRITION_ROW_FIELDS: Record<NutritionField, NutritionRowField> = {
+  kcal: "nutritionKcal",
+  protein: "nutritionProtein",
+  fat: "nutritionFat",
+  carbs: "nutritionCarbs",
+};
+
+/** The row error key of one nutrition value. */
+export function nutritionRowField(field: NutritionField): NutritionRowField {
+  return NUTRITION_ROW_FIELDS[field];
+}
+
+/** Every row error key that belongs to the nutrition values: the row-level one and one per value. */
+export const NUTRITION_ROW_ERROR_FIELDS: readonly RecipeRowField[] = [
+  "nutrition",
+  ...Object.values(NUTRITION_ROW_FIELDS),
+];
+
+export const NUTRITION_PARTIAL_MESSAGE = "Uzupełnij wszystkie cztery wartości albo żadnej.";
 
 /** Error messages per form field and per row (by row `key`); the first message for a target wins. */
 export interface RecipeFieldErrors {
@@ -81,6 +108,15 @@ export function createIngredientMatcher(options: IngredientOption[]): (text: str
   };
 }
 
+/**
+ * Whether a row asks for nutrition values: a new ingredient (not in the catalog yet), or a catalog one
+ * that has no values per 100 g. A catalog ingredient that already has them never gets (or sends) any.
+ */
+export function createNutritionEligibility(options: IngredientOption[]): (ref: IngredientRef) => boolean {
+  const withoutValues = new Set(options.filter((option) => !option.hasNutrition).map((option) => option.id));
+  return (ref) => ("newName" in ref ? ref.newName !== "" : withoutValues.has(ref.ingredientId));
+}
+
 /** A typed quantity with a decimal comma turned into a dot ("1,5" → "1.5"). */
 export function normalizeQuantity(text: string): string {
   return text.trim().replace(/,/g, ".");
@@ -92,26 +128,64 @@ export function isBlankRow(row: Pick<RecipeFormRow, "ingredientText" | "quantity
 }
 
 /**
+ * The nutrition of a row for the payload: the four values (decimal commas turned into dots) when the row
+ * needs them and all four are filled; `undefined` when it does not need them or none is filled. `partial`
+ * when it needs them and only some are filled. Typed text of a row that no longer needs them is kept in
+ * the form but never sent.
+ */
+function nutritionForRow(
+  row: RecipeFormRow,
+  ref: IngredientRef,
+  needsNutrition: (ref: IngredientRef) => boolean,
+): NutritionPayload | "partial" | undefined {
+  const draft = row.nutrition;
+  if (draft === undefined || !needsNutrition(ref)) {
+    return undefined;
+  }
+  const state = nutritionFillState(draft);
+  if (state === "empty") {
+    return undefined;
+  }
+  if (state === "partial") {
+    return "partial";
+  }
+  return {
+    kcal: normalizeQuantity(draft.kcal),
+    protein: normalizeQuantity(draft.protein),
+    fat: normalizeQuantity(draft.fat),
+    carbs: normalizeQuantity(draft.carbs),
+  };
+}
+
+/**
  * The payload for the recipe API, without blank rows. `rowKeys[i]` is the key of the row sent as
- * `ingredients[i]`, so issues reported by index land on the right row.
+ * `ingredients[i]`, so issues reported by index land on the right row. `nutritionIssues` are the client-side
+ * mistakes the schema cannot see (a row with only some of the four values); they use the same issue paths.
  */
 export function buildRecipePayload(
   values: RecipeFormValues,
   match: (text: string) => IngredientRef,
-): { payload: RecipePayload; rowKeys: string[] } {
+  needsNutrition: (ref: IngredientRef) => boolean,
+): { payload: RecipePayload; rowKeys: string[]; nutritionIssues: RecipeValidationIssue[] } {
   const sent = values.rows.filter((row) => !isBlankRow(row));
+  const nutritionIssues: RecipeValidationIssue[] = [];
+  const ingredients = sent.map((row, index) => {
+    const ref = match(row.ingredientText);
+    const nutrition = nutritionForRow(row, ref, needsNutrition);
+    if (nutrition === "partial") {
+      nutritionIssues.push({ path: `ingredients.${String(index)}.nutrition`, message: NUTRITION_PARTIAL_MESSAGE });
+    }
+    return {
+      ...ref,
+      quantity: normalizeQuantity(row.quantity),
+      unit: row.unit,
+      ...(typeof nutrition === "object" && { nutrition }),
+    };
+  });
   return {
-    payload: {
-      name: values.name,
-      servings: values.servings,
-      steps: values.steps,
-      ingredients: sent.map((row) => ({
-        ...match(row.ingredientText),
-        quantity: normalizeQuantity(row.quantity),
-        unit: row.unit,
-      })),
-    },
+    payload: { name: values.name, servings: values.servings, steps: values.steps, ingredients },
     rowKeys: sent.map((row) => row.key),
+    nutritionIssues,
   };
 }
 
@@ -138,11 +212,15 @@ export function validateRecipeForm(
 }
 
 const FORM_FIELDS = new Set<string>(["name", "servings", "steps", "photo", "ingredients"]);
-const ROW_PATH = /^ingredients\.(\d+)(?:\.(\w+))?$/;
-// A value of the line's nutrition (`ingredients.<i>.nutrition.kcal`) is reported on the nutrition field.
-const NUTRITION_VALUE_PATH = /^(ingredients\.\d+\.nutrition)\.(?:kcal|protein|fat|carbs)$/;
+const ROW_PATH = /^ingredients\.(\d+)(?:\.(\w+)(?:\.(\w+))?)?$/;
 
-function rowField(segment: string | undefined): RecipeRowField {
+/** The row field for the segments after `ingredients.<i>`; `undefined` for a path that is not a row field. */
+function rowField(segment: string | undefined, sub: string | undefined): RecipeRowField | undefined {
+  if (sub !== undefined) {
+    // Only a value of the nutrition has a third segment (`ingredients.<i>.nutrition.kcal`).
+    const field = NUTRITION_FIELDS.find((candidate) => candidate === sub);
+    return segment === "nutrition" && field !== undefined ? nutritionRowField(field) : undefined;
+  }
   switch (segment) {
     case undefined:
       return "row";
@@ -162,9 +240,9 @@ function rowField(segment: string | undefined): RecipeRowField {
 
 /**
  * Places validation issues on the form: `name` / `servings` / `steps` / `photo` / `ingredients` on
- * their fields, `ingredients.<i>[.<field>]` on the row sent at index `i` (`ingredients.<i>.nutrition.<value>`
- * counts as the row's `nutrition` field). Anything else (`payload`, an unknown path or row) is returned
- * in `general`.
+ * their fields, `ingredients.<i>[.<field>]` on the row sent at index `i` (`ingredients.<i>.nutrition` is
+ * the row's error about the values together, `ingredients.<i>.nutrition.<value>` the error of one value).
+ * Anything else (`payload`, an unknown path or row) is returned in `general`.
  */
 export function issuesToFieldErrors(
   issues: RecipeValidationIssue[],
@@ -180,11 +258,12 @@ export function issuesToFieldErrors(
       fields[field] ??= message;
       continue;
     }
-    const rowMatch = ROW_PATH.exec(path.replace(NUTRITION_VALUE_PATH, "$1"));
+    const rowMatch = ROW_PATH.exec(path);
     const key = rowMatch ? rowKeys[Number(rowMatch[1])] : undefined;
-    if (rowMatch && key !== undefined) {
+    const field = rowMatch ? rowField(rowMatch[2], rowMatch[3]) : undefined;
+    if (key !== undefined && field !== undefined) {
       const rowErrors = (rows[key] ??= {});
-      rowErrors[rowField(rowMatch[2])] ??= message;
+      rowErrors[field] ??= message;
       continue;
     }
     if (!general.includes(message)) {

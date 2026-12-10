@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildRecipePayload,
   createIngredientMatcher,
+  createNutritionEligibility,
   isBlankRow,
   issuesToFieldErrors,
   normalizeQuantity,
+  NUTRITION_PARTIAL_MESSAGE,
   recipeHref,
   recipeWarningMessage,
   rowsFromRecipe,
@@ -16,10 +18,12 @@ import {
 
 const OATS_ID = "3f2b6c1e-8d4a-4f5b-9c2e-1a2b3c4d5e6f";
 const MILK_ID = "4a3c7d2f-9e5b-4a6c-8d3f-2b3c4d5e6f70";
-const match = createIngredientMatcher([
+const OPTIONS = [
   { id: OATS_ID, name: "Płatki owsiane", hasNutrition: true },
   { id: MILK_ID, name: "Mleko", hasNutrition: false },
-]);
+];
+const match = createIngredientMatcher(OPTIONS);
+const needsNutrition = createNutritionEligibility(OPTIONS);
 
 function row(key: string, ingredientText: string, quantity: string, unit: RecipeFormRow["unit"] = "g"): RecipeFormRow {
   return { key, ingredientText, quantity, unit };
@@ -64,6 +68,7 @@ describe("buildRecipePayload", () => {
         rows: [row("a", "płatki owsiane", "80"), row("b", "", ""), row("c", "Awokado", "0,5", "piece")],
       },
       match,
+      needsNutrition,
     );
 
     expect(rowKeys).toEqual(["a", "c"]);
@@ -85,6 +90,7 @@ describe("validateRecipeForm + issuesToFieldErrors", () => {
         rows: [row("a", "", "", "g"), row("b", "", "2"), row("c", "Mleko", "abc", "ml")],
       },
       match,
+      needsNutrition,
     );
     const issues = validateRecipeForm(payload, { type: "image/gif", size: 10 });
     const { fieldErrors, general } = issuesToFieldErrors(issues, rowKeys);
@@ -104,6 +110,7 @@ describe("validateRecipeForm + issuesToFieldErrors", () => {
     const { payload, rowKeys } = buildRecipePayload(
       { name: "Woda", servings: "1", steps: "", rows: [row("a", "", "")] },
       match,
+      needsNutrition,
     );
     const { fieldErrors } = issuesToFieldErrors(validateRecipeForm(payload, null), rowKeys);
 
@@ -163,11 +170,12 @@ describe("nutrition on a payload line", () => {
     ]);
   });
 
-  it("maps nutrition paths onto the row's nutrition error (the first message wins), not onto general errors", () => {
+  it("maps a value's path onto that value on its row, the nutrition path onto the row-level error", () => {
     const { fieldErrors, general } = issuesToFieldErrors(
       [
         { path: "ingredients.0.nutrition.kcal", message: "Kalorie muszą być liczbą całkowitą." },
         { path: "ingredients.0.nutrition.carbs", message: "Węglowodany muszą być liczbą." },
+        { path: "ingredients.0.nutrition.kcal", message: "drugi komunikat kalorii" },
         { path: "ingredients.1.nutrition", message: "Ten sam składnik ma w przepisie różne wartości odżywcze." },
         { path: "ingredients.1.nutrition.unknown", message: "nieznane pole" },
         { path: "ingredients.1.unit.kcal", message: "nie jest wartością" },
@@ -176,10 +184,100 @@ describe("nutrition on a payload line", () => {
     );
 
     expect(fieldErrors.rows).toEqual({
-      a: { nutrition: "Kalorie muszą być liczbą całkowitą." },
+      a: { nutritionKcal: "Kalorie muszą być liczbą całkowitą.", nutritionCarbs: "Węglowodany muszą być liczbą." },
       b: { nutrition: "Ten sam składnik ma w przepisie różne wartości odżywcze." },
     });
     expect(general).toEqual(["nieznane pole", "nie jest wartością"]);
+  });
+});
+
+describe("createNutritionEligibility", () => {
+  it("asks for values for a new ingredient and for a catalog ingredient without values", () => {
+    expect(needsNutrition({ newName: "Awokado" })).toBe(true);
+    expect(needsNutrition({ ingredientId: MILK_ID })).toBe(true);
+  });
+
+  it("does not for a catalog ingredient that has values, an empty name or an unknown id", () => {
+    expect(needsNutrition({ ingredientId: OATS_ID })).toBe(false);
+    expect(needsNutrition({ newName: "" })).toBe(false);
+    expect(needsNutrition({ ingredientId: "00000000-0000-4000-8000-000000000000" })).toBe(false);
+  });
+});
+
+describe("buildRecipePayload: nutrition of a row", () => {
+  const full = { kcal: "155", protein: "1,6", fat: "0", carbs: " 34,5 " };
+
+  function build(rows: RecipeFormRow[]) {
+    return buildRecipePayload({ name: "Pasta", servings: "1", steps: "", rows }, match, needsNutrition);
+  }
+
+  it("sends all four values for a new ingredient, commas turned into dots", () => {
+    const { payload, nutritionIssues } = build([{ ...row("a", "Awokado", "1", "piece"), nutrition: full }]);
+
+    expect(nutritionIssues).toEqual([]);
+    expect(payload.ingredients).toEqual([
+      {
+        newName: "Awokado",
+        quantity: "1",
+        unit: "piece",
+        nutrition: { kcal: "155", protein: "1.6", fat: "0", carbs: "34.5" },
+      },
+    ]);
+    expect(validateRecipeForm(payload, null)).toEqual([]);
+  });
+
+  it("sends values for a catalog ingredient without them, not for one that has them", () => {
+    const { payload } = build([
+      { ...row("a", "mleko", "1", "l"), nutrition: full },
+      { ...row("b", "Płatki owsiane", "80"), nutrition: full },
+    ]);
+
+    expect(payload.ingredients[0]).toHaveProperty("nutrition");
+    expect(payload.ingredients[1]).not.toHaveProperty("nutrition");
+  });
+
+  it("drops typed values once the row no longer asks for them, without touching the typed text", () => {
+    const typed = { ...row("a", "Płatki owsiane", "80"), nutrition: full };
+    const { payload } = build([typed]);
+
+    expect(payload.ingredients[0]).not.toHaveProperty("nutrition");
+    expect(typed.nutrition).toEqual(full);
+  });
+
+  it("sends no nutrition when none of the four is filled (whitespace counts as empty) or the row has none", () => {
+    const { payload, nutritionIssues } = build([
+      { ...row("a", "Awokado", "1"), nutrition: { kcal: "", protein: " ", fat: "", carbs: "" } },
+      row("b", "Cebula", "1"),
+    ]);
+
+    expect(nutritionIssues).toEqual([]);
+    expect(payload.ingredients.map((line) => "nutrition" in line)).toEqual([false, false]);
+  });
+
+  it("reports a partly filled row on its nutrition path, by the index it is sent at, and does not send it", () => {
+    const { payload, rowKeys, nutritionIssues } = build([
+      row("blank", "", ""),
+      row("ok", "Cebula", "1"),
+      { ...row("partial", "Awokado", "1"), nutrition: { kcal: "155", protein: "", fat: "0", carbs: "1" } },
+    ]);
+
+    // the blank row is dropped, so the partial row is ingredients[1]
+    expect(rowKeys).toEqual(["ok", "partial"]);
+    expect(nutritionIssues).toEqual([{ path: "ingredients.1.nutrition", message: NUTRITION_PARTIAL_MESSAGE }]);
+    expect(payload.ingredients[1]).not.toHaveProperty("nutrition");
+    expect(NUTRITION_PARTIAL_MESSAGE).toBe("Uzupełnij wszystkie cztery wartości albo żadnej.");
+
+    const { fieldErrors } = issuesToFieldErrors(nutritionIssues, rowKeys);
+    expect(fieldErrors.rows).toEqual({ partial: { nutrition: NUTRITION_PARTIAL_MESSAGE } });
+  });
+
+  it("leaves the shared schema to judge the values: a bad one comes back on its own value of the row", () => {
+    const { payload, rowKeys } = build([
+      { ...row("a", "Awokado", "1"), nutrition: { kcal: "155,5", protein: "1", fat: "1", carbs: "1" } },
+    ]);
+    const { fieldErrors } = issuesToFieldErrors(validateRecipeForm(payload, null), rowKeys);
+
+    expect(fieldErrors.rows).toEqual({ a: { nutritionKcal: "Kalorie muszą być liczbą całkowitą." } });
   });
 });
 

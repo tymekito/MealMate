@@ -3,8 +3,10 @@ import {
   EMPTY_FIELD_ERRORS,
   FIX_FIELDS_MESSAGE,
   NETWORK_ERROR_MESSAGE,
+  NUTRITION_ROW_ERROR_FIELDS,
   buildRecipePayload,
   createIngredientMatcher,
+  createNutritionEligibility,
   issuesToFieldErrors,
   recipeHref,
   rowsFromRecipe,
@@ -48,10 +50,12 @@ interface Options {
 
 type RowPatch = Partial<Omit<RecipeFormRow, "key">>;
 
-const ROW_FIELD_FOR: Record<keyof RowPatch, RecipeRowField> = {
-  ingredientText: "ingredient",
-  quantity: "quantity",
-  unit: "unit",
+// The error targets cleared when a row field changes (any nutrition value clears all of them: the macros are checked together).
+const ROW_FIELD_FOR: Record<keyof RowPatch, readonly RecipeRowField[]> = {
+  ingredientText: ["ingredient"],
+  quantity: ["quantity"],
+  unit: ["unit"],
+  nutrition: NUTRITION_ROW_ERROR_FIELDS,
 };
 
 function emptyRow(key: string): RecipeFormRow {
@@ -92,6 +96,7 @@ export function useRecipeForm({ mode, ingredients, initial, preview }: Options) 
   const saving = useRef(false);
 
   const match = useMemo(() => createIngredientMatcher(ingredients), [ingredients]);
+  const needsNutrition = useMemo(() => createNutritionEligibility(ingredients), [ingredients]);
 
   function clearField(field: RecipeFormField) {
     setFieldErrors((current) =>
@@ -135,7 +140,9 @@ export function useRecipeForm({ mode, ingredients, initial, preview }: Options) 
       }
       const next = { ...rowErrors, row: undefined };
       for (const field of Object.keys(patch) as (keyof RowPatch)[]) {
-        next[ROW_FIELD_FOR[field]] = undefined;
+        for (const target of ROW_FIELD_FOR[field]) {
+          next[target] = undefined;
+        }
       }
       return { ...current, rows: { ...current.rows, [key]: next } };
     });
@@ -177,8 +184,12 @@ export function useRecipeForm({ mode, ingredients, initial, preview }: Options) 
       return;
     }
 
-    const { payload, rowKeys } = buildRecipePayload({ name, servings, steps, rows }, match);
-    const issues = validateRecipeForm(payload, photo);
+    const { payload, rowKeys, nutritionIssues } = buildRecipePayload(
+      { name, servings, steps, rows },
+      match,
+      needsNutrition,
+    );
+    const issues = [...nutritionIssues, ...validateRecipeForm(payload, photo)];
     if (issues.length > 0) {
       showIssues(issues, rowKeys);
       return;
@@ -240,6 +251,7 @@ export function useRecipeForm({ mode, ingredients, initial, preview }: Options) 
     fieldErrors,
     formError,
     match,
+    needsNutrition,
     setName,
     setServings,
     setSteps,

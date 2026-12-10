@@ -369,27 +369,27 @@ Test przeglądarkowy obu ścieżek, aktualizacja dokumentów, które zakazywały
 
 #### Automated
 
-- [x] 2.1 Testy jednostkowe helperów, schematów i mapowania błędów przechodzą: `npm test`
-- [x] 2.2 Testy integracyjne trasy PATCH i zapisu przepisu z wartościami przechodzą: `npm run test:integration`
-- [x] 2.3 Typy i lint przechodzą: `npx astro check` oraz `npm run lint`
+- [x] 2.1 Testy jednostkowe helperów, schematów i mapowania błędów przechodzą: `npm test` — b1762ba
+- [x] 2.2 Testy integracyjne trasy PATCH i zapisu przepisu z wartościami przechodzą: `npm run test:integration` — b1762ba
+- [x] 2.3 Typy i lint przechodzą: `npx astro check` oraz `npm run lint` — b1762ba
 
 #### Manual
 
-- [x] 2.4 Trasa PATCH sprawdzona ręcznie na lokalnym serwerze: 401 bez sesji, 400 dla złych danych, 404 dla nieistniejącego składnika, 200 dla poprawnych
+- [x] 2.4 Trasa PATCH sprawdzona ręcznie na lokalnym serwerze: 401 bez sesji, 400 dla złych danych, 404 dla nieistniejącego składnika, 200 dla poprawnych — b1762ba
 
 ### Phase 3: Wspólny komponent i formularz przepisu
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe (payload z wartościami, mapowanie błędów, helpery komponentu) przechodzą: `npm test`
-- [ ] 3.2 Lint i strażnik tokenów przechodzą: `npm run lint` oraz `npm run lint:ui`
-- [ ] 3.3 Kontrola typów i build przechodzą: `npx astro check` oraz `npm run build`
+- [x] 3.1 Testy jednostkowe (payload z wartościami, mapowanie błędów, helpery komponentu) przechodzą: `npm test`
+- [x] 3.2 Lint i strażnik tokenów przechodzą: `npm run lint` oraz `npm run lint:ui`
+- [x] 3.3 Kontrola typów i build przechodzą: `npx astro check` oraz `npm run build`
 
 #### Manual
 
-- [ ] 3.4 W formularzu nowy składnik jest żółty, przycisk „Uzupełnij wartości” rozwija pola, a pola 100 g i 1 kg są sprzężone (np. 15,5 g/kg daje 1,6 g/100 g); kcal nie przyjmuje przecinka
-- [ ] 3.5 Zapis przepisu z wartościami zapisuje je w katalogu, a przepis pokazuje pełne makro
-- [ ] 3.6 Stany w `/dev/kitchen-sink` wyglądają poprawnie (kontrast żółtego, fokus, obsługa jedną ręką na telefonie)
+- [x] 3.4 W formularzu nowy składnik jest żółty, przycisk „Uzupełnij wartości” rozwija pola, a pola 100 g i 1 kg są sprzężone (np. 15,5 g/kg daje 1,6 g/100 g); kcal nie przyjmuje przecinka
+- [x] 3.5 Zapis przepisu z wartościami zapisuje je w katalogu, a przepis pokazuje pełne makro
+- [x] 3.6 Stany w `/dev/kitchen-sink` wyglądają poprawnie (kontrast żółtego, fokus, obsługa jedną ręką na telefonie)
 
 ### Phase 4: Strona przepisu
 

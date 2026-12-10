@@ -1,12 +1,16 @@
 import React, { useId } from "react";
-import { CircleAlert, Plus, Trash2 } from "lucide-react";
+import { CircleAlert, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useRecipeForm, type RecipeFormInitial, type RecipeFormPreview } from "@/components/hooks/useRecipeForm";
+import { FieldError } from "@/components/recipes/FieldError";
+import { IngredientNutritionFields } from "@/components/recipes/IngredientNutritionFields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Constants } from "@/db/database.types";
+import { describedBy } from "@/lib/aria";
+import { EMPTY_NUTRITION_DRAFT } from "@/lib/services/nutrition-draft";
 import type { IngredientOption } from "@/lib/services/recipe-form";
 import { unitLabel } from "@/lib/services/recipes";
 import type { MeasureUnit } from "@/types";
@@ -26,24 +30,6 @@ const UNITS = Constants.public.Enums.measure_unit;
 // A native <select> styled like the shadcn Input (role tokens only).
 const selectClass =
   "border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 h-11 w-full min-w-0 rounded-md border bg-transparent px-3 text-base shadow-xs transition outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-
-/** The ids of the description elements that are actually rendered, for `aria-describedby`. */
-function describedBy(...ids: (string | false | null | undefined)[]): string | undefined {
-  const present = ids.filter((id): id is string => typeof id === "string" && id !== "");
-  return present.length > 0 ? present.join(" ") : undefined;
-}
-
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
-  if (message === undefined) {
-    return null;
-  }
-  return (
-    <p id={id} className="text-destructive flex items-start gap-1.5 text-sm">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      {message}
-    </p>
-  );
-}
 
 /**
  * The recipe form, the same fields for adding and editing: name, servings, ingredient rows with
@@ -132,12 +118,22 @@ export default function RecipeForm({ mode, ingredients, initial, photoUrl, previ
                 const number = index + 1;
                 const errors = fieldErrors.rows[row.key] ?? {};
                 const ref = row.ingredientText.trim() === "" ? null : form.match(row.ingredientText);
-                const isNew = ref !== null && "newName" in ref;
+                const needsNutrition = ref !== null && form.needsNutrition(ref);
+                const nutritionHint =
+                  ref !== null && "newName" in ref
+                    ? "nowy składnik — brak wartości odżywczych"
+                    : "składnik bez wartości odżywczych w katalogu";
+                const nutritionErrors = {
+                  kcal: errors.nutritionKcal,
+                  protein: errors.nutritionProtein,
+                  fat: errors.nutritionFat,
+                  carbs: errors.nutritionCarbs,
+                };
                 const rowErrorId = errors.row !== undefined && ids.row(row.key, "row-error");
                 const ingredientErrorId = errors.ingredient !== undefined && ids.row(row.key, "ingredient-error");
                 const quantityErrorId = errors.quantity !== undefined && ids.row(row.key, "quantity-error");
                 const unitErrorId = errors.unit !== undefined && ids.row(row.key, "unit-error");
-                const newHintId = isNew && ids.row(row.key, "new-hint");
+                const newHintId = needsNutrition && ids.row(row.key, "new-hint");
 
                 return (
                   <li key={row.key} className="bg-muted/30 flex flex-col gap-3 rounded-lg border p-3">
@@ -156,12 +152,29 @@ export default function RecipeForm({ mode, ingredients, initial, photoUrl, previ
                         aria-invalid={errors.ingredient !== undefined || errors.row !== undefined}
                         aria-describedby={describedBy(ingredientErrorId, rowErrorId, newHintId)}
                       />
-                      {isNew && (
-                        <p id={ids.row(row.key, "new-hint")} className="text-muted-foreground text-sm">
-                          nowy składnik — wartości odżywcze uzupełnisz później
-                        </p>
-                      )}
                       <FieldError id={ids.row(row.key, "ingredient-error")} message={errors.ingredient} />
+                      {needsNutrition && (
+                        <div className="border-warning/40 bg-warning/10 flex flex-col gap-3 rounded-lg border p-3">
+                          <p id={ids.row(row.key, "new-hint")} className="text-warning flex items-start gap-2 text-sm">
+                            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                            {nutritionHint}
+                          </p>
+                          <IngredientNutritionFields
+                            idPrefix={ids.row(row.key, "nutrition")}
+                            values={row.nutrition ?? EMPTY_NUTRITION_DRAFT}
+                            onChange={(field, text) => {
+                              form.updateRow(row.key, {
+                                nutrition: { ...(row.nutrition ?? EMPTY_NUTRITION_DRAFT), [field]: text },
+                              });
+                            }}
+                            errors={nutritionErrors}
+                            rowError={errors.nutrition}
+                            // Starts open when values were typed (or a preview sets them up); errors open it too.
+                            defaultOpen={row.nutrition !== undefined}
+                            disabled={saving}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-end gap-2">

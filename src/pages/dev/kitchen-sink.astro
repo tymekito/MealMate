@@ -19,11 +19,14 @@ import {
   NETWORK_ERROR_MESSAGE,
   buildRecipePayload,
   createIngredientMatcher,
+  createNutritionEligibility,
   issuesToFieldErrors,
   validateRecipeForm,
   type IngredientOption,
+  type RecipeFormRow,
   type RecipeFormValues,
 } from "@/lib/services/recipe-form";
+import { EMPTY_NUTRITION_DRAFT, type NutritionDraft } from "@/lib/services/nutrition-draft";
 import { planErrorMessage, summarizeDay, toDashboardToday } from "@/lib/services/meal-plan";
 import { dayOptions, formatShoppingItem, shoppingErrorMessage } from "@/lib/services/shopping-list";
 import type {
@@ -379,7 +382,10 @@ const formIngredients: IngredientOption[] = [
   { id: "00000000-0000-4000-8000-000000000022", name: "Jabłko", hasNutrition: true },
   { id: "00000000-0000-4000-8000-000000000023", name: "Mleko", hasNutrition: true },
   { id: "00000000-0000-4000-8000-000000000024", name: "Płatki owsiane", hasNutrition: true },
+  { id: "00000000-0000-4000-8000-000000000025", name: "Tofu", hasNutrition: false },
 ];
+const formMatch = createIngredientMatcher(formIngredients);
+const formNeedsNutrition = createNutritionEligibility(formIngredients);
 const editInitial: RecipeFormInitial = {
   id: "00000000-0000-4000-8000-000000000011",
   name: "Owsianka z jabłkiem",
@@ -413,11 +419,40 @@ const invalidValues: RecipeFormValues = {
     { key: "row-1", ingredientText: "Mleko", quantity: "pół", unit: "ml" },
   ],
 };
-const invalid = buildRecipePayload(invalidValues, createIngredientMatcher(formIngredients));
+const invalid = buildRecipePayload(invalidValues, formMatch, formNeedsNutrition);
 const invalidErrors = issuesToFieldErrors(
   validateRecipeForm(invalid.payload, { type: "image/gif", size: 1024 }),
   invalid.rowKeys,
 );
+
+// Nutrition values of a new ingredient: collapsed (none typed), open and empty, filled, and with errors.
+const nutritionRow = (ingredientText: string, nutrition?: NutritionDraft): RecipeFormRow => ({
+  key: "row-0",
+  ingredientText,
+  quantity: "1",
+  unit: "piece",
+  nutrition,
+});
+const nutritionValues = (rows: RecipeFormRow[]): RecipeFormValues => ({
+  name: "Pasta z awokado",
+  servings: "1",
+  steps: "Rozgnieć awokado widelcem.",
+  rows,
+});
+// The errors come from the real helpers: a partly filled row (client) and values the schema rejects.
+const nutritionPartial = buildRecipePayload(
+  nutritionValues([nutritionRow("Awokado", { kcal: "160", protein: "2", fat: "", carbs: "" })]),
+  formMatch,
+  formNeedsNutrition,
+);
+const nutritionPartialErrors = issuesToFieldErrors(nutritionPartial.nutritionIssues, nutritionPartial.rowKeys);
+const nutritionBad = buildRecipePayload(
+  nutritionValues([nutritionRow("Awokado", { kcal: "160,5", protein: "abc", fat: "14,7", carbs: "8,5" })]),
+  formMatch,
+  formNeedsNutrition,
+);
+const nutritionBadErrors = issuesToFieldErrors(validateRecipeForm(nutritionBad.payload, null), nutritionBad.rowKeys);
+const nutritionFilled: NutritionDraft = { kcal: "160", protein: "2", fat: "14,7", carbs: "8,5" };
 
 const formStates: {
   id: string;
@@ -448,6 +483,46 @@ const formStates: {
     label: "wiersz z nowym składnikiem („Awokado” spoza katalogu)",
     mode: "create",
     preview: filledValues,
+  },
+  {
+    id: "form-nutrition-empty",
+    label: "nowy składnik — wartości odżywcze rozwinięte, puste pola",
+    mode: "create",
+    preview: nutritionValues([nutritionRow("Awokado", EMPTY_NUTRITION_DRAFT)]),
+  },
+  {
+    id: "form-nutrition-filled",
+    label: "nowy składnik — wartości odżywcze wypełnione (na 100 g i na 1 kg)",
+    mode: "create",
+    preview: nutritionValues([nutritionRow("Awokado", nutritionFilled)]),
+  },
+  {
+    id: "form-nutrition-partial",
+    label: "nowy składnik — wypełnione tylko część wartości (błąd klienta)",
+    mode: "create",
+    preview: {
+      ...nutritionValues([nutritionRow("Awokado", { kcal: "160", protein: "2", fat: "", carbs: "" })]),
+      status: "error",
+      fieldErrors: nutritionPartialErrors.fieldErrors,
+      formError: FIX_FIELDS_MESSAGE,
+    },
+  },
+  {
+    id: "form-nutrition-invalid",
+    label: "nowy składnik — błędy walidacji pól wartości odżywczych",
+    mode: "create",
+    preview: {
+      ...nutritionValues([nutritionRow("Awokado", { kcal: "160,5", protein: "abc", fat: "14,7", carbs: "8,5" })]),
+      status: "error",
+      fieldErrors: nutritionBadErrors.fieldErrors,
+      formError: FIX_FIELDS_MESSAGE,
+    },
+  },
+  {
+    id: "form-catalog-no-nutrition",
+    label: "składnik z katalogu bez wartości odżywczych („Tofu”)",
+    mode: "create",
+    preview: nutritionValues([nutritionRow("Tofu")]),
   },
   {
     id: "form-invalid",
