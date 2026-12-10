@@ -40,7 +40,7 @@ Reviewed range: 348b1e2..16ff472 (7 commits, 37 files outside the change folder,
   - Tradeoff: A value like 1.55 pasted into the API is refused, so the client must round first (the form already does).
   - Confidence: MED — depends on whether callers other than the form exist.
   - Blind spot: Floating-point representation of decimals (needs a tolerance check, as in `toScaled`).
-- **Decision**: PENDING
+- **Decision**: FIXED via Fix A (2026-12-10): protein, fat and carbs are rounded to one decimal (half up) in `ingredientNutritionSchema` after the range check, so the sum rule and the database see the same stored value; unit tests and an API integration test (database read back) pin it.
 
 ### F2 — Two members saving recipes with the same ingredients in different order can deadlock
 
@@ -120,7 +120,7 @@ Reviewed range: 348b1e2..16ff472 (7 commits, 37 files outside the change folder,
 - **Location**: src/test/api/ingredient-nutrition.integration.test.ts, src/lib/assistant/add-recipe.test.ts
 - **Detail**: Not covered: (a) values with more than 6 decimals where zod and the database disagree (F1); (b) the 500 path of the PATCH route (a database error mapped to `save_failed`); (c) a pin that the assistant's `add_recipe` never passes `nutrition` to `save_recipe`. (c) is correct by construction today, but it guards against a prompt-injected overwrite of the shared catalog if someone later widens the lines the assistant builds.
 - **Fix**: Add the three tests, (a) together with the F1 fix and (c) as a unit test next to `add-recipe.test.ts`.
-- **Decision**: PENDING
+- **Decision**: PENDING (part (a), values with many decimals, is covered by the F1 fix tests; (b) and (c) remain open)
 
 ### F10 — Two places where the plan text differs from the shipped behaviour
 

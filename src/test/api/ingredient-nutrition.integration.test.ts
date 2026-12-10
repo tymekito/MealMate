@@ -101,6 +101,44 @@ describe("PATCH /api/ingredients/<id>/nutrition", () => {
     });
   });
 
+  it("stores protein, fat and carbs rounded to one decimal, and accepts a sum that is over 101 only before rounding", async () => {
+    // Review finding F1: zod used to check the sum on a 6-decimal rounding while the database sums the exact numerics.
+    // 50.0000004 + 50.0000004 + 0.9999999 = 101.0000007 exactly (over the limit as sent); rounded it is 50 + 50 + 1 = 101.
+    const { id } = await seedIngredient();
+
+    const response = await patch(b, id, { kcal: 400, protein: 50.0000004, fat: 50.0000004, carbs: 0.9999999 });
+
+    expect(response.status).toBe(200);
+    // The database holds the one-decimal values (read back, not taken from the response).
+    expect(await readRow(a, id)).toMatchObject({
+      kcal_per_100g: 400,
+      protein_per_100g: 50,
+      fat_per_100g: 50,
+      carbs_per_100g: 1,
+    });
+
+    // 1.55 -> 1.6 (half up) is what ends up stored.
+    const second = await patch(a, id, { kcal: 100, protein: 1.55, fat: 1.54, carbs: 20.04 });
+    expect(second.status).toBe(200);
+    expect(await readRow(b, id)).toMatchObject({
+      kcal_per_100g: 100,
+      protein_per_100g: 1.6,
+      fat_per_100g: 1.5,
+      carbs_per_100g: 20,
+    });
+  });
+
+  it("answers 400 for a macro sum that is over the limit once rounded, and leaves the row untouched", async () => {
+    const { id } = await seedIngredient();
+    const before = await readRow(a, id);
+
+    // 33.6666665 x 3 rounds to 33.7 x 3 = 101.1 (the exact sum, 100.9999995, would have slipped through).
+    const response = await patch(b, id, { kcal: 300, protein: 33.6666665, fat: 33.6666665, carbs: 33.6666665 });
+
+    expect(response.status).toBe(400);
+    expect(await readRow(a, id)).toEqual(before);
+  });
+
   it("does not rename the ingredient: other keys in the body are ignored", async () => {
     const { id, name } = await seedIngredient();
 

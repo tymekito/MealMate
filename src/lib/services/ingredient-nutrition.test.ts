@@ -115,6 +115,38 @@ describe("ingredientNutritionSchema", () => {
     expect(errors({ carbs: 101 })).toEqual({ carbs: "Węglowodany muszą wynosić od 0 do 100 g na 100 g." });
   });
 
+  it("rounds protein, fat and carbs to one decimal, half up; kcal is never rounded (a fraction is refused)", () => {
+    // 1.55 -> 1.6 and 1.54 -> 1.5 (half up on the exact decimal); 20.04 -> 20; 0.05 -> 0.1.
+    const parsed = ingredientNutritionSchema.parse({ kcal: 100, protein: 1.55, fat: 1.54, carbs: "20.04" });
+    expect(parsed).toEqual({ kcal: 100, protein: 1.6, fat: 1.5, carbs: 20 });
+    expect(ingredientNutritionSchema.parse({ kcal: 0, protein: 0.05, fat: 0, carbs: 0 }).protein).toBe(0.1);
+    expect(errors({ kcal: 100.04 })).toEqual({ kcal: "Kalorie muszą być liczbą całkowitą." });
+  });
+
+  it("checks the range on the value as sent, before rounding: -0.04 and 100.04 are refused", () => {
+    // Rounding would turn -0.04 into 0 and 100.04 into 100; the member typed an out-of-range number, so say so.
+    expect(errors({ protein: -0.04 })).toEqual({ protein: "Białko musi wynosić od 0 do 100 g na 100 g." });
+    expect(errors({ fat: 100.04 })).toEqual({ fat: "Tłuszcz musi wynosić od 0 do 100 g na 100 g." });
+  });
+
+  it("applies the macro sum rule to the rounded values, so it agrees with the database's exact sum", () => {
+    // Review finding F1. 50.0000004 + 50.0000004 + 0.9999999 = 101.0000007 exactly: the database would refuse it
+    // as sent. Rounded first (50 + 50 + 1 = 101), it is accepted AND stored as 101, which the database accepts.
+    const accepted = ingredientNutritionSchema.parse({
+      kcal: 400,
+      protein: 50.0000004,
+      fat: 50.0000004,
+      carbs: 0.9999999,
+    });
+    expect(accepted).toEqual({ kcal: 400, protein: 50, fat: 50, carbs: 1 });
+    expect(accepted.protein + accepted.fat + accepted.carbs).toBeLessThanOrEqual(101);
+    // The reverse: 33.6666665 x 3 = 100.9999995 exactly (the database would accept it as sent), but each rounds to
+    // 33.7 and the rounded sum 101.1 is over the limit, so it is refused instead of being stored as 101.1.
+    expect(errors({ protein: 33.6666665, fat: 33.6666665, carbs: 33.6666665 })).toEqual({
+      "": "Białko, tłuszcz i węglowodany razem nie mogą przekraczać 101 g na 100 g.",
+    });
+  });
+
   it("accepts protein + fat + carbs = 101 and rejects 101.1", () => {
     // 50.5 + 25.3 + 25.2 = 101.0, which in floating point is not exactly 101.
     expect(ingredientNutritionSchema.safeParse({ kcal: 400, protein: 50.5, fat: 25.3, carbs: 25.2 }).success).toBe(

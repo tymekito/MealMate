@@ -102,16 +102,26 @@ function nutritionNumber(
   );
 }
 
-function macroField(messages: { required: string; notNumber: string }, subject: string) {
+function macroField(
+  field: Exclude<NutritionField, "kcal">,
+  messages: { required: string; notNumber: string },
+  subject: string,
+) {
   const range = `${subject} od 0 do ${String(MACRO_PER_100G_MAX)} g na 100 g.`;
-  return nutritionNumber(messages, (schema) => schema.min(0, range).max(MACRO_PER_100G_MAX, range));
+  // The range is checked on the value as sent; then it is rounded to one decimal (half up), like the form
+  // does. The macro sum below and the database's exact sum (`ingredients_nutrition_ranges`) therefore both see
+  // the one-decimal number that is stored, so the schema and the constraint cannot disagree.
+  return nutritionNumber(messages, (schema) => schema.min(0, range).max(MACRO_PER_100G_MAX, range)).transform((value) =>
+    roundNutritionValue(field, value),
+  );
 }
 
 const kcalRange = `Kalorie muszą wynosić od 0 do ${String(KCAL_PER_100G_MAX)} kcal na 100 g.`;
 
 /**
  * The nutrition values of an ingredient per 100 g, with error messages in Polish: kcal a whole number
- * 0..900, protein / fat / carbs 0..100 each, the three macros together at most 101.
+ * 0..900, protein / fat / carbs 0..100 each (the parsed value is rounded to one decimal, half up), the three
+ * macros together at most 101 (checked on the rounded values).
  */
 export const ingredientNutritionSchema = z
   .object(
@@ -119,9 +129,18 @@ export const ingredientNutritionSchema = z
       kcal: nutritionNumber({ required: "Podaj kalorie.", notNumber: "Kalorie muszą być liczbą." }, (schema) =>
         schema.int("Kalorie muszą być liczbą całkowitą.").min(0, kcalRange).max(KCAL_PER_100G_MAX, kcalRange),
       ),
-      protein: macroField({ required: "Podaj białko.", notNumber: "Białko musi być liczbą." }, "Białko musi wynosić"),
-      fat: macroField({ required: "Podaj tłuszcz.", notNumber: "Tłuszcz musi być liczbą." }, "Tłuszcz musi wynosić"),
+      protein: macroField(
+        "protein",
+        { required: "Podaj białko.", notNumber: "Białko musi być liczbą." },
+        "Białko musi wynosić",
+      ),
+      fat: macroField(
+        "fat",
+        { required: "Podaj tłuszcz.", notNumber: "Tłuszcz musi być liczbą." },
+        "Tłuszcz musi wynosić",
+      ),
       carbs: macroField(
+        "carbs",
         { required: "Podaj węglowodany.", notNumber: "Węglowodany muszą być liczbą." },
         "Węglowodany muszą wynosić",
       ),
