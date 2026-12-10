@@ -1,7 +1,7 @@
 ---
 change_id: ingredient-nutrition-editing
 title: Uzupełnianie i edycja wartości odżywczych składnika z formularza i strony przepisu
-status: implemented
+status: impl_reviewed
 created: 2026-12-10
 updated: 2026-12-10
 archived_at: null
