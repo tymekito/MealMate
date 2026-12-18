@@ -35,6 +35,7 @@ npm run dev                    # http://localhost:4321
 ```
 
 Asystent działa, gdy ustawiony jest `OPENROUTER_API_KEY` albo `ANTHROPIC_API_KEY` (OpenRouter ma pierwszeństwo). Bez klucza reszta aplikacji działa normalnie.
+Przy dodawaniu przepisu asystent może wyszukać w sieci przybliżone wartości odżywcze składników bez wartości (narzędzie `calculate_ingredient_macros`, przez wyszukiwanie bramki, ok. 0,01 USD za wyszukiwanie); wartości trafiają do katalogu dopiero po zatwierdzeniu szkicu i można je poprawić na stronie przepisu.
 
 ## Testy i jakość
 

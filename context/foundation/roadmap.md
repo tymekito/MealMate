@@ -3,7 +3,7 @@ project: "MealMate"
 version: 1
 status: draft
 created: 2026-11-03
-updated: 2026-12-09
+updated: 2026-12-18
 prd_version: 1
 main_goal: low-complexity
 top_blocker: decisions
@@ -87,7 +87,7 @@ Foundations poniżej zakładają, że to już istnieje i NIE budują tego od now
 - **Blockers:** —
 - **Unknowns:**
   - Co, gdy składnika nie ma w bazie wartości odżywczych lub przeliczników (np. ostrzeżenie przy przepisie / pozycji listy) — Owner: użytkownik. Block: no. (reszta PRD Open Question 8)
-- **Decisions:** Źródło wartości odżywczych (PRD Open Question 3) i przeliczników na gramy (PRD Open Question 8) — dane w bazie, wpisywane ręcznie przez użytkownika podczas testów; bez zewnętrznego API (rozstrzygnięte 2026-11-03).
+- **Decisions:** Źródło wartości odżywczych (PRD Open Question 3) i przeliczników na gramy (PRD Open Question 8) — dane w bazie, wpisywane ręcznie przez użytkownika podczas testów; bez zewnętrznego API (rozstrzygnięte 2026-11-03). Wyjątek (2026-12-18, zmiana `ai-recipe-ingredient-macros`): asystent czatu szuka przybliżonych wartości odżywczych składników bez wartości przez wyszukiwanie w sieci bramki modelu (ok. 0,01 USD za wyszukiwanie, w budżecie asystenta); wartości są oznaczone jako przybliżone na karcie szkicu i edytowalne na stronie przepisu.
 - **Risk:** Dane wpisywane ręcznie oznaczają, że wyliczenia są tak dobre jak zawartość tabel — przy pustej lub niepełnej bazie kcal i sumy na liście zakupów będą niepełne, co zagraża guardrailowi „nic nie brakuje, nic nie jest zdublowane”; brakujący składnik musi być widoczny, nie cicho pomijany.
 - **Status:** done
 

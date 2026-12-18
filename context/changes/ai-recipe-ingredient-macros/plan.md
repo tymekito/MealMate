@@ -308,23 +308,23 @@ Brak migracji bazy: `save_recipe`, polityki i check zakresów są już wdrożone
 
 #### Automated
 
-- [x] 3.1 Testy jednostkowe (schemat z `nutrition`, ochrona wypełnionych składników, karta, komunikat po zapisie, `find_ingredients`, prompt): `npm test`
-- [x] 3.2 Testy integracyjne zapisu przechodzą: `npm run test:integration`
-- [x] 3.3 Lint, typy i budowa przechodzą: `npm run lint`, `npx astro check`, `npm run build`
+- [x] 3.1 Testy jednostkowe (schemat z `nutrition`, ochrona wypełnionych składników, karta, komunikat po zapisie, `find_ingredients`, prompt): `npm test` — 4bb5447
+- [x] 3.2 Testy integracyjne zapisu przechodzą: `npm run test:integration` — 4bb5447
+- [x] 3.3 Lint, typy i budowa przechodzą: `npm run lint`, `npx astro check`, `npm run build` — 4bb5447
 
 #### Manual
 
-- [ ] 3.4 Karta szkicu z przepisem na żywym modelu pokazuje makro i oznaczenie szacunku (patrz faza 4)
+- [x] 3.4 Karta szkicu z przepisem na żywym modelu pokazuje makro i oznaczenie szacunku (patrz faza 4)
 
 ### Phase 4: Weryfikacja na żywo i dokumentacja
 
 #### Automated
 
-- [ ] 4.1 Całość przechodzi: `npm test`, `npm run lint`, `npx astro check`, `npm run build`
+- [x] 4.1 Całość przechodzi: `npm test`, `npm run lint`, `npx astro check`, `npm run build`
 
 #### Manual
 
-- [ ] 4.2 Przepis z nowymi składnikami: `find_ingredients` → `calculate_ingredient_macros`, karta z makro i oznaczeniem szacunku, składnik bez wiarygodnych wartości w „Nie wliczono do makro”
+- [x] 4.2 Przepis z nowymi składnikami: `find_ingredients` → `calculate_ingredient_macros`, karta z makro i oznaczeniem szacunku, składnik bez wiarygodnych wartości w „Nie wliczono do makro”
 - [ ] 4.3 Po zatwierdzeniu: makro na stronie przepisu, edycja wartości działa, wpis w `ai_usage` zawiera koszt wyszukiwań
-- [ ] 4.4 Przepis ze znanymi składnikami z wartościami nie wywołuje narzędzia i nie zmienia wartości
-- [ ] 4.5 Błąd wyszukiwania: agent mówi, że nie udało się ustalić wartości, szkic powstaje bez nich
+- [x] 4.4 Przepis ze znanymi składnikami z wartościami nie wywołuje narzędzia i nie zmienia wartości
+- [x] 4.5 Błąd wyszukiwania: agent mówi, że nie udało się ustalić wartości, szkic powstaje bez nich
