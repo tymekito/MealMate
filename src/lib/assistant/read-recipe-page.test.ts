@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/database.types";
-import { ReadToolError, toReadTools } from "@/lib/assistant/actions";
+import { ReadToolError, toReadTools, type ReadToolModel } from "@/lib/assistant/actions";
 import { createReadRecipePageTool, readRecipePageTool } from "@/lib/assistant/read-recipe-page";
 import { PageFetchError, type FetchedPage } from "@/lib/services/page-fetch";
 
@@ -51,8 +51,8 @@ function setup(result: FetchedPage | Error) {
   return { tool, fetchPage };
 }
 
-/** The page tool never touches the session; a stub only satisfies the read tool context. */
-const session = { supabase: {} as SupabaseClient<Database>, userId: "user-1" };
+/** The page tool touches neither the session nor the model client; stubs only satisfy the read tool context. */
+const session = { supabase: {} as SupabaseClient<Database>, userId: "user-1", model: {} as ReadToolModel };
 
 const ctx = { ...session, memberUrls: [URL_A] };
 

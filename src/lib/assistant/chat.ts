@@ -11,6 +11,7 @@ import {
   type AssistantAction,
   type AssistantActionContext,
   type AssistantReadTool,
+  type ReadToolModel,
 } from "@/lib/assistant/actions";
 import { log } from "@/lib/log";
 import { formatPlanDate } from "@/lib/services/meal-plan";
@@ -18,10 +19,10 @@ import { extractMemberUrls } from "@/lib/services/page-url";
 import type { AssistantDraftDTO } from "@/types";
 
 /**
- * Upper bound on model calls handling one member message: an ingredient lookup, a page read, the proposal,
- * the reply and one retry.
+ * Upper bound on model calls handling one member message: a web-search macro lookup, a page read, an
+ * ingredient catalog lookup, the proposal, the reply and one retry.
  */
-export const MAX_MODEL_CALLS_PER_TURN = 5;
+export const MAX_MODEL_CALLS_PER_TURN = 6;
 
 const MAX_TOKENS = 4096;
 
@@ -67,6 +68,8 @@ export interface AssistantTurnDeps {
   today: string;
   /** Model id as the chosen gateway names it. */
   model: string;
+  /** The gateway's web search server tool definition (`maxUses` caps searches per request), for read tools. */
+  webSearchTool: (maxUses: number) => Anthropic.ToolUnion;
 }
 
 export interface AssistantTurnResult {
@@ -150,6 +153,7 @@ async function runReadTool(
   truncated: boolean,
   context: AssistantActionContext,
   memberUrls: string[],
+  model: ReadToolModel,
 ): Promise<Anthropic.ToolResultBlockParam> {
   if (truncated) {
     return toolError(toolUse, "Odpowiedź została ucięta, więc dane narzędzia mogą być niepełne. Spróbuj ponownie.");
@@ -159,7 +163,7 @@ async function runReadTool(
     return toolError(toolUse, `Nieprawidłowe dane narzędzia:\n${z.prettifyError(parsed.error)}`);
   }
   try {
-    const content = await tool.run(parsed.data, { ...context, memberUrls });
+    const content = await tool.run(parsed.data, { ...context, memberUrls, model });
     return { type: "tool_result", tool_use_id: toolUse.id, content };
   } catch (error) {
     if (error instanceof ReadToolError) {
@@ -184,6 +188,12 @@ export async function runAssistantTurn(
   const toolDefinitions = [...toTools(deps.actions), ...toReadTools(deps.readTools)];
   const tools = toolDefinitions.length > 0 ? toolDefinitions : undefined;
   const memberUrls = deps.readTools.length > 0 ? memberUrlsFrom(history) : [];
+  const model: ReadToolModel = {
+    createMessage: (params) => deps.createMessage(params),
+    recordUsage: (usedModel, usage) => deps.recordUsage(usedModel, usage),
+    name: deps.model,
+    webSearchTool: (maxUses) => deps.webSearchTool(maxUses),
+  };
   const appendedMessages: Anthropic.MessageParam[] = [];
   const texts: string[] = [];
   const drafts: AssistantDraftDTO[] = [];
@@ -226,7 +236,7 @@ export async function runAssistantTurn(
       const readTool = findReadToolIn(deps.readTools, toolUse.name);
       results.push(
         readTool
-          ? await runReadTool(readTool, toolUse, truncated, deps.context, memberUrls)
+          ? await runReadTool(readTool, toolUse, truncated, deps.context, memberUrls, model)
           : await proposeDraft(deps, toolUse, truncated, drafts),
       );
     }

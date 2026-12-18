@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { runAssistantTurn } from "@/lib/assistant/chat";
+import type { ReadToolModel } from "@/lib/assistant/actions";
 import { findIngredientsTool } from "@/lib/assistant/find-ingredients";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
@@ -69,7 +70,7 @@ describe("find_ingredients against the database", () => {
   /** A run-unique stem of a third catalog name, "<kasza> jaglana": the one entry its phrases fit. */
   let kasza: string;
 
-  const ctx = () => ({ supabase: a.supabase, userId: a.userId, memberUrls: [] });
+  const ctx = () => ({ supabase: a.supabase, userId: a.userId, memberUrls: [], model: {} as ReadToolModel });
 
   beforeAll(async () => {
     a = await createSignedInClient();
@@ -147,6 +148,7 @@ describe("find_ingredients against the database", () => {
         context: { supabase: a.supabase, userId: a.userId },
         today: todayInAppTimeZone(),
         model: MODEL,
+        webSearchTool: () => ({ type: "test_web_search" }) as unknown as Anthropic.ToolUnion,
       },
       [{ role: "user", content: "Dodaj przepis z jajkiem i szafranem" }],
     );

@@ -80,8 +80,23 @@ export function findActionIn(actions: AssistantAction[], name: string): Assistan
 }
 
 /**
+ * The turn's model client, for a read tool that needs a model call of its own (for example a web search).
+ * It is the same client the turn loop uses, so the call goes through the member's gateway.
+ */
+export interface ReadToolModel {
+  /** Sends one non-streaming request to the gateway's model. */
+  createMessage(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message>;
+  /** Records a response's usage and cost; a tool must call it for every response it gets, as the turn loop does. */
+  recordUsage(model: string, usage: Anthropic.Usage): Promise<void>;
+  /** Model id as the gateway names it, to put in the request's `model`. */
+  name: string;
+  /** The gateway's web search server tool definition, to put in the request's `tools`; `maxUses` caps searches per request. */
+  webSearchTool(maxUses: number): Anthropic.ToolUnion;
+}
+
+/**
  * What a read tool may use about the turn it runs in: the member's session (as `summarize` gets it, so
- * the tool reads their data under RLS) and the addresses they typed.
+ * the tool reads their data under RLS), the addresses they typed and the turn's model client.
  */
 export interface ReadToolContext extends AssistantActionContext {
   /**
@@ -89,6 +104,8 @@ export interface ReadToolContext extends AssistantActionContext {
    * fetches an address must refuse any other one: model output and tool results are not the member's words.
    */
   memberUrls: string[];
+  /** For a tool that makes its own model call; tools that only read data ignore it. */
+  model: ReadToolModel;
 }
 
 /**

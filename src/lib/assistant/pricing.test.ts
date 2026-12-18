@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costUsd, isBudgetExhausted } from "@/lib/assistant/pricing";
+import { WEB_SEARCH_USD, costUsd, isBudgetExhausted } from "@/lib/assistant/pricing";
 
 describe("costUsd", () => {
   it("prices 1M input tokens at 0.10 USD", () => {
@@ -26,6 +26,28 @@ describe("costUsd", () => {
         cache_read_input_tokens: 1_000_000,
       }),
     ).toBeCloseTo(0.135);
+  });
+});
+
+describe("costUsd with web searches", () => {
+  const base = { input_tokens: 2_000, output_tokens: 500 };
+
+  it("prices a web search at 0.01 USD", () => {
+    expect(WEB_SEARCH_USD).toBe(0.01);
+  });
+
+  it("adds the searches on top of the token cost", () => {
+    expect(costUsd({ ...base, server_tool_use: { web_search_requests: 3 } })).toBeCloseTo(0.00045 + 3 * 0.01);
+  });
+
+  it("counts a missing or null server_tool_use, or a missing search count, as 0 searches", () => {
+    expect(costUsd({ ...base, server_tool_use: null })).toBe(costUsd(base));
+    expect(costUsd({ ...base, server_tool_use: {} })).toBe(costUsd(base));
+    expect(costUsd({ ...base, server_tool_use: { web_search_requests: 0 } })).toBe(costUsd(base));
+  });
+
+  it("leaves the cost of a usage without searches unchanged", () => {
+    expect(costUsd(base)).toBeCloseTo(0.00045);
   });
 });
 

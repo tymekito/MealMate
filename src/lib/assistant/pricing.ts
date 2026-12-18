@@ -11,17 +11,23 @@ const PRICE_PER_MTOK = {
   cacheRead: 0.01,
 } as const;
 
-export type BillableUsage = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
-  Partial<Pick<Anthropic.Usage, "cache_creation_input_tokens" | "cache_read_input_tokens">>;
+/** USD per web search request made by a server tool, whichever gateway runs it. */
+export const WEB_SEARCH_USD = 0.01;
 
-/** Cost of one model call in USD; missing cache fields count as 0. */
+export type BillableUsage = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
+  Partial<Pick<Anthropic.Usage, "cache_creation_input_tokens" | "cache_read_input_tokens">> & {
+    server_tool_use?: { web_search_requests?: number } | null;
+  };
+
+/** Cost of one model call in USD; missing cache fields and missing web search counts are 0. */
 export function costUsd(usage: BillableUsage): number {
   const microUsd =
     usage.input_tokens * PRICE_PER_MTOK.input +
     usage.output_tokens * PRICE_PER_MTOK.output +
     (usage.cache_creation_input_tokens ?? 0) * PRICE_PER_MTOK.cacheCreation +
     (usage.cache_read_input_tokens ?? 0) * PRICE_PER_MTOK.cacheRead;
-  return microUsd / 1_000_000;
+  const searchUsd = (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_USD;
+  return microUsd / 1_000_000 + searchUsd;
 }
 
 export function isBudgetExhausted(monthCostUsd: number): boolean {

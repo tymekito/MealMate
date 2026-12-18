@@ -149,6 +149,7 @@ function proposeViaModel(
       context: { supabase: user.supabase, userId: user.userId },
       today: todayInAppTimeZone(),
       model: MODEL,
+      webSearchTool: () => ({ type: "test_web_search" }) as unknown as Anthropic.ToolUnion,
     },
     [{ role: "user", content: "Dodaj przepis" }],
   );

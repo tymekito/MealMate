@@ -91,6 +91,8 @@ function setup(responses: Anthropic.Message[]) {
   });
   const recordUsage = vi.fn((_model: string, _usage: Anthropic.Usage) => Promise.resolve());
 
+  const webSearchTool = vi.fn((maxUses: number) => ({ type: "test_web_search", max_uses: maxUses }) as never);
+
   const context = { supabase: {}, userId: "user-1" } as unknown as AssistantActionContext;
   const deps = {
     createMessage,
@@ -101,8 +103,9 @@ function setup(responses: Anthropic.Message[]) {
     context,
     today: "2026-11-27",
     model: MODEL,
+    webSearchTool,
   };
-  return { deps, createMessage, createDraft, recordUsage, execute, context, addItem };
+  return { deps, createMessage, createDraft, recordUsage, execute, context, addItem, webSearchTool };
 }
 
 const history: Anthropic.MessageParam[] = [{ role: "user", content: "Dodaj 2 mleka do listy zakupów" }];
@@ -451,22 +454,13 @@ describe("runAssistantTurn", () => {
 
     const result = await runAssistantTurn(deps, history);
 
-    expect(MAX_MODEL_CALLS_PER_TURN).toBe(5);
-    expect(createMessage).toHaveBeenCalledTimes(5);
-    expect(recordUsage).toHaveBeenCalledTimes(5);
+    expect(MAX_MODEL_CALLS_PER_TURN).toBe(6);
+    expect(createMessage).toHaveBeenCalledTimes(MAX_MODEL_CALLS_PER_TURN);
+    expect(recordUsage).toHaveBeenCalledTimes(MAX_MODEL_CALLS_PER_TURN);
     // Every tool_use still gets its result, so the history stays valid; the turn then closes with a message of
     // its own, since the model never wrote one.
     expect(result.appendedMessages.map((message) => message.role)).toEqual([
-      "assistant",
-      "user",
-      "assistant",
-      "user",
-      "assistant",
-      "user",
-      "assistant",
-      "user",
-      "assistant",
-      "user",
+      ...Array.from({ length: MAX_MODEL_CALLS_PER_TURN }, () => ["assistant", "user"]).flat(),
       "assistant",
     ]);
   });
@@ -584,8 +578,34 @@ describe("runAssistantTurn with read tools", () => {
 
     expect(run).toHaveBeenCalledWith(
       { url: "https://przepisy.example.pl/a" },
-      { ...context, memberUrls: ["https://a.example.pl/x", "https://www.c.example.pl/z"] },
+      {
+        ...context,
+        memberUrls: ["https://a.example.pl/x", "https://www.c.example.pl/z"],
+        model: expect.any(Object) as unknown,
+      },
     );
+  });
+
+  it("gives the tool the turn's model client, wired to the same createMessage, recordUsage, model and web search", async () => {
+    const { deps, createMessage, recordUsage, webSearchTool } = setup([
+      response("tool_use", [readUse("tu_1")]),
+      response("end_turn", [text("Ok")]),
+    ]);
+    const { tool, run } = readTool(() => Promise.resolve("Treść"));
+    await runAssistantTurn({ ...deps, readTools: [tool] }, history);
+    const modelClient = run.mock.calls[0][1].model;
+
+    const params: Anthropic.MessageCreateParamsNonStreaming = { model: MODEL, max_tokens: 10, messages: history };
+    const callsBefore = createMessage.mock.calls.length;
+    await modelClient.createMessage(params);
+    await modelClient.recordUsage("used-model", usage);
+
+    expect(createMessage).toHaveBeenCalledTimes(callsBefore + 1);
+    expect(createMessage).toHaveBeenLastCalledWith(params);
+    expect(recordUsage).toHaveBeenLastCalledWith("used-model", usage);
+    expect(modelClient.name).toBe(MODEL);
+    expect(modelClient.webSearchTool(3)).toEqual({ type: "test_web_search", max_uses: 3 });
+    expect(webSearchTool).toHaveBeenCalledWith(3);
   });
 
   it("gives the tool the member's session and user id, so it can read their data", async () => {

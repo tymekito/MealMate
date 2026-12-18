@@ -83,6 +83,7 @@ async function proposeViaModel(user: TestUser, input: unknown) {
       context: { supabase: user.supabase, userId: user.userId },
       today: todayInAppTimeZone(),
       model: MODEL,
+      webSearchTool: () => ({ type: "test_web_search" }) as unknown as Anthropic.ToolUnion,
     },
     [{ role: "user", content: "Dodaj przepis" }],
   );
@@ -292,6 +293,7 @@ describe("add_recipe against the database", () => {
         context: { supabase: a.supabase, userId: a.userId },
         today: todayInAppTimeZone(),
         model: MODEL,
+        webSearchTool: () => ({ type: "test_web_search" }) as unknown as Anthropic.ToolUnion,
       },
       [{ role: "user", content: "Dodaj przepis z mąką i kardamonem" }],
     );

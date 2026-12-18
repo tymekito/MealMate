@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 import { ANTHROPIC_API_KEY, OPENROUTER_API_KEY } from "astro:env/server";
 import { z } from "zod";
 import { runAssistantTurn } from "@/lib/assistant/chat";
-import { resolveAssistantGateway } from "@/lib/assistant/gateway";
+import { buildWebSearchTool, resolveAssistantGateway } from "@/lib/assistant/gateway";
 import { isBudgetExhausted } from "@/lib/assistant/pricing";
 import { assistantActions, assistantReadTools } from "@/lib/assistant/registry";
 import { createAssistantRepository } from "@/lib/assistant/repository";
@@ -73,6 +73,7 @@ export const POST: APIRoute = async (context) => {
         context: { supabase, userId: context.locals.user.id },
         today: todayInAppTimeZone(),
         model: gateway.model,
+        webSearchTool: (maxUses) => buildWebSearchTool(gateway, maxUses),
       },
       // Shape outline validated above; block contents are validated by the API.
       body.data.messages as Anthropic.MessageParam[],
