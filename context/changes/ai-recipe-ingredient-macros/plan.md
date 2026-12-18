@@ -301,16 +301,16 @@ Brak migracji bazy: `save_recipe`, polityki i check zakresów są już wdrożone
 
 #### Automated
 
-- [x] 2.1 Testy narzędzia (wartości, zakresy, zaokrąglenie kcal, null, pocięty tekst, brak JSON, `pause_turn`, zużycie, błąd SDK, limity schematu, definicja zamknięta): `npm test`
-- [x] 2.2 Lint i typy przechodzą: `npm run lint`, `npx astro check`
+- [x] 2.1 Testy narzędzia (wartości, zakresy, zaokrąglenie kcal, null, pocięty tekst, brak JSON, `pause_turn`, zużycie, błąd SDK, limity schematu, definicja zamknięta): `npm test` — d9a128b
+- [x] 2.2 Lint i typy przechodzą: `npm run lint`, `npx astro check` — d9a128b
 
 ### Phase 3: `add_recipe` z `nutrition`, ochrona katalogu i karta szkicu
 
 #### Automated
 
-- [ ] 3.1 Testy jednostkowe (schemat z `nutrition`, ochrona wypełnionych składników, karta, komunikat po zapisie, `find_ingredients`, prompt): `npm test`
-- [ ] 3.2 Testy integracyjne zapisu przechodzą: `npm run test:integration`
-- [ ] 3.3 Lint, typy i budowa przechodzą: `npm run lint`, `npx astro check`, `npm run build`
+- [x] 3.1 Testy jednostkowe (schemat z `nutrition`, ochrona wypełnionych składników, karta, komunikat po zapisie, `find_ingredients`, prompt): `npm test`
+- [x] 3.2 Testy integracyjne zapisu przechodzą: `npm run test:integration`
+- [x] 3.3 Lint, typy i budowa przechodzą: `npm run lint`, `npx astro check`, `npm run build`
 
 #### Manual
 

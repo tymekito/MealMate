@@ -3,6 +3,7 @@ import { Constants } from "@/db/database.types";
 import type { AssistantAction, AssistantActionContext } from "@/lib/assistant/actions";
 import { log } from "@/lib/log";
 import { loadIngredientCatalog } from "@/lib/services/ingredient-catalog";
+import type { IngredientOption } from "@/lib/services/recipe-form";
 import {
   formatMacros,
   missingReasonLabel,
@@ -11,9 +12,9 @@ import {
   unitLabel,
   type RecipeInput,
 } from "@/lib/services/recipes";
-import { getRecipe, listIngredientNames, recipeNameExists, saveRecipe } from "@/lib/services/recipes-repository";
+import { getRecipe, listIngredientOptions, recipeNameExists, saveRecipe } from "@/lib/services/recipes-repository";
 import { formatQuantity, unitAmountLabel } from "@/lib/services/shopping-list";
-import type { MeasureUnit, QuantityLine, RecipeNutritionSummary } from "@/types";
+import type { CatalogIngredient, MeasureUnit, NutritionValues, QuantityLine, RecipeNutritionSummary } from "@/types";
 
 /*
  * The chat command "add a recipe to the library". The model proposes a recipe by ingredient name
@@ -28,10 +29,22 @@ const UNIT_HELP = "g, kg, ml, l, piece (sztuka), tbsp (łyżka), tsp (łyżeczka
  * tools may reject those keywords, so the limits live in `recipeInputSchema`, which the refinement
  * below applies and `z.toJSONSchema` leaves out.
  */
+const modelNutritionSchema = z
+  .object({
+    kcal: z.number().describe("Kalorie (kcal) na 100 g produktu."),
+    protein: z.number().describe("Białko w gramach na 100 g produktu."),
+    fat: z.number().describe("Tłuszcz w gramach na 100 g produktu."),
+    carbs: z.number().describe("Węglowodany w gramach na 100 g produktu."),
+  })
+  .describe(
+    "Wartości odżywcze składnika na 100 g produktu, tylko z wyniku calculate_ingredient_macros; pomiń, gdy brak.",
+  );
+
 const modelLineSchema = z.object({
   name: z.string().describe("Nazwa składnika po polsku, w mianowniku, np. „mąka pszenna”, „mleko 2%”."),
   quantity: z.number().describe("Ilość składnika w podanej jednostce; liczba większa od zera."),
   unit: z.enum(Constants.public.Enums.measure_unit).describe(`Jednostka ilości: ${UNIT_HELP}.`),
+  nutrition: modelNutritionSchema.optional(),
 });
 
 const modelRecipeSchema = z.object({
@@ -77,19 +90,24 @@ function stepsWithSource(steps: string | undefined, source: string | undefined):
 }
 
 /**
- * The model's recipe as the recipe form's input: each ingredient by name, steps defaulting to none,
- * the source (when given) as the steps' last line.
+ * The model's recipe as the recipe form's input: each ingredient by name (with its nutrition values when
+ * given), steps defaulting to none, the source (when given) as the steps' last line.
  */
 export function toRecipeInput(input: ModelRecipe): unknown {
   return {
     name: input.name,
     servings: input.servings,
     steps: stepsWithSource(input.steps, input.source),
-    ingredients: input.ingredients.map((line) => ({ newName: line.name, quantity: line.quantity, unit: line.unit })),
+    ingredients: input.ingredients.map((line) => ({
+      newName: line.name,
+      quantity: line.quantity,
+      unit: line.unit,
+      ...(line.nutrition === undefined ? {} : { nutrition: line.nutrition }),
+    })),
   };
 }
 
-/** The `recipeInputSchema` path of an issue, renamed back to the model's field names. */
+/** The `recipeInputSchema` path of an issue, renamed back to the model's field names (`nutrition` paths are the same). */
 function modelPath(path: PropertyKey[]): PropertyKey[] {
   return path.map((part) => (part === "newName" ? "name" : part));
 }
@@ -122,6 +140,42 @@ function lineName(line: RecipeInput["ingredients"][number]): string {
   return line.newName;
 }
 
+function nameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+/**
+ * The recipe without the `nutrition` of lines whose ingredient is already in the catalog with values.
+ * `save_recipe` overwrites an ingredient's four values with any line's `nutrition`, and the catalog is shared, so an
+ * estimate from a web search must never replace values that are already there. Other lines are left as they are. Pure.
+ */
+export function dropNutritionForFilledIngredients(recipe: RecipeInput, catalog: IngredientOption[]): RecipeInput {
+  const filled = new Set(
+    catalog.filter((ingredient) => ingredient.hasNutrition).map((ingredient) => nameKey(ingredient.name)),
+  );
+  return {
+    ...recipe,
+    ingredients: recipe.ingredients.map((line) => {
+      if (line.nutrition === undefined || line.newName === undefined || !filled.has(nameKey(line.newName))) {
+        return line;
+      }
+      const { nutrition: _dropped, ...rest } = line;
+      return rest;
+    }),
+  };
+}
+
+/** The estimated values of each ingredient (by lower-case name) that some line carries `nutrition` for. */
+function estimatesByName(recipe: RecipeInput): Map<string, NutritionValues> {
+  const estimates = new Map<string, NutritionValues>();
+  for (const line of recipe.ingredients) {
+    if (line.nutrition !== undefined && line.newName !== undefined && !estimates.has(nameKey(line.newName))) {
+      estimates.set(nameKey(line.newName), line.nutrition);
+    }
+  }
+  return estimates;
+}
+
 /** "1 porcja", "2 porcje", "5 porcji", "22 porcje". */
 export function servingsLabel(servings: number): string {
   const lastDigit = servings % 10;
@@ -146,8 +200,10 @@ export interface PreviewLine {
   name: string;
   quantity: number;
   unit: MeasureUnit;
-  /** The ingredient is not in the catalog yet: saving the recipe adds it, without nutrition values. */
+  /** The ingredient is not in the catalog yet: saving the recipe adds it (with `estimate` as its values, if there is one). */
   isNew: boolean;
+  /** Approximate values per 100 g from a web search that saving the recipe writes for this ingredient. */
+  estimate?: NutritionValues;
 }
 
 export interface RecipePreview {
@@ -162,6 +218,11 @@ export interface RecipePreview {
 
 const NEW_INGREDIENT_REASON = "nowy składnik, brak wartości odżywczych";
 
+function estimateLabel(estimate: NutritionValues): string {
+  const { kcal, protein, fat, carbs } = estimate;
+  return `(przybliżone makro z wyszukiwania w sieci: ${String(kcal)} kcal, B ${String(protein)} g, T ${String(fat)} g, W ${String(carbs)} g na 100 g)`;
+}
+
 /**
  * The draft card's text: name and servings, ingredients, steps, the macros in total and per serving,
  * what was left out of the macros and why, and a warning about a recipe with the same name. Pure.
@@ -173,7 +234,8 @@ export function renderRecipePreview(preview: RecipePreview): string {
     [
       "Składniki:",
       ...preview.lines.map(
-        (line) => `- ${amountLabel(line.quantity, line.unit)} ${line.name}${line.isNew ? " (nowy składnik)" : ""}`,
+        (line) =>
+          `- ${amountLabel(line.quantity, line.unit)} ${line.name}${line.isNew ? " (nowy składnik)" : ""}${line.estimate === undefined ? "" : ` ${estimateLabel(line.estimate)}`}`,
       ),
     ].join("\n"),
   );
@@ -183,7 +245,10 @@ export function renderRecipePreview(preview: RecipePreview): string {
   }
 
   const skipped = [
-    ...preview.lines.filter((line) => line.isNew).map((line) => `${line.name} (${NEW_INGREDIENT_REASON})`),
+    // A new ingredient with an estimate is counted (or listed below with its own reason) like a catalog one.
+    ...preview.lines
+      .filter((line) => line.isNew && line.estimate === undefined)
+      .map((line) => `${line.name} (${NEW_INGREDIENT_REASON})`),
     ...preview.nutrition.missing.map(
       (missing) => `${missing.ingredientName ?? "nieznany składnik"} (${missingReasonLabel(missing.reason)})`,
     ),
@@ -214,55 +279,120 @@ export function renderRecipePreview(preview: RecipePreview): string {
 
 /** Resolves the proposed lines against the catalog and the library, then renders the draft text. */
 async function summarizeAddRecipe(input: AddRecipeInput, ctx: AssistantActionContext): Promise<string> {
-  const recipe = parseRecipe(input);
-  const [catalogNames, duplicateName] = await Promise.all([
-    listIngredientNames(ctx.supabase),
-    recipeNameExists(ctx.supabase, recipe.name),
+  const parsed = parseRecipe(input);
+  const [options, duplicateName] = await Promise.all([
+    listIngredientOptions(ctx.supabase),
+    recipeNameExists(ctx.supabase, parsed.name),
   ]);
-  const byName = new Map(catalogNames.map((ingredient) => [ingredient.name.toLowerCase(), ingredient]));
+  // The same guard as on approval: the card shows only the values that will really be saved.
+  const recipe = dropNutritionForFilledIngredients(parsed, options);
+  const estimates = estimatesByName(recipe);
+  const byName = new Map(options.map((ingredient) => [nameKey(ingredient.name), ingredient]));
 
   const lines: PreviewLine[] = [];
-  const known: QuantityLine[] = [];
+  const counted: QuantityLine[] = [];
+  const newIngredients = new Map<string, CatalogIngredient>();
+  const estimatesOfCatalogIngredients = new Map<string, NutritionValues>();
   for (const line of recipe.ingredients) {
     const name = lineName(line);
-    const match = byName.get(name.toLowerCase());
-    lines.push({ name: match?.name ?? name, quantity: line.quantity, unit: line.unit, isNew: match === undefined });
+    const key = nameKey(name);
+    const match = byName.get(key);
+    const estimate = estimates.get(key);
+    lines.push({
+      name: match?.name ?? name,
+      quantity: line.quantity,
+      unit: line.unit,
+      isNew: match === undefined,
+      ...(estimate === undefined ? {} : { estimate }),
+    });
     if (match) {
-      known.push({ ingredientId: match.id, quantity: line.quantity, unit: line.unit });
+      counted.push({ ingredientId: match.id, quantity: line.quantity, unit: line.unit });
+      if (estimate !== undefined) {
+        estimatesOfCatalogIngredients.set(match.id, estimate);
+      }
+    } else if (estimate !== undefined) {
+      // A temporary entry, so the estimate counts in the macros; it has no conversions of its own.
+      const id = `new:${key}`;
+      newIngredients.set(id, { id, name, nutritionPer100g: estimate, conversions: {} });
+      counted.push({ ingredientId: id, quantity: line.quantity, unit: line.unit });
     }
   }
 
   const catalog = await loadIngredientCatalog(
     ctx.supabase,
-    known.map((line) => line.ingredientId),
+    counted.filter((line) => !newIngredients.has(line.ingredientId)).map((line) => line.ingredientId),
   );
+  for (const [id, ingredient] of newIngredients) {
+    catalog.ingredients.set(id, ingredient);
+  }
+  // A catalog ingredient without values gets the estimate too (one with values never carries one, see the guard).
+  for (const [id, estimate] of estimatesOfCatalogIngredients) {
+    const loaded = catalog.ingredients.get(id);
+    if (loaded !== undefined) {
+      loaded.nutritionPer100g = estimate;
+    }
+  }
   return renderRecipePreview({
     name: recipe.name,
     servings: recipe.servings,
     steps: recipe.steps,
     lines,
-    nutrition: summarizeRecipe(known, recipe.servings, catalog),
+    nutrition: summarizeRecipe(counted, recipe.servings, catalog),
     duplicateName,
   });
 }
 
 /**
  * The message on the approved draft's card. A recipe whose macros are incomplete says so instead of
- * quoting a misleadingly low kcal.
+ * quoting a misleadingly low kcal; ingredients whose values were saved from a web search are named as approximate.
  */
-export function recipeSavedMessage(name: string, summary: RecipeNutritionSummary | null): string {
+export function recipeSavedMessage(
+  name: string,
+  summary: RecipeNutritionSummary | null,
+  estimatedIngredients: string[] = [],
+): string {
   const saved = `Dodano przepis „${name}”`;
+  let message: string;
   if (summary === null) {
-    return `${saved}.`;
+    message = `${saved}.`;
+  } else if (!summary.complete) {
+    message = `${saved}. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu.`;
+  } else {
+    message = `${saved} (${formatMacros(summary.perServing).kcal} kcal na porcję).`;
   }
-  if (!summary.complete) {
-    return `${saved}. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu.`;
+  if (estimatedIngredients.length === 0) {
+    return message;
   }
-  return `${saved} (${formatMacros(summary.perServing).kcal} kcal na porcję).`;
+  return `${message} Makro składników: ${estimatedIngredients.join(", ")} to wartości przybliżone z wyszukiwania w sieci — sprawdź je na stronie przepisu.`;
+}
+
+/** The names of the ingredients `recipe` saves values for, in the catalog's wording where the catalog has them. */
+function estimatedNames(recipe: RecipeInput, options: IngredientOption[]): string[] {
+  const byName = new Map(options.map((ingredient) => [nameKey(ingredient.name), ingredient.name]));
+  const names = new Map<string, string>();
+  for (const line of recipe.ingredients) {
+    if (line.nutrition !== undefined && line.newName !== undefined) {
+      const key = nameKey(line.newName);
+      names.set(key, byName.get(key) ?? line.newName);
+    }
+  }
+  return [...names.values()];
 }
 
 async function executeAddRecipe(ctx: AssistantActionContext, input: AddRecipeInput): Promise<{ message: string }> {
-  const recipe = parseRecipe(input);
+  let recipe = parseRecipe(input);
+  let options: IngredientOption[] = [];
+  if (recipe.ingredients.some((line) => line.nutrition !== undefined)) {
+    // Someone may have filled the values in since the draft was made; an estimate must not overwrite them.
+    try {
+      options = await listIngredientOptions(ctx.supabase);
+    } catch (error) {
+      // Without the read the guard cannot run, so nothing is saved; the member sees a Polish message on the draft.
+      log.error("Reading the ingredient catalog before saving the assistant's recipe failed", { error });
+      throw new Error("Nie udało się zapisać przepisu. Spróbuj ponownie.", { cause: error });
+    }
+    recipe = dropNutritionForFilledIngredients(recipe, options);
+  }
 
   let recipeId: string;
   try {
@@ -281,7 +411,7 @@ async function executeAddRecipe(ctx: AssistantActionContext, input: AddRecipeInp
     // The message goes without macros.
     log.error("Reading back the assistant's recipe failed", { error });
   }
-  return { message: recipeSavedMessage(recipe.name, summary) };
+  return { message: recipeSavedMessage(recipe.name, summary, estimatedNames(recipe, options)) };
 }
 
 export const addRecipeAction: AssistantAction<AddRecipeInput> = {
@@ -290,10 +420,12 @@ export const addRecipeAction: AssistantAction<AddRecipeInput> = {
     "Proponuje dodanie przepisu do biblioteki użytkownika; przepis zapisze się dopiero po zatwierdzeniu szkicu. " +
     "Wywołaj to narzędzie tylko wtedy, gdy znasz nazwę przepisu, liczbę porcji oraz ilość z jednostką każdego składnika. " +
     "Jeśli czegoś brakuje, zapytaj użytkownika — nie zgaduj i nie wymyślaj ilości. " +
-    "Nazwy składników najpierw sprawdź narzędziem find_ingredients i użyj nazw z katalogu dosłownie; składnik spoza katalogu zapisze się bez wartości odżywczych.",
+    "Nazwy składników najpierw sprawdź narzędziem find_ingredients i użyj nazw z katalogu dosłownie. " +
+    "Wartości odżywcze na 100 g (pole nutrition linii) podawaj wyłącznie z wyniku narzędzia calculate_ingredient_macros, dla składnika spoza katalogu albo z katalogu bez wartości; " +
+    "bez nich składnik spoza katalogu zapisze się bez wartości odżywczych.",
   inputSchema: addRecipeInputSchema,
   summarize: summarizeAddRecipe,
-  // The card says which ingredients are new and left out of the macros; the model's reply must agree with it.
+  // The card says which ingredients are new, which have approximate values and what is left out of the macros; the model's reply must agree with it.
   summaryForModel: true,
   execute: executeAddRecipe,
 };

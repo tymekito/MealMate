@@ -200,7 +200,7 @@ describe("runAssistantTurn", () => {
   });
 
   // Sentinel: model behaviour cannot be unit-tested, so the key sentences of the prompt are pinned against accidental removal.
-  it("tells the model to look ingredients up, that it has no internet or database access, and that a new ingredient has no nutrition values", async () => {
+  it("tells the model to look ingredients up, that it has internet only through calculate_ingredient_macros, and not to invent nutrition values", async () => {
     const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
 
     await runAssistantTurn(deps, history);
@@ -210,9 +210,34 @@ describe("runAssistantTurn", () => {
       "Przed add_recipe wywołaj raz narzędzie find_ingredients ze wszystkimi składnikami przepisu",
     );
     expect(system).toContain("Po odczytaniu strony, przed add_recipe, wywołaj find_ingredients");
-    expect(system).toContain("Nie masz internetu ani dostępu do bazy składników poza narzędziami");
-    expect(system).toContain("zapisze się jako nowy bez wartości odżywczych");
+    expect(system).toContain("Internet masz wyłącznie przez narzędzie calculate_ingredient_macros");
+    expect(system).not.toContain("Nie masz internetu");
+    expect(system).not.toContain("zapisze się jako nowy bez wartości odżywczych");
+    expect(system).toContain("nigdy nie twierdź, że coś wyszukałeś, dodałeś do bazy albo znasz wartości odżywcze");
     expect(system).toContain("Nigdy nie twierdź, że coś zapisałeś, zmieniłeś lub usunąłeś");
+  });
+
+  it("tells the model when to call calculate_ingredient_macros and how to pass its values on", async () => {
+    const { deps, createMessage } = setup([response("end_turn", [text("Ok")])]);
+
+    await runAssistantTurn(deps, history);
+
+    const { system } = createMessage.mock.calls[0]?.[0] ?? {};
+    // Once, after find_ingredients, for the ingredients that are new or have no values; for similar / several only after the member decided.
+    expect(system).toContain("Po find_ingredients wywołaj raz narzędzie calculate_ingredient_macros");
+    expect(system).toContain("„brak w katalogu” albo „bez wartości odżywczych”");
+    expect(system).toContain("dopiero wtedy, gdy użytkownik zdecydował");
+    expect(system).toContain("najwyżej 15 nazw");
+    // The values travel in the add_recipe line's nutrition, under the same name; never the model's own numbers.
+    expect(system).toContain("przekaż w polu nutrition linii add_recipe");
+    expect(system).toContain("tej samej nazwy składnika");
+    expect(system).toContain("nigdy nie podawaj własnych liczb");
+    // The member is told the values are approximate and editable on the recipe page.
+    expect(system).toContain("wartości przybliżone z wyszukiwania w sieci");
+    expect(system).toContain("poprawić na stronie przepisu");
+    // A failed or empty lookup means a recipe without nutrition, said openly.
+    expect(system).toContain("dodaj przepis bez nutrition i powiedz o tym wprost");
+    expect(system).toContain("takiego składnika nie opisuj liczbami");
   });
 
   it("sends no tools when the registry is empty", async () => {

@@ -98,9 +98,9 @@ describe("find_ingredients against the database", () => {
     expect(result.split("\n")).toEqual([
       `${seedName.toUpperCase()} → w katalogu: „${seedName}” — użyj tej nazwy`,
       // A more specific phrase than the catalog's "cukier" is only similar: the member is asked, nothing is swapped.
-      "cukier biały → podobne w katalogu: „cukier” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych",
+      "cukier biały → podobne w katalogu: „cukier” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik — jego makro policzy narzędzie calculate_ingredient_macros (po tym, jak użytkownik potwierdzi nowy składnik)",
       `${stem} → pasuje kilka: ${stem} biały, ${stem} chudy — zapytaj użytkownika, którego użyć; nie wybieraj sam`,
-      `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`,
+      `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros`,
     ]);
     expect(before).toBe(asked.length - 1);
     expect(await ingredientCount(a, asked)).toBe(before);
@@ -110,8 +110,9 @@ describe("find_ingredients against the database", () => {
     const result = await findIngredientsTool.run({ names: [kasza, `${kasza} jaglana typ 2`] }, ctx());
 
     expect(result.split("\n")).toEqual([
-      `${kasza} → w katalogu: „${kasza} jaglana” — użyj tej nazwy`,
-      `${kasza} jaglana typ 2 → podobne w katalogu: „${kasza} jaglana” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych`,
+      // Added without nutrition values, so the model is told to count them.
+      `${kasza} → w katalogu: „${kasza} jaglana” (bez wartości odżywczych) — użyj tej nazwy i policz makro narzędziem calculate_ingredient_macros`,
+      `${kasza} jaglana typ 2 → podobne w katalogu: „${kasza} jaglana” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik — jego makro policzy narzędzie calculate_ingredient_macros (po tym, jak użytkownik potwierdzi nowy składnik)`,
     ]);
   });
 
@@ -161,7 +162,7 @@ describe("find_ingredients against the database", () => {
         tool_use_id: "tu_1",
         content: [
           "jajko → w katalogu: „jajko” — użyj tej nazwy",
-          `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`,
+          `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros`,
         ].join("\n"),
       },
     ]);

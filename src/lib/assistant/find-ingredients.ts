@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { AssistantReadTool, ReadToolContext } from "@/lib/assistant/actions";
 import { matchIngredientName, type IngredientMatch, type IngredientRef } from "@/lib/services/ingredient-match";
-import { listIngredientNames } from "@/lib/services/recipes-repository";
+import type { IngredientOption } from "@/lib/services/recipe-form";
+import { listIngredientOptions } from "@/lib/services/recipes-repository";
 
 /*
  * The chat tool "find ingredients": for each ingredient name the model intends to use in a recipe, it
@@ -50,8 +51,8 @@ const findIngredientsInputSchema = z
 export type FindIngredientsInput = z.infer<typeof findIngredientsInputSchema>;
 
 export interface FindIngredientsDeps {
-  /** Loads the catalog's ingredient names under the member's session; its failure is not caught here. */
-  listIngredientNames: (ctx: ReadToolContext) => Promise<IngredientRef[]>;
+  /** Loads the catalog's ingredients (name, and whether their nutrition values are filled in) under the member's session; its failure is not caught here. */
+  listIngredientOptions: (ctx: ReadToolContext) => Promise<IngredientOption[]>;
 }
 
 function candidateNames(candidates: readonly IngredientRef[], quote = false): string {
@@ -63,16 +64,18 @@ function candidateNames(candidates: readonly IngredientRef[], quote = false): st
 }
 
 /** One line for the model: what the catalog holds for the phrase and what to do next. */
-function lineFor(phrase: string, match: IngredientMatch): string {
+function lineFor(phrase: string, match: IngredientMatch<IngredientOption>): string {
   switch (match.kind) {
     case "found":
-      return `${phrase} → w katalogu: „${match.ingredient.name}” — użyj tej nazwy`;
+      return match.ingredient.hasNutrition
+        ? `${phrase} → w katalogu: „${match.ingredient.name}” — użyj tej nazwy`
+        : `${phrase} → w katalogu: „${match.ingredient.name}” (bez wartości odżywczych) — użyj tej nazwy i policz makro narzędziem calculate_ingredient_macros`;
     case "ambiguous":
       return `${phrase} → pasuje kilka: ${candidateNames(match.candidates)} — zapytaj użytkownika, którego użyć; nie wybieraj sam`;
     case "similar":
-      return `${phrase} → podobne w katalogu: ${candidateNames(match.candidates, true)} — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych`;
+      return `${phrase} → podobne w katalogu: ${candidateNames(match.candidates, true)} — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik — jego makro policzy narzędzie calculate_ingredient_macros (po tym, jak użytkownik potwierdzi nowy składnik)`;
     case "none":
-      return `${phrase} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`;
+      return `${phrase} → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros`;
   }
 }
 
@@ -83,12 +86,13 @@ export function createFindIngredientsTool(deps: FindIngredientsDeps): AssistantR
     description:
       "Sprawdza w katalogu składników, co oznaczają podane nazwy składników przepisu, i dla każdej nazwy zwraca jedną linię: pozycję z katalogu, kilka pasujących pozycji albo brak. " +
       "Niczego nie zapisuje. Wywołaj przed add_recipe, raz, ze wszystkimi składnikami przepisu naraz. " +
-      "Nazw z wyniku użyj w add_recipe dosłownie. Gdy pasuje kilka pozycji albo wynik mówi tylko o podobnych, zapytaj użytkownika, którą wybrać albo czy to ten składnik.",
+      "Nazw z wyniku użyj w add_recipe dosłownie. Gdy pasuje kilka pozycji albo wynik mówi tylko o podobnych, zapytaj użytkownika, którą wybrać albo czy to ten składnik. " +
+      "Składniki spoza katalogu i te z katalogu bez wartości odżywczych wymagają potem narzędzia calculate_ingredient_macros.",
     inputSchema: findIngredientsInputSchema,
     failureMessage: "Nie udało się sprawdzić katalogu składników. Spróbuj ponownie.",
     async run(input, ctx) {
       // A failed load is not caught: the loop logs it with its cause and answers with `failureMessage`.
-      const catalog = await deps.listIngredientNames(ctx);
+      const catalog = await deps.listIngredientOptions(ctx);
       return input.names
         .map((name) => name.trim())
         .map((phrase) => lineFor(phrase, matchIngredientName(catalog, phrase)))
@@ -98,5 +102,5 @@ export function createFindIngredientsTool(deps: FindIngredientsDeps): AssistantR
 }
 
 export const findIngredientsTool = createFindIngredientsTool({
-  listIngredientNames: (ctx) => listIngredientNames(ctx.supabase),
+  listIngredientOptions: (ctx) => listIngredientOptions(ctx.supabase),
 });

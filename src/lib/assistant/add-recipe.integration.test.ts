@@ -8,7 +8,8 @@ import { approveDraft, rejectDraft, type ApproveDraftDeps } from "@/lib/assistan
 import { findIngredientsTool } from "@/lib/assistant/find-ingredients";
 import { createAssistantRepository } from "@/lib/assistant/repository";
 import { todayInAppTimeZone } from "@/lib/services/daily-targets";
-import { getRecipe, saveRecipe } from "@/lib/services/recipes-repository";
+import { getRecipe, saveRecipe, updateIngredientNutrition } from "@/lib/services/recipes-repository";
+import type { NutritionValues } from "@/types";
 import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integration/supabase";
 
 /*
@@ -21,6 +22,10 @@ import { createUserPair, seedIngredientIds, uniqueName } from "@/test/integratio
  * Expected macros are computed by hand from `supabase/seed.sql` (jajko 143 kcal, 60 g per piece;
  * mąka pszenna 364 kcal; mleko 2% 50 kcal, generic 1 g per ml): 2 jajka + 100 g mąki + 200 ml mleka =
  * 635,6 kcal in total, 317,8 per serving of 2.
+ *
+ * Estimated values (`nutrition` on a line, from the web-search tool) reach the catalog only through an approved
+ * draft and never replace values already there. Those tests create their own ingredients with run-unique names
+ * instead of filling the seed's `przyprawa domowa`: the catalog is shared, and other tests rely on it staying empty.
  *
  * Each `it` uses run-unique names, so tests do not depend on each other. One file = two sign-ups.
  */
@@ -117,6 +122,45 @@ async function ingredientsNamed(user: TestUser, name: string) {
     throw new Error(`Ingredient lookup failed: ${error.message}`);
   }
   return data;
+}
+
+interface StoredNutrition {
+  kcal_per_100g: number | null;
+  protein_per_100g: number | null;
+  fat_per_100g: number | null;
+  carbs_per_100g: number | null;
+}
+
+/** The four stored nutrition values of the ingredient with exactly this name (the name is unique, ignoring case). */
+async function storedNutrition(user: TestUser, name: string): Promise<StoredNutrition> {
+  const { data, error } = await user.supabase
+    .from("ingredients")
+    .select("kcal_per_100g, protein_per_100g, fat_per_100g, carbs_per_100g")
+    .eq("name", name)
+    .single();
+  if (error) {
+    throw new Error(`Ingredient ${name} not readable: ${error.message}`);
+  }
+  return data;
+}
+
+function stored(values: NutritionValues): StoredNutrition {
+  return {
+    kcal_per_100g: values.kcal,
+    protein_per_100g: values.protein,
+    fat_per_100g: values.fat,
+    carbs_per_100g: values.carbs,
+  };
+}
+
+/** Adds an ingredient to the catalog the way a saved recipe does, with or without its values. */
+async function addCatalogIngredient(user: TestUser, name: string, nutrition?: NutritionValues) {
+  await saveRecipe(user.supabase, null, {
+    name: uniqueName("Przepis zakładający składnik"),
+    servings: 1,
+    steps: "",
+    ingredients: [{ newName: name, quantity: 1, unit: "g", ...(nutrition === undefined ? {} : { nutrition }) }],
+  });
 }
 
 async function draftRow(user: TestUser, id: string) {
@@ -317,7 +361,7 @@ describe("add_recipe against the database", () => {
     expect(results).toHaveLength(2);
     expect(results[0].split("\n")).toEqual([
       "MĄKA PSZENNA → w katalogu: „mąka pszenna” — użyj tej nazwy",
-      `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych`,
+      `${unknown} → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros`,
     ]);
     expect(results[1]).toContain(
       `Szkic ${draft.id} czeka na zatwierdzenie przez użytkownika; nic jeszcze nie zapisano.`,
@@ -392,5 +436,118 @@ describe("add_recipe against the database", () => {
     const content = result.appendedMessages[1]?.content;
     expect(Array.isArray(content) ? JSON.stringify(content) : "").toContain("Liczba porcji musi wynosić od 1 do 50.");
     expect(await recipesNamed(a, name)).toEqual([]);
+  });
+
+  describe("with estimated nutrition values", () => {
+    const ESTIMATE: NutritionValues = { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 };
+    const OWN: NutritionValues = { kcal: 300, protein: 10, fat: 5, carbs: 50 };
+    const NOTE = "to wartości przybliżone z wyszukiwania w sieci — sprawdź je na stronie przepisu.";
+    const ANNOTATION = "(przybliżone makro z wyszukiwania w sieci: 160 kcal, B 2 g, T 14.7 g, W 8.5 g na 100 g)";
+
+    function recipeOf(name: string, ...ingredients: Record<string, unknown>[]) {
+      return { name, servings: 1, ingredients };
+    }
+
+    it("saves the four values of a new ingredient on approval, shows them on the card, and names the ingredient as approximate", async () => {
+      const exotic = uniqueName("Kardamon");
+      const draft = await proposeOneDraft(
+        a,
+        recipeOf(uniqueName("Przepis z szacunkiem"), { name: exotic, quantity: 50, unit: "g", nutrition: ESTIMATE }),
+      );
+
+      expect(draft.summary).toContain(`- 50 g ${exotic} (nowy składnik) ${ANNOTATION}`);
+      expect(draft.summary).toContain("Makro łącznie: 80 kcal");
+      expect(draft.summary).not.toContain("Nie wliczono");
+      // The proposal writes nothing.
+      expect(await ingredientsNamed(a, exotic)).toEqual([]);
+
+      const result = await approveDraft(approvalDeps(a), draft.id);
+
+      expect(result).toMatchObject({ ok: true, draft: { status: "applied" } });
+      expect(await storedNutrition(a, exotic)).toEqual(stored(ESTIMATE));
+      expect((await draftRow(a, draft.id)).result_message).toContain(`Makro składników: ${exotic} ${NOTE}`);
+    });
+
+    it("fills the values of a catalog ingredient that has none", async () => {
+      const empty = uniqueName("Przyprawa pusta");
+      await addCatalogIngredient(a, empty);
+      expect(await storedNutrition(a, empty)).toEqual({
+        kcal_per_100g: null,
+        protein_per_100g: null,
+        fat_per_100g: null,
+        carbs_per_100g: null,
+      });
+
+      const draft = await proposeOneDraft(
+        a,
+        recipeOf(uniqueName("Przepis z pustym"), { name: empty, quantity: 50, unit: "g", nutrition: ESTIMATE }),
+      );
+
+      expect(draft.summary).toContain(`- 50 g ${empty} ${ANNOTATION}`);
+      expect(draft.summary).not.toContain("(nowy składnik)");
+      await approveDraft(approvalDeps(a), draft.id);
+
+      expect(await storedNutrition(a, empty)).toEqual(stored(ESTIMATE));
+      expect((await draftRow(a, draft.id)).result_message).toContain(`Makro składników: ${empty} ${NOTE}`);
+    });
+
+    it("leaves the values of a catalog ingredient that already has them, and the card says nothing about an estimate", async () => {
+      const filled = uniqueName("Przyprawa pełna");
+      await addCatalogIngredient(a, filled, OWN);
+
+      const draft = await proposeOneDraft(
+        a,
+        recipeOf(uniqueName("Przepis z pełnym"), { name: filled, quantity: 100, unit: "g", nutrition: ESTIMATE }),
+      );
+
+      expect(draft.summary).toContain(`- 100 g ${filled}\n`);
+      expect(draft.summary).not.toContain("przybliżone");
+      // The catalog's own values are counted: 100 g of 300 kcal / 100 g.
+      expect(draft.summary).toContain("Makro łącznie: 300 kcal");
+      await approveDraft(approvalDeps(a), draft.id);
+
+      expect(await storedNutrition(a, filled)).toEqual(stored(OWN));
+      const message = (await draftRow(a, draft.id)).result_message;
+      expect(message).toContain("(300 kcal na porcję)");
+      expect(message).not.toContain("Makro składników");
+    });
+
+    it("leaves values that were filled in after the draft was made", async () => {
+      const late = uniqueName("Przyprawa uzupełniona");
+      await addCatalogIngredient(a, late);
+      const draft = await proposeOneDraft(
+        a,
+        recipeOf(uniqueName("Przepis z uzupełnianym"), { name: late, quantity: 100, unit: "g", nutrition: ESTIMATE }),
+      );
+      // The card still shows the estimate: at that moment the ingredient had no values.
+      expect(draft.summary).toContain(`- 100 g ${late} ${ANNOTATION}`);
+
+      // Someone fills the values in between the draft and the approval.
+      const ingredient = (await ingredientsNamed(a, late))[0];
+      expect(await updateIngredientNutrition(a.supabase, ingredient.id, OWN)).toBe(true);
+      const result = await approveDraft(approvalDeps(a), draft.id);
+
+      expect(result).toMatchObject({ ok: true, draft: { status: "applied" } });
+      expect(await storedNutrition(a, late)).toEqual(stored(OWN));
+      const message = (await draftRow(a, draft.id)).result_message;
+      expect(message).not.toContain("Makro składników");
+    });
+
+    it("still saves a recipe without values, leaving a new ingredient empty and a catalog ingredient as it was", async () => {
+      const plain = uniqueName("Przyprawa bez szacunku");
+      const name = uniqueName("Przepis bez szacunku");
+      const draft = await proposeOneDraft(
+        a,
+        recipeOf(name, { name: "mąka pszenna", quantity: 100, unit: "g" }, { name: plain, quantity: 1, unit: "tsp" }),
+      );
+
+      const result = await approveDraft(approvalDeps(a), draft.id);
+
+      expect(result).toMatchObject({ ok: true, draft: { status: "applied" } });
+      expect(await recipesNamed(a, name)).toHaveLength(1);
+      expect((await storedNutrition(a, plain)).kcal_per_100g).toBeNull();
+      expect((await storedNutrition(a, "mąka pszenna")).kcal_per_100g).toBe(364);
+      expect((await draftRow(a, draft.id)).result_message).not.toContain("Makro składników");
+    });
   });
 });

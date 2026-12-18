@@ -12,11 +12,11 @@ export interface IngredientRef {
  * phrase (`similar`, sorted by name): "masło orzechowe" next to a catalog "masło" may be that ingredient or a
  * different one. For `ambiguous` and `similar` the caller must ask instead of choosing.
  */
-export type IngredientMatch =
-  | { kind: "found"; ingredient: IngredientRef }
+export type IngredientMatch<T extends IngredientRef = IngredientRef> =
+  | { kind: "found"; ingredient: T }
   | { kind: "none" }
-  | { kind: "ambiguous"; candidates: IngredientRef[] }
-  | { kind: "similar"; candidates: IngredientRef[] };
+  | { kind: "ambiguous"; candidates: T[] }
+  | { kind: "similar"; candidates: T[] };
 
 /** The shorter of the two strings must have at least this many characters to match by containment. */
 const MIN_CONTAINMENT_LENGTH = 3;
@@ -36,7 +36,7 @@ function containsWords(longer: string, shorter: string): boolean {
   return false;
 }
 
-function sortedByName(matches: IngredientRef[]): IngredientRef[] {
+function sortedByName<T extends IngredientRef>(matches: T[]): T[] {
   return [...matches].sort((a, b) => a.name.localeCompare(b.name, "pl") || a.id.localeCompare(b.id));
 }
 
@@ -56,9 +56,13 @@ function sortedByName(matches: IngredientRef[]): IngredientRef[] {
  * the catalog. An empty phrase matches nothing. There is no fuzzy matching: inflection, typos and missing
  * diacritics do not match.
  *
- * Pure: the caller loads the catalog.
+ * Pure: the caller loads the catalog. The result holds the caller's own objects, so entries with more fields
+ * than `id` and `name` come back as they went in.
  */
-export function matchIngredientName(catalog: readonly IngredientRef[], phrase: string): IngredientMatch {
+export function matchIngredientName<T extends IngredientRef>(
+  catalog: readonly T[],
+  phrase: string,
+): IngredientMatch<T> {
   const wanted = normalizeName(phrase);
   if (wanted === "") {
     return { kind: "none" };

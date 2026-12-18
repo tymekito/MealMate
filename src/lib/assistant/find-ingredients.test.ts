@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { toReadTools, type ReadToolContext } from "@/lib/assistant/actions";
 import { createFindIngredientsTool, findIngredientsTool, MAX_NAMES } from "@/lib/assistant/find-ingredients";
-import type { IngredientRef } from "@/lib/services/ingredient-match";
+import type { IngredientOption } from "@/lib/services/recipe-form";
 
-function ingredient(id: string, name: string): IngredientRef {
-  return { id, name };
+function ingredient(id: string, name: string, hasNutrition = true): IngredientOption {
+  return { id, name, hasNutrition };
 }
 
 const CATALOG = [
@@ -18,12 +18,12 @@ const CATALOG = [
 
 const ctx = { supabase: {}, userId: "user-1", memberUrls: [] } as unknown as ReadToolContext;
 
-function setup(catalog: IngredientRef[] | Error = CATALOG) {
-  const listIngredientNames = vi.fn((_ctx: ReadToolContext) =>
+function setup(catalog: IngredientOption[] | Error = CATALOG) {
+  const listIngredientOptions = vi.fn((_ctx: ReadToolContext) =>
     catalog instanceof Error ? Promise.reject(catalog) : Promise.resolve(catalog),
   );
-  const tool = createFindIngredientsTool({ listIngredientNames });
-  return { tool, listIngredientNames };
+  const tool = createFindIngredientsTool({ listIngredientOptions });
+  return { tool, listIngredientOptions };
 }
 
 describe("find_ingredients", () => {
@@ -47,17 +47,31 @@ describe("find_ingredients", () => {
     const result = await tool.run({ names: ["masło orzechowe", "serek wiejski"] }, ctx);
 
     expect(result.split("\n")).toEqual([
-      "masło orzechowe → podobne w katalogu: „masło” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych",
-      "serek wiejski → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych",
+      "masło orzechowe → podobne w katalogu: „masło” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik — jego makro policzy narzędzie calculate_ingredient_macros (po tym, jak użytkownik potwierdzi nowy składnik)",
+      "serek wiejski → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros",
     ]);
   });
 
-  it("says a phrase missing from the catalog will be saved as a new ingredient without nutrition values", async () => {
+  it("sends a phrase missing from the catalog to calculate_ingredient_macros instead of promising no values", async () => {
     const { tool } = setup();
 
-    expect(await tool.run({ names: ["kardamon"] }, ctx)).toBe(
-      "kardamon → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych",
+    const line = await tool.run({ names: ["kardamon"] }, ctx);
+
+    expect(line).toBe(
+      "kardamon → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros",
     );
+    expect(line).not.toContain("bez wartości odżywczych");
+  });
+
+  it("tells the model a catalog ingredient without nutrition values needs its macros counted, and leaves one with values alone", async () => {
+    const { tool } = setup([ingredient("1", "przyprawa domowa", false), ingredient("2", "jajko")]);
+
+    const result = await tool.run({ names: ["przyprawa domowa", "jajko"] }, ctx);
+
+    expect(result.split("\n")).toEqual([
+      "przyprawa domowa → w katalogu: „przyprawa domowa” (bez wartości odżywczych) — użyj tej nazwy i policz makro narzędziem calculate_ingredient_macros",
+      "jajko → w katalogu: „jajko” — użyj tej nazwy",
+    ]);
   });
 
   it("answers one line per name, in the order given, with the phrases trimmed", async () => {
@@ -67,8 +81,8 @@ describe("find_ingredients", () => {
 
     expect(result.split("\n")).toEqual([
       "jajko → w katalogu: „jajko” — użyj tej nazwy",
-      "kardamon → brak w katalogu — zostanie zapisany jako nowy składnik bez wartości odżywczych",
-      "mąka pszenna typ 450 → podobne w katalogu: „mąka pszenna” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik bez wartości odżywczych",
+      "kardamon → brak w katalogu — zostanie zapisany jako nowy składnik; jego makro policz narzędziem calculate_ingredient_macros",
+      "mąka pszenna typ 450 → podobne w katalogu: „mąka pszenna” — zapytaj użytkownika, czy chodzi o któryś z nich; jeśli nie, zapisze się jako nowy składnik — jego makro policzy narzędzie calculate_ingredient_macros (po tym, jak użytkownik potwierdzi nowy składnik)",
       "ser → pasuje kilka: ser biały, ser feta, ser żółty — zapytaj użytkownika, którego użyć; nie wybieraj sam",
     ]);
   });
@@ -87,12 +101,12 @@ describe("find_ingredients", () => {
   });
 
   it("loads the catalog once per call, with the tool's context", async () => {
-    const { tool, listIngredientNames } = setup();
+    const { tool, listIngredientOptions } = setup();
 
     await tool.run({ names: ["jajko", "mąka", "ser"] }, ctx);
 
-    expect(listIngredientNames).toHaveBeenCalledOnce();
-    expect(listIngredientNames).toHaveBeenCalledWith(ctx);
+    expect(listIngredientOptions).toHaveBeenCalledOnce();
+    expect(listIngredientOptions).toHaveBeenCalledWith(ctx);
   });
 
   it("lets a catalog load failure through unchanged, for the loop to log with its cause", async () => {
@@ -156,6 +170,7 @@ describe("the find_ingredients definition", () => {
     expect(definition.description).toContain("przed add_recipe");
     expect(definition.description).toContain("ze wszystkimi składnikami przepisu naraz");
     expect(definition.description).toContain("dosłownie");
+    expect(definition.description).toContain("calculate_ingredient_macros");
   });
 
   it("enforces the limits of the names in the refinement", () => {

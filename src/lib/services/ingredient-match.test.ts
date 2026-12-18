@@ -158,4 +158,18 @@ describe("matchIngredientName", () => {
 
     expect(names.map((entry) => entry.id)).toEqual(["2", "1"]);
   });
+
+  it("returns the caller's own objects, with their extra fields, for found, ambiguous and similar results", () => {
+    const rich = [
+      { ...ingredient("1", "mąka pszenna"), hasNutrition: true },
+      { ...ingredient("2", "mąka ryżowa"), hasNutrition: false },
+      { ...ingredient("3", "masło"), hasNutrition: false },
+    ];
+
+    expect(matchIngredientName(rich, "mąka pszenna")).toEqual({ kind: "found", ingredient: rich[0] });
+    expect(matchIngredientName(rich, "mąka")).toEqual({ kind: "ambiguous", candidates: [rich[0], rich[1]] });
+    expect(matchIngredientName(rich, "masło orzechowe")).toEqual({ kind: "similar", candidates: [rich[2]] });
+    const found = matchIngredientName(rich, "masło");
+    expect(found.kind === "found" && found.ingredient.hasNutrition).toBe(false);
+  });
 });

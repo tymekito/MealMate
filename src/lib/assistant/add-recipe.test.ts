@@ -3,6 +3,7 @@ import { toTools } from "@/lib/assistant/actions";
 import {
   addRecipeAction,
   addRecipeInputSchema,
+  dropNutritionForFilledIngredients,
   recipeSavedMessage,
   renderRecipePreview,
   servingsLabel,
@@ -11,9 +12,10 @@ import {
   type PreviewLine,
   type RecipePreview,
 } from "@/lib/assistant/add-recipe";
-import { summarizeRecipe } from "@/lib/services/recipes";
+import type { IngredientOption } from "@/lib/services/recipe-form";
+import { summarizeRecipe, type RecipeInput } from "@/lib/services/recipes";
 import { seedCatalog, seedId } from "@/test/fixtures/seed-catalog";
-import type { MeasureUnit } from "@/types";
+import type { MeasureUnit, NutritionValues } from "@/types";
 
 function recipe(overrides: Partial<AddRecipeInput> = {}): AddRecipeInput {
   return {
@@ -104,6 +106,66 @@ describe("addRecipeInputSchema", () => {
   });
 });
 
+describe("addRecipeInputSchema nutrition", () => {
+  const AVOCADO: NutritionValues = { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 };
+
+  function withNutrition(nutrition: unknown, quantity = 100): AddRecipeInput {
+    return recipe({
+      ingredients: [{ name: "kardamon", quantity, unit: "g", nutrition } as AddRecipeInput["ingredients"][number]],
+    });
+  }
+
+  it("accepts a line with its values per 100 g and a line without them", () => {
+    expect(addRecipeInputSchema.safeParse(withNutrition(AVOCADO)).success).toBe(true);
+    expect(addRecipeInputSchema.safeParse(withNutrition(undefined)).success).toBe(true);
+    expect(addRecipeInputSchema.safeParse(recipe()).success).toBe(true);
+  });
+
+  it("applies the ingredient form's limits to the values, on the model's paths", () => {
+    expect(issues(withNutrition({ ...AVOCADO, kcal: 901 }))).toEqual([
+      { path: ["ingredients", 0, "nutrition", "kcal"], message: "Kalorie muszą wynosić od 0 do 900 kcal na 100 g." },
+    ]);
+    expect(issues(withNutrition({ ...AVOCADO, fat: -1 }))).toEqual([
+      { path: ["ingredients", 0, "nutrition", "fat"], message: "Tłuszcz musi wynosić od 0 do 100 g na 100 g." },
+    ]);
+    expect(issues(withNutrition({ kcal: 500, protein: 50, fat: 40, carbs: 20 }))).toEqual([
+      {
+        path: ["ingredients", 0, "nutrition"],
+        message: "Białko, tłuszcz i węglowodany razem nie mogą przekraczać 101 g na 100 g.",
+      },
+    ]);
+  });
+
+  it("rejects a partial or non-numeric set of values", () => {
+    expect(addRecipeInputSchema.safeParse(withNutrition({ kcal: 160, protein: 2, fat: 14.7 })).success).toBe(false);
+    expect(addRecipeInputSchema.safeParse(withNutrition({ ...AVOCADO, kcal: "dużo" })).success).toBe(false);
+  });
+
+  it("rejects different values for the same ingredient on two lines", () => {
+    const lines = [
+      { name: "kardamon", quantity: 1, unit: "g", nutrition: AVOCADO },
+      { name: "Kardamon", quantity: 2, unit: "g", nutrition: { ...AVOCADO, kcal: 161 } },
+    ] as AddRecipeInput["ingredients"];
+
+    expect(issues(recipe({ ingredients: lines }))).toEqual([
+      {
+        path: ["ingredients", 1, "nutrition"],
+        message: "Ten sam składnik ma w przepisie różne wartości odżywcze. Wpisz takie same albo podaj je tylko raz.",
+      },
+    ]);
+  });
+
+  it("is idempotent with values, and strips unknown keys inside them", () => {
+    const input = withNutrition({ ...AVOCADO, injected: "extra" });
+
+    const once = addRecipeInputSchema.parse(input);
+    const twice = addRecipeInputSchema.parse(once);
+
+    expect(twice).toEqual(once);
+    expect(once.ingredients[0].nutrition).toEqual(AVOCADO);
+  });
+});
+
 describe("addRecipeInputSchema source", () => {
   const SOURCE = "https://przepisy.example.pl/owsianka";
 
@@ -164,6 +226,21 @@ describe("toRecipeInput", () => {
     expect(toRecipeInput(recipe({ steps: "  ", source: SOURCE }))).toMatchObject({ steps: `Źródło: ${SOURCE}` });
   });
 
+  it("forwards a line's nutrition and adds nothing to a line without one", () => {
+    const values = { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 };
+    const input = recipe({
+      ingredients: [
+        { name: "awokado", quantity: 1, unit: "piece", nutrition: values },
+        { name: "jajko", quantity: 2, unit: "piece" },
+      ],
+    });
+
+    const { ingredients } = toRecipeInput(input) as { ingredients: Record<string, unknown>[] };
+
+    expect(ingredients[0]).toEqual({ newName: "awokado", quantity: 1, unit: "piece", nutrition: values });
+    expect(ingredients[1]).not.toHaveProperty("nutrition");
+  });
+
   it("leaves the steps as they are without a source", () => {
     expect(toRecipeInput(recipe())).toMatchObject({ steps: "Wymieszać.\nUsmażyć." });
   });
@@ -214,6 +291,27 @@ describe("the add_recipe tool", () => {
     const unsupported = [...keywordsOf(tool.input_schema)].filter((keyword) => !allowed.has(keyword));
 
     expect(unsupported).toEqual([]);
+  });
+
+  it("describes the line's nutrition as optional, four required numbers, taken only from calculate_ingredient_macros", () => {
+    const line = (tool.input_schema as { properties: { ingredients: { items: Record<string, unknown> } } }).properties
+      .ingredients.items;
+
+    expect(line).toMatchObject({
+      required: ["name", "quantity", "unit"],
+      properties: {
+        nutrition: {
+          type: "object",
+          required: ["kcal", "protein", "fat", "carbs"],
+          additionalProperties: false,
+          properties: { kcal: { type: "number" }, carbs: { type: "number" } },
+        },
+      },
+    });
+    const description = (line.properties as { nutrition: { description: string } }).nutrition.description;
+    expect(description).toContain("na 100 g");
+    expect(description).toContain("calculate_ingredient_macros");
+    expect(description).toContain("pomiń, gdy brak");
   });
 
   it("asks for steps and the source optionally and the rest as required", () => {
@@ -324,11 +422,179 @@ describe("renderRecipePreview", () => {
   });
 });
 
+describe("dropNutritionForFilledIngredients", () => {
+  const VALUES: NutritionValues = { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 };
+  const options: IngredientOption[] = [
+    { id: "1", name: "awokado", hasNutrition: true },
+    { id: "2", name: "przyprawa domowa", hasNutrition: false },
+  ];
+
+  function recipeOf(...lines: { newName: string; nutrition?: NutritionValues }[]): RecipeInput {
+    return {
+      name: "Sałatka",
+      servings: 1,
+      steps: "",
+      ingredients: lines.map((line) => ({ ...line, quantity: 1, unit: "g" as const })),
+    };
+  }
+
+  it("removes the values of a line whose ingredient is in the catalog with values", () => {
+    const result = dropNutritionForFilledIngredients(recipeOf({ newName: "awokado", nutrition: VALUES }), options);
+
+    expect(result.ingredients[0]).toEqual({ newName: "awokado", quantity: 1, unit: "g" });
+    expect(result.ingredients[0]).not.toHaveProperty("nutrition");
+  });
+
+  it("compares names without regard to letter case or outer spaces", () => {
+    const result = dropNutritionForFilledIngredients(
+      recipeOf({ newName: "AWOKADO", nutrition: VALUES }, { newName: "  Awokado ", nutrition: VALUES }),
+      [{ id: "1", name: " Awokado", hasNutrition: true }],
+    );
+
+    expect(result.ingredients.map((line) => "nutrition" in line)).toEqual([false, false]);
+  });
+
+  it("keeps the values of a new ingredient and of a catalog ingredient that has none", () => {
+    const recipe = recipeOf(
+      { newName: "kardamon", nutrition: VALUES },
+      { newName: "przyprawa domowa", nutrition: VALUES },
+    );
+
+    expect(dropNutritionForFilledIngredients(recipe, options)).toEqual(recipe);
+  });
+
+  it("leaves lines without values, and the rest of the recipe, as they are", () => {
+    const recipe = recipeOf({ newName: "awokado" }, { newName: "kardamon", nutrition: VALUES });
+
+    const result = dropNutritionForFilledIngredients(recipe, options);
+
+    expect(result).toEqual(recipe);
+    expect(result).not.toBe(recipe);
+  });
+
+  it("does not change the recipe it was given", () => {
+    const recipe = recipeOf({ newName: "awokado", nutrition: VALUES });
+
+    dropNutritionForFilledIngredients(recipe, options);
+
+    expect(recipe.ingredients[0].nutrition).toEqual(VALUES);
+  });
+
+  it("does nothing for an empty catalog", () => {
+    const recipe = recipeOf({ newName: "awokado", nutrition: VALUES });
+
+    expect(dropNutritionForFilledIngredients(recipe, [])).toEqual(recipe);
+  });
+});
+
+describe("renderRecipePreview with estimated values", () => {
+  const ESTIMATE: NutritionValues = { kcal: 160, protein: 2, fat: 14.7, carbs: 8.5 };
+  const ANNOTATION = "(przybliżone makro z wyszukiwania w sieci: 160 kcal, B 2 g, T 14.7 g, W 8.5 g na 100 g)";
+
+  /** A catalog with the estimate counted for a new ingredient, the way `summarizeAddRecipe` builds it. */
+  function previewWithNew(lines: PreviewLine[], counted: { name: string; quantity: number; unit: MeasureUnit }[]) {
+    const catalogWithNew = seedCatalog();
+    catalogWithNew.ingredients.set("new:kardamon", {
+      id: "new:kardamon",
+      name: "kardamon",
+      nutritionPer100g: ESTIMATE,
+      conversions: {},
+    });
+    const quantityLines = counted.map((line) => ({
+      ingredientId: line.name === "kardamon" ? "new:kardamon" : seedId(line.name),
+      quantity: line.quantity,
+      unit: line.unit,
+    }));
+    return preview(lines, { nutrition: summarizeRecipe(quantityLines, 2, catalogWithNew) });
+  }
+
+  it("annotates a new ingredient's line, counts it in the macros and does not list it as left out", () => {
+    const lines: PreviewLine[] = [
+      known("mąka pszenna", 100, "g"),
+      { name: "kardamon", quantity: 50, unit: "g", isNew: true, estimate: ESTIMATE },
+    ];
+
+    const text = renderRecipePreview(
+      previewWithNew(lines, [
+        { name: "mąka pszenna", quantity: 100, unit: "g" },
+        { name: "kardamon", quantity: 50, unit: "g" },
+      ]),
+    );
+
+    expect(text).toContain(`- 50 g kardamon (nowy składnik) ${ANNOTATION}`);
+    expect(text).toContain("- 100 g mąka pszenna\n");
+    // 100 g mąki (364 kcal) + 50 g of the estimate (80 kcal).
+    expect(text).toContain("Makro łącznie: 444 kcal");
+    expect(text).not.toContain("Nie wliczono do makro");
+  });
+
+  it("still lists an estimated ingredient whose unit cannot be turned into grams, with the conversion reason", () => {
+    const lines: PreviewLine[] = [
+      known("mąka pszenna", 100, "g"),
+      { name: "kardamon", quantity: 1, unit: "piece", isNew: true, estimate: ESTIMATE },
+    ];
+
+    const text = renderRecipePreview(
+      previewWithNew(lines, [
+        { name: "mąka pszenna", quantity: 100, unit: "g" },
+        { name: "kardamon", quantity: 1, unit: "piece" },
+      ]),
+    );
+
+    expect(text).toContain(`- 1 szt. kardamon (nowy składnik) ${ANNOTATION}`);
+    expect(text).toContain("Nie wliczono do makro: kardamon (brak przelicznika dla tej jednostki).");
+    expect(text).not.toContain("nowy składnik, brak wartości odżywczych");
+    expect(text).toContain("Makro łącznie: 364 kcal");
+  });
+
+  it("annotates a catalog ingredient that got values and counts it", () => {
+    const withValues = seedCatalog();
+    const spice = withValues.ingredients.get(seedId("przyprawa domowa"));
+    if (spice) {
+      spice.nutritionPer100g = ESTIMATE;
+    }
+    const lines: PreviewLine[] = [
+      known("jajko", 2, "piece"),
+      { ...known("przyprawa domowa", 10, "g"), estimate: ESTIMATE },
+    ];
+    const counted = lines.map((line) => ({
+      ingredientId: seedId(line.name),
+      quantity: line.quantity,
+      unit: line.unit,
+    }));
+
+    const text = renderRecipePreview(preview(lines, { nutrition: summarizeRecipe(counted, 2, withValues) }));
+
+    expect(text).toContain(`- 10 g przyprawa domowa ${ANNOTATION}\n`);
+    expect(text).not.toContain("przyprawa domowa (nowy składnik)");
+    expect(text).not.toContain("Nie wliczono");
+    // 2 jajka (171,6 kcal) + 10 g of the estimate (16 kcal).
+    expect(text).toContain("Makro łącznie: 188 kcal");
+  });
+
+  it("keeps a new ingredient without an estimate flagged and left out, next to one with an estimate", () => {
+    const lines: PreviewLine[] = [
+      { name: "cynamon", quantity: 1, unit: "tsp", isNew: true },
+      { name: "kardamon", quantity: 50, unit: "g", isNew: true, estimate: ESTIMATE },
+    ];
+
+    const text = renderRecipePreview(previewWithNew(lines, [{ name: "kardamon", quantity: 50, unit: "g" }]));
+
+    expect(text).toContain("- 1 łyżeczka cynamon (nowy składnik)\n");
+    expect(text).toContain("Nie wliczono do makro: cynamon (nowy składnik, brak wartości odżywczych).");
+    expect(text).toContain("Makro łącznie: 80 kcal");
+  });
+});
+
 describe("addRecipeAction", () => {
-  // Sentinel: the model reads this description, so its key sentence must not be dropped by accident.
-  it("tells the model to check ingredient names with find_ingredients and that a new one has no nutrition values", () => {
+  // Sentinel: the model reads this description, so its key sentences must not be dropped by accident.
+  it("tells the model to check names with find_ingredients and to take nutrition only from calculate_ingredient_macros", () => {
     expect(addRecipeAction.description).toContain("find_ingredients");
-    expect(addRecipeAction.description).toContain("składnik spoza katalogu zapisze się bez wartości odżywczych");
+    expect(addRecipeAction.description).toContain("nutrition");
+    expect(addRecipeAction.description).toContain("wyłącznie z wyniku narzędzia calculate_ingredient_macros");
+    expect(addRecipeAction.description).toContain(
+      "bez nich składnik spoza katalogu zapisze się bez wartości odżywczych",
+    );
   });
 
   it("asks for the card's text in the proposal's result, so the model's reply agrees with the new-ingredient flags", () => {
@@ -366,5 +632,26 @@ describe("recipeSavedMessage", () => {
 
   it("is just the confirmation when the recipe could not be read back", () => {
     expect(recipeSavedMessage("Owsianka", null)).toBe("Dodano przepis „Owsianka”.");
+  });
+
+  it("names the ingredients whose saved values are approximate, after any of the three messages", () => {
+    const note =
+      "Makro składników: awokado, kardamon to wartości przybliżone z wyszukiwania w sieci — sprawdź je na stronie przepisu.";
+    const estimated = ["awokado", "kardamon"];
+    const incomplete = preview([known("mąka pszenna", 100, "g"), known("przyprawa domowa", 1, "tsp")]).nutrition;
+
+    expect(recipeSavedMessage("Owsianka", preview(FULL_LINES).nutrition, estimated)).toBe(
+      `Dodano przepis „Owsianka” (318 kcal na porcję). ${note}`,
+    );
+    expect(recipeSavedMessage("Owsianka", incomplete, estimated)).toBe(
+      `Dodano przepis „Owsianka”. Makro jest niepełne — nie wszystkie składniki mają wartości odżywcze w katalogu. ${note}`,
+    );
+    expect(recipeSavedMessage("Owsianka", null, estimated)).toBe(`Dodano przepis „Owsianka”. ${note}`);
+  });
+
+  it("adds nothing without estimated ingredients", () => {
+    expect(recipeSavedMessage("Owsianka", preview(FULL_LINES).nutrition, [])).toBe(
+      "Dodano przepis „Owsianka” (318 kcal na porcję).",
+    );
   });
 });
