@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CircleAlert, MessageSquarePlus, SendHorizontal } from "lucide-react";
+import { Check, CircleAlert, MessageSquarePlus, SendHorizontal } from "lucide-react";
 import { DraftCard } from "@/components/assistant/DraftCard";
 import { Button } from "@/components/ui/button";
 import { CHAT_ERROR_MESSAGES, useAssistantChat } from "@/components/hooks/useAssistantChat";
@@ -24,7 +24,7 @@ function Bubble({ role, text, dimmed }: { role: "user" | "assistant"; text: stri
 }
 
 export default function ChatAssistant() {
-  const { messages, unanswered, error, sending, drafts, draftsError, send, newConversation, approve, reject } =
+  const { messages, unanswered, error, sending, drafts, draftsError, notice, send, newConversation, approve, reject } =
     useAssistantChat();
   const [input, setInput] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
@@ -32,7 +32,7 @@ export default function ChatAssistant() {
   const itemCount = messages.length + drafts.length;
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [itemCount, unanswered, sending, error]);
+  }, [itemCount, unanswered, sending, error, notice]);
 
   async function submit() {
     const text = input;
@@ -59,7 +59,7 @@ export default function ChatAssistant() {
     }
   }
 
-  const empty = messages.length === 0 && unanswered === null && drafts.length === 0;
+  const empty = messages.length === 0 && unanswered === null && drafts.length === 0 && notice === null;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col text-white">
@@ -109,6 +109,16 @@ export default function ChatAssistant() {
           >
             <CircleAlert className="mt-0.5 size-4 shrink-0" />
             {CHAT_ERROR_MESSAGES[error]}
+          </p>
+        )}
+
+        {notice && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-lg border border-emerald-400/30 bg-emerald-900/20 px-3 py-2 text-sm text-emerald-200"
+          >
+            <Check className="mt-0.5 size-4 shrink-0" />
+            {notice}
           </p>
         )}
 

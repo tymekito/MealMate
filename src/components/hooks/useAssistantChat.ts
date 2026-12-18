@@ -74,6 +74,31 @@ function mergeDrafts(items: DraftItem[], incoming: AssistantDraftDTO[]): DraftIt
   return next;
 }
 
+/**
+ * Applies the server's answer to a decision request. A draft that was applied or rejected is done, so its
+ * card leaves the list and only a short notice remains; a failed draft stays, as the member has to read why.
+ */
+export function settleDecision(
+  items: DraftItem[],
+  decided: AssistantDraftDTO,
+): { items: DraftItem[]; notice: string | null } {
+  if (decided.status === "applied" || decided.status === "rejected") {
+    return { items: items.filter((item) => item.draft.id !== decided.id), notice: decisionNotice(decided) };
+  }
+  return {
+    items: items.map((item) => (item.draft.id === decided.id ? { ...item, draft: decided, busy: false } : item)),
+    notice: null,
+  };
+}
+
+/** What replaces the card of a finished draft; null while the card stays (failed, or still undecided). */
+export function decisionNotice(decided: AssistantDraftDTO): string | null {
+  if (decided.status === "applied") {
+    return decided.resultMessage ?? "Zapisano zmiany.";
+  }
+  return decided.status === "rejected" ? "Szkic odrzucony." : null;
+}
+
 const KNOWN_ERRORS = new Set<string>(Object.keys(CHAT_ERROR_MESSAGES));
 
 async function readErrorCode(response: Response): Promise<string> {
@@ -93,6 +118,8 @@ export function useAssistantChat() {
   const [sending, setSending] = useState(false);
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [draftsError, setDraftsError] = useState(false);
+  /** Outcome of the last approved or rejected draft, shown in place of its card until the next message. */
+  const [notice, setNotice] = useState<string | null>(null);
   const deciding = useRef(new Set<string>());
 
   useEffect(() => {
@@ -130,6 +157,7 @@ export function useAssistantChat() {
     setSending(true);
     setUnanswered(content);
     setError(null);
+    setNotice(null);
 
     try {
       const response = await fetch("/api/assistant/chat", {
@@ -171,6 +199,7 @@ export function useAssistantChat() {
     setHistory([]);
     setUnanswered(null);
     setError(null);
+    setNotice(null);
   }
 
   function updateDraft(id: string, patch: Partial<DraftItem>) {
@@ -188,7 +217,9 @@ export function useAssistantChat() {
     try {
       const response = await fetch(`/api/assistant/drafts/${encodeURIComponent(id)}/${decision}`, { method: "POST" });
       if (response.ok) {
-        updateDraft(id, { draft: (await response.json()) as AssistantDraftDTO, busy: false });
+        const decided = (await response.json()) as AssistantDraftDTO;
+        setDrafts((items) => settleDecision(items, decided).items);
+        setNotice(decisionNotice(decided));
         return;
       }
       const code = await readErrorCode(response);
@@ -213,6 +244,7 @@ export function useAssistantChat() {
     sending,
     drafts,
     draftsError,
+    notice,
     send,
     newConversation,
     approve: (id: string) => decide(id, "approve"),
