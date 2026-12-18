@@ -1,10 +1,10 @@
 ---
 change_id: ai-recipe-ingredient-macros
 title: AI calculates macros for ingredients it adds to a recipe
-status: implemented
+status: archived
 created: 2026-12-18
 updated: 2026-12-18
-archived_at: null
+archived_at: 2026-12-18T20:03:58Z
 ---
 
 ## Notes
