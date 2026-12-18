@@ -103,10 +103,11 @@ describe("ReadToolError", () => {
 });
 
 describe("assistantReadTools", () => {
-  it("exposes read_recipe_page and find_ingredients as strict tools", () => {
+  it("exposes read_recipe_page, find_ingredients and calculate_ingredient_macros as strict tools", () => {
     expect(toReadTools(assistantReadTools)).toEqual([
       expect.objectContaining({ name: "read_recipe_page", strict: true }),
       expect.objectContaining({ name: "find_ingredients", strict: true }),
+      expect.objectContaining({ name: "calculate_ingredient_macros", strict: true }),
     ]);
   });
 });

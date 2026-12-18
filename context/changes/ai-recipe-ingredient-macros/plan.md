@@ -289,20 +289,20 @@ Brak migracji bazy: `save_recipe`, polityki i check zakresów są już wdrożone
 
 #### Automated
 
-- [x] 1.1 Testy jednostkowe przechodzą: `npm test`
-- [x] 1.2 Lint przechodzi: `npm run lint`
-- [x] 1.3 Typy przechodzą: `npx astro check`
+- [x] 1.1 Testy jednostkowe przechodzą: `npm test` — 914602d
+- [x] 1.2 Lint przechodzi: `npm run lint` — 914602d
+- [x] 1.3 Typy przechodzą: `npx astro check` — 914602d
 
 #### Manual
 
-- [x] 1.4 Czat działa jak dotąd (zwykła rozmowa i `find_ingredients`) na `npm run dev`; nowe pola kontekstu nie zmieniają zachowania
+- [x] 1.4 Czat działa jak dotąd (zwykła rozmowa i `find_ingredients`) na `npm run dev`; nowe pola kontekstu nie zmieniają zachowania — 914602d
 
 ### Phase 2: Narzędzie `calculate_ingredient_macros`
 
 #### Automated
 
-- [ ] 2.1 Testy narzędzia (wartości, zakresy, zaokrąglenie kcal, null, pocięty tekst, brak JSON, `pause_turn`, zużycie, błąd SDK, limity schematu, definicja zamknięta): `npm test`
-- [ ] 2.2 Lint i typy przechodzą: `npm run lint`, `npx astro check`
+- [x] 2.1 Testy narzędzia (wartości, zakresy, zaokrąglenie kcal, null, pocięty tekst, brak JSON, `pause_turn`, zużycie, błąd SDK, limity schematu, definicja zamknięta): `npm test`
+- [x] 2.2 Lint i typy przechodzą: `npm run lint`, `npx astro check`
 
 ### Phase 3: `add_recipe` z `nutrition`, ochrona katalogu i karta szkicu
 
