@@ -314,17 +314,17 @@ Brak migracji bazy: `save_recipe`, polityki i check zakresów są już wdrożone
 
 #### Manual
 
-- [x] 3.4 Karta szkicu z przepisem na żywym modelu pokazuje makro i oznaczenie szacunku (patrz faza 4)
+- [x] 3.4 Karta szkicu z przepisem na żywym modelu pokazuje makro i oznaczenie szacunku (patrz faza 4) — 202fb3d
 
 ### Phase 4: Weryfikacja na żywo i dokumentacja
 
 #### Automated
 
-- [x] 4.1 Całość przechodzi: `npm test`, `npm run lint`, `npx astro check`, `npm run build`
+- [x] 4.1 Całość przechodzi: `npm test`, `npm run lint`, `npx astro check`, `npm run build` — 202fb3d
 
 #### Manual
 
-- [x] 4.2 Przepis z nowymi składnikami: `find_ingredients` → `calculate_ingredient_macros`, karta z makro i oznaczeniem szacunku, składnik bez wiarygodnych wartości w „Nie wliczono do makro”
-- [ ] 4.3 Po zatwierdzeniu: makro na stronie przepisu, edycja wartości działa, wpis w `ai_usage` zawiera koszt wyszukiwań
-- [x] 4.4 Przepis ze znanymi składnikami z wartościami nie wywołuje narzędzia i nie zmienia wartości
-- [x] 4.5 Błąd wyszukiwania: agent mówi, że nie udało się ustalić wartości, szkic powstaje bez nich
+- [x] 4.2 Przepis z nowymi składnikami: `find_ingredients` → `calculate_ingredient_macros`, karta z makro i oznaczeniem szacunku, składnik bez wiarygodnych wartości w „Nie wliczono do makro” — 202fb3d
+- [x] 4.3 Po zatwierdzeniu: makro na stronie przepisu, edycja wartości działa, wpis w `ai_usage` zawiera koszt wyszukiwań — 202fb3d
+- [x] 4.4 Przepis ze znanymi składnikami z wartościami nie wywołuje narzędzia i nie zmienia wartości — 202fb3d
+- [x] 4.5 Błąd wyszukiwania: agent mówi, że nie udało się ustalić wartości, szkic powstaje bez nich — 202fb3d
